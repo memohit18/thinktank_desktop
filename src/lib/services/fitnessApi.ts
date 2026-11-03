@@ -133,6 +133,28 @@ export const fitnessApi = apiSlice.injectEndpoints({
       },
       invalidatesTags: ['FitnessProfile', 'Transformation'],
     }),
+    deleteFitnessProfile: builder.mutation<{ deleted: boolean }, void>({
+      query: () => ({
+        url: '/fitness/profile',
+        method: 'DELETE',
+      }),
+      transformResponse: () => ({ deleted: true }),
+      invalidatesTags: [
+        'FitnessProfile',
+        'Transformation',
+        'Diet',
+        'MealPlan',
+        'Workout',
+        'Progress',
+        'Checkin',
+        'Hydration',
+        'FoodPreferences',
+        'NutritionPreferences',
+        'AiChat',
+        'Dashboard',
+        'Images',
+      ],
+    }),
     updateFitnessProfile: builder.mutation<
       FitnessProfile,
       Partial<FitnessProfilePayload>
@@ -199,6 +221,7 @@ export const fitnessApi = apiSlice.injectEndpoints({
 export const {
   useCreateFitnessProfileMutation,
   useUpdateFitnessProfileMutation,
+  useDeleteFitnessProfileMutation,
   useCreateFitnessGoalMutation,
   useUpdateFitnessGoalMutation,
 } = fitnessApi;

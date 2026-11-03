@@ -40,4 +40,21 @@ export const mealExecutionService = {
       body: { foodId },
     };
   },
+  logEaten(body: {
+    foodId: string;
+    mealType: string;
+    quantity: number;
+    notes?: string;
+  }) {
+    return {
+      url: '/meals/log-eaten',
+      method: 'POST' as const,
+      body: {
+        foodId: body.foodId,
+        mealType: body.mealType,
+        quantity: body.quantity,
+        ...(body.notes?.trim() ? { notes: body.notes.trim() } : {}),
+      },
+    };
+  },
 };

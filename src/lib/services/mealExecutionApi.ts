@@ -21,6 +21,13 @@ type ReplaceArgs = {
   foodId: string;
 };
 
+type LogEatenArgs = {
+  foodId: string;
+  mealType: string;
+  quantity: number;
+  notes?: string;
+};
+
 export const mealExecutionApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     executeCompleteMeal: builder.mutation<TodayMeals | null, CompleteArgs>({
@@ -192,6 +199,15 @@ export const mealExecutionApi = apiSlice.injectEndpoints({
         'Diet',
       ]),
     }),
+    executeLogEatenMeal: builder.mutation<unknown, LogEatenArgs>({
+      query: (body) => mealExecutionService.logEaten(body),
+      invalidatesTags: invalidateTagsOnSuccess([
+        'MealPlan',
+        'Checkin',
+        'Dashboard',
+        'Diet',
+      ]),
+    }),
   }),
   overrideExisting: true,
 });
@@ -202,4 +218,5 @@ export const {
   useExecuteUndoMealMutation,
   useExecuteSkipMealMutation,
   useExecuteReplaceMealMutation,
+  useExecuteLogEatenMealMutation,
 } = mealExecutionApi;

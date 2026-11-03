@@ -25,6 +25,7 @@ import { FITNESS_SETUP_STEPS } from '@/lib/fitness/constants';
 import { isMissingFitnessProfileError } from '@/lib/fitness/fitnessResponse';
 import { getInitialFitnessSetupValues, hasCompletedFitnessOnboarding } from '@/lib/fitness/profileMapper';
 import { toFitnessProfilePayload } from '@/lib/fitness/schemas/fitness.schema';
+import { clearFoodPreferencesDraft } from '@/lib/fitness/food/foodPreferencesStorage';
 import {
   EMPTY_FITNESS_SETUP_VALUES,
   readFitnessSetupDraft,
@@ -32,6 +33,7 @@ import {
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
   useCreateFitnessProfileMutation,
+  useDeleteFitnessProfileMutation,
   useGetFitnessProfileQuery,
   useGetFitnessGoalsQuery,
   useUpdateFitnessProfileMutation,
@@ -73,6 +75,8 @@ export default function FitnessSetupWizard() {
     useCreateFitnessProfileMutation();
   const [updateProfile, { isLoading: isUpdating }] =
     useUpdateFitnessProfileMutation();
+  const [deleteProfile, { isLoading: isDeleting }] =
+    useDeleteFitnessProfileMutation();
 
   const setup = useFitnessSetup();
 
@@ -173,6 +177,24 @@ export default function FitnessSetupWizard() {
     }
   }
 
+  async function handleDeleteProfile() {
+    try {
+      await deleteProfile().unwrap();
+      setSavedProfileId(null);
+      setIsEditingWizard(false);
+      form.reset(EMPTY_FITNESS_SETUP_VALUES);
+      clearDraft();
+      clearFoodPreferencesDraft();
+      showToast('Fitness profile and related data deleted.');
+      router.replace('/fitness/setup');
+    } catch (error) {
+      showToast(
+        getApiErrorMessage(error, 'Unable to delete fitness profile.'),
+        'error',
+      );
+    }
+  }
+
   function handleNext() {
     if (currentStep === 'welcome') {
       goNext();
@@ -246,7 +268,12 @@ export default function FitnessSetupWizard() {
   if (profileIsComplete && isEditMode && !isEditingWizard && profile) {
     return (
       <FitnessModuleShell activeNav="setup">
-        <FitnessProfileView profile={profile} onEdit={handleStartEdit} />
+        <FitnessProfileView
+          profile={profile}
+          isDeleting={isDeleting}
+          onEdit={handleStartEdit}
+          onDelete={handleDeleteProfile}
+        />
       </FitnessModuleShell>
     );
   }

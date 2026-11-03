@@ -6,6 +6,7 @@ import FitnessModuleShell from '@/components/fitness/FitnessModuleShell';
 import DailyScore from '@/components/fitness/execution/DailyScore';
 import HydrationWidget from '@/components/fitness/execution/HydrationWidget';
 import MealExecutionCard from '@/components/fitness/execution/MealExecutionCard';
+import AddEatenMealDialog from '@/components/fitness/meals/AddEatenMealDialog';
 import HistoryDrawer from '@/components/fitness/meals/HistoryDrawer';
 import LoadingSkeleton from '@/components/fitness/meals/LoadingSkeleton';
 import MealHero from '@/components/fitness/meals/MealHero';
@@ -72,6 +73,7 @@ export default function MealsPage() {
 
   const [mealType, setMealType] = useState<MealType | 'all'>('all');
   const [selectedDay, setSelectedDay] = useState<MealDayKey | undefined>();
+  const [addEatenOpen, setAddEatenOpen] = useState(false);
   const pullStartY = useRef<number | null>(null);
   const [pullDistance, setPullDistance] = useState(0);
 
@@ -223,13 +225,22 @@ export default function MealsPage() {
           <div className="grid gap-6 lg:grid-cols-[1.45fr_0.85fr]">
             <section className="space-y-4">
               <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-                <div className="mb-4">
-                  <h2 className="text-base font-semibold text-foreground">
-                    Today&apos;s Meals
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Log ate, half portion, skip, replace, or add a note. Undo if you tapped the wrong one.
-                  </p>
+                <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <h2 className="text-base font-semibold text-foreground">
+                      Today&apos;s Meals
+                    </h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Log ate, half portion, skip, replace, or add a note. Undo if you tapped the wrong one.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAddEatenOpen(true)}
+                    className="inline-flex shrink-0 items-center justify-center rounded-xl border border-accent/40 bg-accent/10 px-4 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent/15"
+                  >
+                    Add a meal you ate
+                  </button>
                 </div>
                 <MealTabs
                   activeType={mealType}
@@ -333,6 +344,20 @@ export default function MealsPage() {
                 void checkin.refresh();
               }
             });
+          }}
+        />
+
+        <AddEatenMealDialog
+          open={addEatenOpen}
+          isSubmitting={execution.isLoggingEaten}
+          onClose={() => setAddEatenOpen(false)}
+          onConfirm={async (input) => {
+            const ok = await execution.logEaten(input);
+            if (ok) {
+              setAddEatenOpen(false);
+              void refreshAll();
+            }
+            return ok;
           }}
         />
       </div>

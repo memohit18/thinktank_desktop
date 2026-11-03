@@ -12,6 +12,7 @@ import {
 import MealNotesDialog from '@/components/fitness/execution/MealNotesDialog';
 import PortionSelector from '@/components/fitness/execution/PortionSelector';
 import { MEAL_TYPE_LABELS } from '@/lib/fitness/meals/constants';
+import { formatMealAmount } from '@/lib/fitness/meals/mealAmount';
 import type { MealItem } from '@/lib/fitness/meals/types';
 
 type MealExecutionCardProps = {
@@ -124,11 +125,13 @@ export default function MealExecutionCard({
         <div className="min-w-0 flex-1 space-y-3">
           <div>
             <h3 className="text-sm font-semibold text-foreground">{meal.name}</h3>
-            {meal.servingSize ? (
-              <p className="mt-1 text-xs text-muted-foreground">
-                Serving: {meal.servingSize}
-              </p>
-            ) : null}
+            <p className="mt-1 text-xs text-muted-foreground">
+              Amount:{' '}
+              {formatMealAmount(
+                (meal.quantity ?? 1) * (isDone ? 1 : portion),
+                meal.servingSize,
+              )}
+            </p>
           </div>
 
           {!isDone ? (

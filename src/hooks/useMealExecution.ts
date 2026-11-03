@@ -5,6 +5,7 @@ import { useToast } from '@/components/ui/Toast';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
   useExecuteCompleteMealMutation,
+  useExecuteLogEatenMealMutation,
   useExecutePartialMealMutation,
   useExecuteReplaceMealMutation,
   useExecuteSkipMealMutation,
@@ -18,6 +19,7 @@ export function useMealExecution() {
   const [skipMeal, skipState] = useExecuteSkipMealMutation();
   const [replaceMeal, replaceState] = useExecuteReplaceMealMutation();
   const [undoMeal, undoState] = useExecuteUndoMealMutation();
+  const [logEatenMeal, logEatenState] = useExecuteLogEatenMealMutation();
 
   const logPortion = useCallback(
     async (mealId: string, consumedQuantity: number, notes?: string) => {
@@ -25,7 +27,7 @@ export function useMealExecution() {
         if (consumedQuantity >= 1) {
           await completeMeal({
             mealId,
-            consumedQuantity: 1,
+            consumedQuantity: Math.min(2, consumedQuantity),
             notes,
           }).unwrap();
           showToast('Meal marked as eaten.');
@@ -101,6 +103,28 @@ export function useMealExecution() {
     [replaceMeal, showToast],
   );
 
+  const logEaten = useCallback(
+    async (input: {
+      foodId: string;
+      mealType: string;
+      quantity: number;
+      notes?: string;
+    }) => {
+      try {
+        await logEatenMeal(input).unwrap();
+        showToast('Added meal you ate.');
+        return true;
+      } catch (error) {
+        showToast(
+          getApiErrorMessage(error, 'Failed to add eaten meal.'),
+          'error',
+        );
+        return false;
+      }
+    },
+    [logEatenMeal, showToast],
+  );
+
   const pendingMealId =
     (completeState.originalArgs as CompleteArgs | undefined)?.mealId ??
     (partialState.originalArgs as PartialArgs | undefined)?.mealId ??
@@ -116,16 +140,19 @@ export function useMealExecution() {
     skip,
     undo,
     replace,
+    logEaten,
     isActing:
       completeState.isLoading ||
       partialState.isLoading ||
       skipState.isLoading ||
       replaceState.isLoading ||
-      undoState.isLoading,
+      undoState.isLoading ||
+      logEatenState.isLoading,
     isCompleting: completeState.isLoading,
     isPartial: partialState.isLoading,
     isSkipping: skipState.isLoading,
     isReplacing: replaceState.isLoading,
+    isLoggingEaten: logEatenState.isLoading,
     pendingMealId,
   };
 }
