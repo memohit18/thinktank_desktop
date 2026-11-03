@@ -21,6 +21,8 @@ export type WorkoutExercise = {
   skipped: boolean;
   loggedSets: WorkoutSetLog[];
   muscleGroup?: string | null;
+  /** Demo image or GIF URL from ExerciseMaster */
+  imageUrl?: string | null;
 };
 
 export type WorkoutDay = {

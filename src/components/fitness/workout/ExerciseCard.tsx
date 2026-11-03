@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { Check, ChevronDown, SkipForward } from 'lucide-react';
 import SetLogger from '@/components/fitness/workout/SetLogger';
 import { formatExerciseTarget } from '@/lib/fitness/workout/exercisePrescription';
@@ -31,6 +32,11 @@ export default function ExerciseCard({
   onSkip,
 }: ExerciseCardProps) {
   const setsDone = exercise.loggedSets.filter((set) => set.completed).length;
+  const [mediaFailed, setMediaFailed] = useState(false);
+
+  useEffect(() => {
+    setMediaFailed(false);
+  }, [exercise.imageUrl]);
 
   return (
     <article
@@ -44,6 +50,18 @@ export default function ExerciseCard({
               : 'border-border bg-card'
       }`}
     >
+      {exercise.imageUrl && !mediaFailed ? (
+        <div className="bg-[#F4E7D4]">
+          {/* GIFs must stay as a plain image so the movement loop plays. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={exercise.imageUrl}
+            alt={`${exercise.name} movement`}
+            className="aspect-square w-full object-cover"
+            onError={() => setMediaFailed(true)}
+          />
+        </div>
+      ) : null}
       <button
         type="button"
         onClick={onToggle}

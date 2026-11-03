@@ -30,6 +30,27 @@ function readNullableNumber(value: unknown) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+const WORKOUT_GIF_BASE = 'https://cdn.algoarena.co.in/catalog/workout-gifs/v2';
+
+/** Clips whose machine must stay pixel-locked. These win over a stale catalog URL. */
+const LOCKED_MOVEMENT_GIFS: Record<string, string> = {
+  'seated cable rows':
+    'https://cdn.algoarena.co.in/catalog/workout-gifs/v8/seated-cable-rows.gif',
+};
+
+function movementGifUrl(name?: string | null) {
+  const key = (name ?? '').trim().toLowerCase();
+  if (!key) return null;
+  if (LOCKED_MOVEMENT_GIFS[key]) return LOCKED_MOVEMENT_GIFS[key];
+  const slug = key.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return slug ? `${WORKOUT_GIF_BASE}/${slug}.gif` : null;
+}
+
+function resolveExerciseImageUrl(name: string, remoteUrl: string | null) {
+  const key = name.trim().toLowerCase();
+  return LOCKED_MOVEMENT_GIFS[key] ?? remoteUrl ?? movementGifUrl(name);
+}
+
 function normalizeSet(raw: unknown, index: number): WorkoutSetLog | null {
   if (!raw || typeof raw !== 'object') return null;
   const record = raw as Record<string, unknown>;
@@ -135,6 +156,18 @@ export function normalizeWorkoutExercise(
       readString(
         nestedExercise?.muscleGroup ?? record.muscleGroup ?? record.focus,
       ) || null,
+    imageUrl: resolveExerciseImageUrl(
+      name,
+      readString(
+        record.imageUrl ??
+          record.image_url ??
+          record.gifUrl ??
+          record.gif_url ??
+          nestedExercise?.imageUrl ??
+          nestedExercise?.image_url ??
+          nestedExercise?.gifUrl,
+      ) || null,
+    ),
   };
 }
 
