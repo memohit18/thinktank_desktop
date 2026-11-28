@@ -30,14 +30,8 @@ export default function Providers({
   }
 
   return (
-    <ThemeProvider>
-      <GoogleOAuthProvider clientId={googleClientId}>
-        <ToastProvider>
-          <ReduxProvider>
-            <AuthProvider>{children}</AuthProvider>
-          </ReduxProvider>
-        </ToastProvider>
-      </GoogleOAuthProvider>
-    </ThemeProvider>
+    <GoogleOAuthProvider clientId={googleClientId}>
+      <AppProviders>{children}</AppProviders>
+    </GoogleOAuthProvider>
   );
 }

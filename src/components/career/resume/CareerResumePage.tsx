@@ -66,8 +66,7 @@ export default function CareerResumePage() {
               Your resumes
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              Upload a PDF or .txt (max 10MB) and set one as default for
-              applications.
+              Upload a CV PDF (max 10MB) and set one as default for applications.
             </p>
           </div>
         </header>
@@ -81,7 +80,7 @@ export default function CareerResumePage() {
               <input
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
-                placeholder="Software Engineer Resume"
+                placeholder="Software Engineer CV"
                 className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
               />
             </label>
@@ -96,7 +95,7 @@ export default function CareerResumePage() {
               ) : (
                 <Upload className="size-4" />
               )}
-              {isUploading ? 'Uploading…' : 'Upload resume'}
+              {isUploading ? 'Uploading…' : 'Upload PDF'}
             </button>
             <input
               ref={fileInputRef}
@@ -118,10 +117,10 @@ export default function CareerResumePage() {
         {resumes.length === 0 ? (
           <section className="rounded-2xl border border-dashed border-border bg-card/50 px-6 py-16 text-center">
             <h2 className="text-lg font-semibold text-foreground">
-              No resumes yet
+              No CV uploaded yet
             </h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Upload your first resume to get started.
+              Upload your first PDF CV to get started.
             </p>
           </section>
         ) : (

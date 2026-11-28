@@ -60,5 +60,5 @@ export const EMPTY_CAREER_PROFILE_FORM = {
   isActive: true,
 };
 
-export const CAREER_RESUME_ACCEPT = '.pdf,.txt,application/pdf,text/plain';
+export const CAREER_RESUME_ACCEPT = 'application/pdf,.pdf';
 export const CAREER_RESUME_MAX_BYTES = 10 * 1024 * 1024;

@@ -39,7 +39,7 @@ export default function CareerProfileView({
             Your saved career profile
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Your professional details power preferences, resumes, and auto-apply.
+            Your professional details and CV PDF power preferences and auto-apply.
           </p>
           {updatedLabel ? (
             <p className="mt-2 text-xs text-muted-foreground">

@@ -18,6 +18,7 @@ function isAuthEndpoint(url: string) {
   return (
     url.includes('/auth/login') ||
     url.includes('/auth/signup') ||
+    url.includes('/auth/google') ||
     url.includes('/auth/refresh')
   );
 }

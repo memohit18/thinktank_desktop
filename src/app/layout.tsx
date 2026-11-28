@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Sans, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import Providers from "@/components/Providers";
 
@@ -37,7 +38,9 @@ export default function RootLayout({
         className={`${dmSans.variable} ${geistMono.variable} antialiased`}
         suppressHydrationWarning
       >
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        <Script id="veyron-theme-boot" strategy="beforeInteractive">
+          {THEME_BOOT}
+        </Script>
         <Providers>{children}</Providers>
       </body>
     </html>

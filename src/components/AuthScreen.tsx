@@ -13,7 +13,12 @@ import { useAuth } from '@/providers/AuthProvider';
 import { setAuthTokens } from '@/lib/auth/cookies';
 import { scheduleProactiveTokenRefresh } from '@/lib/auth/refreshToken';
 import { extractAuthTokens } from '@/lib/auth/types';
-import { useLoginMutation, useSignupMutation } from '@/lib/services/authApi';
+import {
+  useGoogleLoginMutation,
+  useGoogleSignupMutation,
+  useLoginMutation,
+  useSignupMutation,
+} from '@/lib/services/authApi';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 
 const inputClassName =
@@ -26,6 +31,10 @@ export default function AuthScreen() {
   const { syncSessionFromCookies } = useAuth();
   const [login, { isLoading: isLoggingIn }] = useLoginMutation();
   const [signup, { isLoading: isSigningUp }] = useSignupMutation();
+  const [googleLogin, { isLoading: isGoogleLoggingIn }] =
+    useGoogleLoginMutation();
+  const [googleSignup, { isLoading: isGoogleSigningUp }] =
+    useGoogleSignupMutation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [name, setName] = useState('');
@@ -122,8 +131,71 @@ export default function AuthScreen() {
     }
   }
 
+  async function completeGoogleSession(
+    idToken: string,
+    successMessage: string,
+  ) {
+    const response = await googleLogin({ idToken }).unwrap();
+    const tokens = extractAuthTokens(response);
+
+    setAuthTokens(tokens.access, tokens.refresh);
+    scheduleProactiveTokenRefresh();
+    syncSessionFromCookies();
+    showToast(successMessage);
+
+    const redirectTo = searchParams.get('redirect') || '/dashboard';
+    router.push(redirectTo);
+  }
+
+  async function handleGoogleSuccess(idToken: string) {
+    if (
+      isSubmitting ||
+      isLoggingIn ||
+      isSigningUp ||
+      isGoogleLoggingIn ||
+      isGoogleSigningUp
+    ) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMessage('');
+
+    try {
+      if (mode === 'signup') {
+        await googleSignup({ idToken }).unwrap();
+        await completeGoogleSession(idToken, 'Account created successfully!');
+        return;
+      }
+
+      await completeGoogleSession(idToken, 'Login successful!');
+    } catch (error) {
+      const message = getApiErrorMessage(
+        error,
+        mode === 'signup'
+          ? 'Google sign up failed. Please try again.'
+          : 'Google sign in failed. Please try again.',
+      );
+
+      setErrorMessage(message);
+      showToast(message, 'error');
+      setIsSubmitting(false);
+    }
+  }
+
+  function handleGoogleError() {
+    const message = 'Google sign-in was cancelled or failed.';
+    setErrorMessage(message);
+    showToast(message, 'error');
+  }
+
   const isLogin = mode === 'login';
-  const isBusy = isSubmitting || isLoggingIn || isSigningUp;
+  const isBusy =
+    isSubmitting ||
+    isLoggingIn ||
+    isSigningUp ||
+    isGoogleLoggingIn ||
+    isGoogleSigningUp;
 
   return (
     <AuthLayout>
@@ -295,7 +367,12 @@ export default function AuthScreen() {
           <AuthDivider />
           <GoogleSignInButton
             label={isLogin ? 'Continue with Google' : 'Sign up with Google'}
+            mode={mode}
             disabled={isBusy}
+            onSuccess={(idToken) => {
+              void handleGoogleSuccess(idToken);
+            }}
+            onError={handleGoogleError}
           />
         </div>
       </AuthCard>

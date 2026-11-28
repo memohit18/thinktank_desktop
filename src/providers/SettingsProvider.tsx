@@ -29,7 +29,7 @@ import type {
   SidebarMode,
   UserProfileDetail,
 } from '@/lib/settings/types';
-import { useTheme } from 'next-themes';
+import { useTheme } from '@/providers/ThemeProvider';
 
 type SettingsContextValue = {
   settings: PortalSettings;

@@ -13,7 +13,13 @@ import {
 import { RTK_QUERY_DEFAULTS } from '@/lib/services/rtkQueryDefaults';
 
 function isPublicAuthRequest(endpoint: string) {
-  return endpoint === 'login' || endpoint === 'signup';
+  return (
+    endpoint === 'login' ||
+    endpoint === 'signup' ||
+    endpoint === 'googleLogin' ||
+    endpoint === 'googleSignup' ||
+    endpoint === 'refresh'
+  );
 }
 
 const rawBaseQuery = fetchBaseQuery({

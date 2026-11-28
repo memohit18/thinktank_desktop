@@ -4,13 +4,17 @@ import GoogleSignInButtonWithOAuth from '@/components/GoogleSignInButtonWithOAut
 
 type GoogleSignInButtonProps = {
   label?: string;
-  onSuccess?: (accessToken: string) => void;
+  mode?: 'login' | 'signup';
+  onSuccess?: (idToken: string) => void;
+  onError?: () => void;
   disabled?: boolean;
 };
 
 export default function GoogleSignInButton({
   label = 'Continue with Google',
+  mode = 'login',
   onSuccess,
+  onError,
   disabled = false,
 }: GoogleSignInButtonProps) {
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -32,7 +36,9 @@ export default function GoogleSignInButton({
   return (
     <GoogleSignInButtonWithOAuth
       label={label}
+      mode={mode}
       onSuccess={onSuccess}
+      onError={onError}
       disabled={disabled}
     />
   );

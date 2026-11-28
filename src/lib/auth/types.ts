@@ -13,6 +13,12 @@ export type SignupRequest = {
   password: string;
 };
 
+export type GoogleAuthRequest = {
+  idToken: string;
+  deviceType?: 'web' | 'mobile';
+  deviceName?: string;
+};
+
 export type LoginResponse = {
   access?: string;
   refresh?: string;

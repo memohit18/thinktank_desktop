@@ -1,7 +1,13 @@
 'use client';
 
-import { ThemeProvider as NextThemesProvider, useTheme } from 'next-themes';
-import { useEffect } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import {
   appearanceForColorTheme,
   applyColorTheme,
@@ -9,8 +15,49 @@ import {
   readStoredColorTheme,
 } from '@/lib/settings/colorTheme';
 
-function ColorThemeSync({ children }: { children: React.ReactNode }) {
-  const { setTheme } = useTheme();
+type Appearance = 'light' | 'dark';
+
+type ThemeContextValue = {
+  theme: Appearance;
+  resolvedTheme: Appearance;
+  setTheme: (theme: string) => void;
+};
+
+const ThemeContext = createContext<ThemeContextValue | null>(null);
+
+export function useTheme(): ThemeContextValue {
+  const ctx = useContext(ThemeContext);
+  if (!ctx) {
+    return {
+      theme: 'light',
+      resolvedTheme: 'light',
+      setTheme: () => undefined,
+    };
+  }
+  return ctx;
+}
+
+export default function ThemeProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [theme, setThemeState] = useState<Appearance>('light');
+
+  const setTheme = useCallback((next: string) => {
+    const appearance: Appearance = next === 'dark' ? 'dark' : 'light';
+    setThemeState(appearance);
+
+    if (typeof document === 'undefined') return;
+
+    document.documentElement.classList.remove('light', 'dark');
+    document.documentElement.classList.add(appearance);
+    try {
+      window.localStorage.setItem('theme', appearance);
+    } catch {
+      // ignore quota / private mode
+    }
+  }, []);
 
   useEffect(() => {
     const colorTheme = readStoredColorTheme('studio');
@@ -19,23 +66,12 @@ function ColorThemeSync({ children }: { children: React.ReactNode }) {
     setTheme(appearanceForColorTheme(colorTheme));
   }, [setTheme]);
 
-  return children;
-}
+  const value = useMemo(
+    () => ({ theme, resolvedTheme: theme, setTheme }),
+    [theme, setTheme],
+  );
 
-export default function ThemeProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
   return (
-    <NextThemesProvider
-      attribute="class"
-      defaultTheme="light"
-      enableSystem={false}
-      forcedTheme={undefined}
-      disableTransitionOnChange
-    >
-      <ColorThemeSync>{children}</ColorThemeSync>
-    </NextThemesProvider>
+    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
   );
 }

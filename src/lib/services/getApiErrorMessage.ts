@@ -20,7 +20,13 @@ export function getApiErrorMessage(error: unknown, fallback: string) {
     fetchError.data !== null &&
     'message' in fetchError.data
   ) {
-    return String((fetchError.data as { message: string }).message);
+    const message = (fetchError.data as { message: unknown }).message;
+    if (Array.isArray(message)) {
+      return message.map(String).filter(Boolean).join(' ') || fallback;
+    }
+    if (typeof message === 'string' && message.trim()) {
+      return message;
+    }
   }
 
   if (typeof fetchError.data === 'string' && fetchError.data) {

@@ -26,29 +26,26 @@ export function useCareerResumes() {
 
   async function upload(file: File, title?: string) {
     if (file.size > CAREER_RESUME_MAX_BYTES) {
-      showToast('Resume must be 10MB or smaller', 'error');
+      showToast('CV PDF must be 10MB or smaller', 'error');
       return false;
     }
 
     const lower = file.name.toLowerCase();
     const allowed =
-      lower.endsWith('.pdf') ||
-      lower.endsWith('.txt') ||
-      file.type === 'application/pdf' ||
-      file.type === 'text/plain';
+      lower.endsWith('.pdf') || file.type === 'application/pdf';
 
     if (!allowed) {
-      showToast('Only PDF or .txt resumes are accepted', 'error');
+      showToast('Only PDF CVs are accepted', 'error');
       return false;
     }
 
     try {
       await uploadResume({ file, title }).unwrap();
-      showToast('Resume uploaded', 'success');
+      showToast('CV uploaded', 'success');
       return true;
     } catch (error) {
       showToast(
-        getApiErrorMessage(error, 'Could not upload resume'),
+        getApiErrorMessage(error, 'Could not upload CV'),
         'error',
       );
       return false;
@@ -58,10 +55,10 @@ export function useCareerResumes() {
   async function makeDefault(resumeId: string) {
     try {
       await setDefault(resumeId).unwrap();
-      showToast('Default resume updated', 'success');
+      showToast('Default CV updated', 'success');
     } catch (error) {
       showToast(
-        getApiErrorMessage(error, 'Could not set default resume'),
+        getApiErrorMessage(error, 'Could not set default CV'),
         'error',
       );
     }
@@ -70,10 +67,10 @@ export function useCareerResumes() {
   async function remove(resumeId: string) {
     try {
       await deleteResume(resumeId).unwrap();
-      showToast('Resume deleted', 'success');
+      showToast('CV removed', 'success');
     } catch (error) {
       showToast(
-        getApiErrorMessage(error, 'Could not delete resume'),
+        getApiErrorMessage(error, 'Could not remove CV'),
         'error',
       );
     }

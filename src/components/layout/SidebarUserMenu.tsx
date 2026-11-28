@@ -1,15 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { SlidersHorizontal } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import UserAvatar from '@/components/layout/UserAvatar';
 import { clearAuthTokens, getAccessToken } from '@/lib/auth/cookies';
 import { clearRefreshTimer } from '@/lib/auth/refreshToken';
 import { decodeTokenPayload } from '@/lib/auth/token';
 import { prefetchLazyPage } from '@/lib/lazy/pages';
 import { useGetProfileQuery } from '@/lib/services/profileApi';
+import { useSettings } from '@/providers/SettingsProvider';
 
 type SidebarUserMenuProps = {
   collapsed?: boolean;
@@ -18,38 +18,17 @@ type SidebarUserMenuProps = {
 export default function SidebarUserMenu({ collapsed = false }: SidebarUserMenuProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const menuRef = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
+  const { setActiveSection } = useSettings();
   const { data: profile, isLoading } = useGetProfileQuery();
 
   const token = getAccessToken();
   const tokenPayload = token ? decodeTokenPayload(token) : null;
   const fallbackName = tokenPayload?.email?.split('@')[0] ?? 'User';
   const displayName = profile?.name || fallbackName;
-  const profileData = profile ?? {
-    name: displayName,
-    email: tokenPayload?.email ?? 'user@veyron.com',
-    phone: null,
-    avatar: null,
-    role: tokenPayload?.role ?? 'user',
-  };
-
-  const roleBadge = (profileData.role || 'user').charAt(0).toUpperCase();
+  const email = profile?.email ?? tokenPayload?.email ?? 'user@veyron.com';
+  const avatar = profile?.avatar ?? null;
   const isSettingsActive =
     pathname === '/settings' || pathname.startsWith('/settings/');
-
-  useEffect(() => {
-    if (!open) return;
-
-    function handleClickOutside(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [open]);
 
   function handleSignOut() {
     clearAuthTokens();
@@ -57,122 +36,80 @@ export default function SidebarUserMenu({ collapsed = false }: SidebarUserMenuPr
     router.push('/');
   }
 
-  return (
-    <div ref={menuRef} className="relative">
-      {open ? (
-        <div
-          className={`absolute z-50 mb-2 w-64 rounded-xl border border-sidebar-border bg-card p-3 shadow-lg ${
-            collapsed ? 'bottom-0 left-full ml-2' : 'bottom-full left-0 mb-2 w-full'
-          }`}
-        >
-          <div className="flex items-start gap-3 border-b border-border pb-3">
-            <UserAvatar
-              name={profileData.name}
-              email={profileData.email}
-              avatar={profileData.avatar}
-              size={44}
-            />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-foreground">
-                {profileData.name}
-              </p>
-              <p className="truncate text-xs text-muted-foreground">
-                {profileData.email}
-              </p>
-            </div>
-          </div>
-          <dl className="mt-3 space-y-2 text-xs">
-            <div>
-              <dt className="text-muted-foreground">Phone</dt>
-              <dd className="mt-0.5 font-medium text-foreground">
-                {profileData.phone ?? 'Not provided'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Role</dt>
-              <dd className="mt-0.5 font-medium capitalize text-foreground">
-                {profileData.role}
-              </dd>
-            </div>
-          </dl>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="mt-3 w-full rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm font-medium text-red-500 transition-colors hover:bg-red-500/20"
-          >
-            Sign out
-          </button>
-        </div>
-      ) : null}
+  function openProfileSettings(
+    event: React.MouseEvent<HTMLAnchorElement>,
+  ) {
+    setActiveSection('profile');
+    prefetchLazyPage('settings');
 
+    if (!isSettingsActive) return;
+
+    event.preventDefault();
+    const section = document.getElementById('settings-profile');
+    section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  return (
+    <div className="group/user relative">
       <div
-        className={`flex items-center ${
-          collapsed ? 'justify-center' : 'gap-2.5'
+        className={`relative flex items-center ${
+          collapsed ? 'justify-center' : ''
         }`}
       >
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          title={displayName}
+        <Link
+          href="/settings"
+          title="Profile configuration"
+          aria-label="Open profile configuration"
+          aria-current={isSettingsActive ? 'page' : undefined}
+          onMouseEnter={() => prefetchLazyPage('settings')}
+          onFocus={() => prefetchLazyPage('settings')}
+          onClick={openProfileSettings}
           className={`flex min-w-0 flex-1 items-center rounded-2xl text-left transition-colors hover:bg-sidebar-hover-bg ${
-            collapsed ? 'justify-center p-1.5' : 'gap-3 px-2 py-1.5'
-          }`}
+            collapsed ? 'justify-center p-1.5' : 'gap-3 px-2 py-2 pr-11'
+          } ${isSettingsActive ? 'bg-sidebar-hover-bg' : ''}`}
         >
-          <span className="relative shrink-0">
-            {profile || !isLoading ? (
-              <UserAvatar
-                name={profileData.name}
-                email={profileData.email}
-                avatar={profileData.avatar}
-                size={36}
-              />
-            ) : (
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
-                {isLoading ? '…' : displayName.charAt(0).toUpperCase()}
-              </div>
-            )}
-            <span
-              aria-hidden
-              className="absolute -bottom-0.5 -left-0.5 flex size-4 items-center justify-center rounded-full bg-sidebar-logo-bg text-[9px] font-bold text-white ring-2 ring-sidebar-bg"
-            >
-              {roleBadge}
-            </span>
-          </span>
+          {profile || !isLoading ? (
+            <UserAvatar
+              name={displayName}
+              email={email}
+              avatar={avatar}
+              size={36}
+            />
+          ) : (
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
+              {isLoading ? '…' : displayName.charAt(0).toUpperCase()}
+            </div>
+          )}
 
           {!collapsed ? (
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-sidebar-brand">
-                {isLoading ? 'Loading...' : displayName}
-              </span>
-              <span className="block truncate text-xs text-sidebar-muted">
-                {profileData.email}
-              </span>
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-sidebar-brand">
+              {isLoading ? 'Loading...' : displayName}
+            </span>
+          ) : null}
+        </Link>
+
+        <button
+          type="button"
+          onClick={handleSignOut}
+          title="Logout"
+          aria-label="Logout"
+          className={`group/logout absolute inline-flex h-8 items-center justify-center overflow-hidden rounded-full border border-sidebar-border/70 bg-sidebar-bg text-sidebar-muted opacity-0 pointer-events-none shadow-sm transition-all duration-200 ease-out focus-visible:opacity-100 focus-visible:pointer-events-auto group-hover/user:opacity-100 group-hover/user:pointer-events-auto hover:border-red-500/40 hover:bg-red-500/15 hover:text-red-400 ${
+            collapsed
+              ? '-right-1 -top-1 size-8'
+              : 'right-1.5 top-1/2 w-8 -translate-y-1/2 hover:w-[4.75rem]'
+          }`}
+        >
+          <LogOut
+            className="size-3.5 shrink-0 transition-all duration-200 ease-out group-hover/logout:mr-0 group-hover/logout:w-0 group-hover/logout:scale-75 group-hover/logout:opacity-0"
+            strokeWidth={2.25}
+            aria-hidden
+          />
+          {!collapsed ? (
+            <span className="absolute inset-0 flex items-center justify-center text-xs font-semibold tracking-wide opacity-0 transition-opacity duration-200 ease-out group-hover/logout:opacity-100">
+              Logout
             </span>
           ) : null}
         </button>
-
-        {!collapsed ? (
-          <Link
-            href="/settings"
-            title="Settings"
-            aria-label="Settings"
-            onMouseEnter={() => prefetchLazyPage('settings')}
-            onFocus={() => prefetchLazyPage('settings')}
-            onClick={(event) => {
-              if (isSettingsActive) {
-                event.preventDefault();
-                event.stopPropagation();
-              }
-            }}
-            className={`inline-flex size-8 shrink-0 items-center justify-center rounded-xl transition-colors ${
-              isSettingsActive
-                ? 'bg-panel-elevated text-sidebar-brand'
-                : 'text-sidebar-muted hover:bg-sidebar-hover-bg hover:text-sidebar-hover-fg'
-            }`}
-          >
-            <SlidersHorizontal className="size-4" />
-          </Link>
-        ) : null}
       </div>
     </div>
   );
