@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import ThemeToggle from '@/components/ThemeToggle';
 
 type AuthLayoutProps = {
   children: React.ReactNode;
@@ -14,7 +13,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
 
           <div className="relative z-10">
             <p className="text-2xl font-bold tracking-tight text-accent">
-              ThinkTank
+              Veyron
             </p>
           </div>
 
@@ -33,13 +32,13 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
         </aside>
 
         <main className="flex flex-1 flex-col items-center justify-center px-4 py-10 lg:px-12">
-          <p className="mb-6 text-2xl font-bold text-accent lg:hidden">ThinkTank</p>
+          <p className="mb-6 text-2xl font-bold text-accent lg:hidden">Veyron</p>
           {children}
         </main>
       </div>
 
       <footer className="flex flex-col items-center justify-between gap-3 border-t border-border px-6 py-4 text-xs text-muted-foreground sm:flex-row">
-        <span className="font-medium">ThinkTank</span>
+        <span className="font-medium">Veyron</span>
         <div className="flex flex-wrap items-center justify-center gap-4">
           <Link href="#" className="hover:text-foreground">
             Privacy Policy
@@ -51,7 +50,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
             Security Whitepaper
           </Link>
         </div>
-        <span>© 2026 ThinkTank Systems. All rights reserved.</span>
+        <span>© 2026 Veyron Systems. All rights reserved.</span>
       </footer>
     </div>
   );
@@ -65,17 +64,14 @@ type AuthCardProps = {
 
 export function AuthCard({ title, subtitle, children }: AuthCardProps) {
   return (
-    <div className="auth-card w-full max-w-md rounded-2xl border border-border bg-auth-card p-8 shadow-2xl ring-1 ring-accent/10 dark:ring-neon/20">
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-card-foreground">
-            {title}
-          </h1>
-          <p className="text-sm leading-relaxed text-foreground/70">
-            {subtitle}
-          </p>
-        </div>
-        <ThemeToggle />
+    <div className="auth-card w-full max-w-md rounded-2xl border border-border bg-auth-card p-8 shadow-2xl ring-1 ring-accent/10">
+      <div className="mb-6 space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight text-card-foreground">
+          {title}
+        </h1>
+        <p className="text-sm leading-relaxed text-foreground/70">
+          {subtitle}
+        </p>
       </div>
 
       {children}

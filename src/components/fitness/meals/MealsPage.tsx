@@ -18,6 +18,7 @@ import { useDailyCheckin } from '@/hooks/useDailyCheckin';
 import { useHydration } from '@/hooks/useHydration';
 import { useMealExecution } from '@/hooks/useMealExecution';
 import { useMeals } from '@/hooks/useMeals';
+import { useOnceLoader } from '@/hooks/useOnceLoader';
 import { MEAL_TYPE_ORDER } from '@/lib/fitness/meals/constants';
 import { filterMealsByType } from '@/lib/fitness/meals/mealResponse';
 import type { MealDayKey, MealType } from '@/lib/fitness/meals/types';
@@ -124,7 +125,13 @@ export default function MealsPage() {
     setPullDistance(0);
   };
 
-  if (isLoading) {
+  const showLoader = useOnceLoader(
+    'fitness-meals',
+    isLoading,
+    Boolean(today) || meals.length > 0 || hasMealPlan,
+  );
+
+  if (showLoader) {
     return (
       <FitnessModuleShell activeNav="meals">
         <LoadingSkeleton />

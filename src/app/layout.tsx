@@ -15,9 +15,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ThinkTank — Sign in",
-  description: "Sign in to ThinkTank",
+  title: "Veyron — Sign in",
+  description: "Sign in to Veyron",
 };
+
+const THEME_BOOT = `(function(){try{var t=localStorage.getItem('veyron.color-theme')||localStorage.getItem('thinktank.color-theme');if(t!=='black-white'&&t!=='shades'&&t!=='studio')t='studio';var r=document.documentElement;var a=t==='black-white'?'dark':'light';var c=t==='black-white'?'theme-black-white':t==='shades'?'theme-shades':'theme-studio';r.dataset.colorTheme=t;r.classList.remove('theme-black-white','theme-shades','theme-studio','light','dark');r.classList.add(c,a);var map={studio:{background:'#f5f6f8',foreground:'#1a1c22',card:'#ffffff',accent:'#d4e971','sidebar-bg':'#1a1c22',muted:'#eef0f3','header-bg':'#f5f6f8',inverse:'#1a1c22'},'black-white':{background:'#000000',foreground:'#f5f5f5',card:'#0a0a0a',accent:'#00ff88','sidebar-bg':'#050505',muted:'#141414','header-bg':'#050505',inverse:'#141414'},shades:{background:'#f3eee6',foreground:'#2c2622',card:'#faf7f2',accent:'#c18f5c','sidebar-bg':'#ebe4d8',muted:'#ebe4d8','header-bg':'#efe8dc',inverse:'#3b342f'}};var v=map[t]||map.studio;Object.keys(v).forEach(function(k){r.style.setProperty('--'+k,v[k]);});localStorage.setItem('theme',a);}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -25,11 +27,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className="theme-studio light"
+      data-color-theme="studio"
+      suppressHydrationWarning
+    >
       <body
         className={`${dmSans.variable} ${geistMono.variable} antialiased`}
         suppressHydrationWarning
       >
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
         <Providers>{children}</Providers>
       </body>
     </html>

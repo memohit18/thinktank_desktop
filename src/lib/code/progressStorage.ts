@@ -1,7 +1,6 @@
 import type { QuestionStatus } from '@/lib/code/questions';
 
-const STORAGE_KEY = 'thinktank-problem-progress';
-
+const STORAGE_KEY = 'veyron-problem-progress';
 export type ProgressMap = Record<string, QuestionStatus>;
 
 function readProgress(): ProgressMap {

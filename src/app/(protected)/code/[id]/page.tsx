@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import CodeSolveLoader from '@/components/code/CodeSolveLoader';
+import { LazyCodeSolveLoader } from '@/lib/lazy/pages';
 
 type CodeSolvePageProps = {
   params: Promise<{ id: string }>;
@@ -12,5 +12,5 @@ export default async function CodeSolvePage({ params }: CodeSolvePageProps) {
     notFound();
   }
 
-  return <CodeSolveLoader questionId={Number(id)} />;
+  return <LazyCodeSolveLoader questionId={Number(id)} />;
 }

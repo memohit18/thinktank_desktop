@@ -57,6 +57,12 @@ export default function CareerModuleShell({
               <Link
                 key={item.id}
                 href={item.href}
+                onClick={(event) => {
+                  if (pathname === item.href) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                  }
+                }}
                 className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                   isActive
                     ? 'bg-accent text-accent-foreground shadow-[0_0_20px_var(--neon-glow)] dark:text-black'

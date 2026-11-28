@@ -1,5 +1,7 @@
-import SettingsPage from '@/components/settings/SettingsPage';
-
+/**
+ * Rendered by RouteKeepAlive — keep this slot empty so the page stays mounted
+ * across sidebar tab switches.
+ */
 export default function SettingsRoutePage() {
-  return <SettingsPage />;
+  return null;
 }

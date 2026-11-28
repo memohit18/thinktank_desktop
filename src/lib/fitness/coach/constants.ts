@@ -7,4 +7,4 @@ export const AI_SUGGESTED_PROMPTS = [
   'Increase protein.',
 ] as const;
 
-export const AI_CONVERSATION_STORAGE_KEY = 'thinktank.fitness.ai.conversation';
+export const AI_CONVERSATION_STORAGE_KEY = 'veyron.fitness.ai.conversation';

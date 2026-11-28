@@ -11,6 +11,7 @@ import WorkoutPlayer from '@/components/fitness/workout/WorkoutPlayer';
 import WorkoutProgress from '@/components/fitness/workout/WorkoutProgress';
 import { useDailyCheckin } from '@/hooks/useDailyCheckin';
 import { useHydration } from '@/hooks/useHydration';
+import { useOnceLoader } from '@/hooks/useOnceLoader';
 import { useWorkoutExecution } from '@/hooks/useWorkoutExecution';
 import { useWorkoutHistory } from '@/hooks/useWorkoutHistory';
 
@@ -23,7 +24,13 @@ export default function WorkoutPage() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [finishOpen, setFinishOpen] = useState(false);
 
-  if (workout.isLoading) {
+  const showLoader = useOnceLoader(
+    'fitness-workout',
+    workout.isLoading,
+    Boolean(workout.today) || Boolean(workout.status),
+  );
+
+  if (showLoader) {
     return (
       <FitnessModuleShell activeNav="workout">
         <div className="animate-pulse space-y-4">

@@ -1,35 +1,13 @@
 'use client';
 
-import { Loader2 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
+import OnceLoader from '@/components/ui/OnceLoader';
 import { useCareerDashboard } from '@/hooks/useCareerDashboard';
 
 export default function CareerDashboardPage() {
   const { dashboard, roleLabels, isLoading, isError, refetch } =
     useCareerDashboard();
-
-  if (isLoading) {
-    return (
-      <CareerModuleShell activeNav="dashboard">
-        <div className="flex min-h-[360px] items-center justify-center">
-          <Loader2 className="size-6 animate-spin text-muted-foreground" />
-        </div>
-      </CareerModuleShell>
-    );
-  }
-
-  if (isError && !dashboard) {
-    return (
-      <CareerModuleShell activeNav="dashboard">
-        <CareerApiErrorState
-          title="Could not load career dashboard"
-          message="Career status could not be loaded. Retry when your connection is available."
-          onRetry={() => void refetch()}
-        />
-      </CareerModuleShell>
-    );
-  }
 
   const data = dashboard ?? {
     status: 'ACTIVE' as const,
@@ -41,44 +19,60 @@ export default function CareerDashboardPage() {
 
   return (
     <CareerModuleShell activeNav="dashboard">
-      <div className="space-y-6">
-        <header>
-          <p className="text-xs font-semibold uppercase tracking-widest text-accent">
-            Dashboard
-          </p>
-          <h1 className="mt-2 text-2xl font-bold text-foreground">
-            Career status
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            A simple snapshot of your profile readiness. Job listings will
-            appear here later.
-          </p>
-        </header>
+      <OnceLoader
+        cacheKey="career-dashboard"
+        isLoading={isLoading}
+        hasContent={dashboard !== null || !isLoading}
+        label="Loading career…"
+        className="min-h-[360px]"
+      >
+        {isError && !dashboard ? (
+          <CareerApiErrorState
+            title="Could not load career dashboard"
+            message="Career status could not be loaded. Retry when your connection is available."
+            onRetry={() => void refetch()}
+          />
+        ) : (
+          <div className="space-y-6">
+            <header>
+              <p className="text-xs font-semibold uppercase tracking-widest text-accent">
+                Dashboard
+              </p>
+              <h1 className="mt-2 text-2xl font-bold text-foreground">
+                Career status
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+                A simple snapshot of your profile readiness. Job listings will
+                appear here later.
+              </p>
+            </header>
 
-        <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
-          <StatusRow label="Career Status" value={data.status} emphasize />
-          <StatusRow
-            label="Default Resume"
-            value={data.defaultResumeTitle ?? 'Not set'}
-          />
-          <StatusRow
-            label="Preferred Roles"
-            value={
-              roleLabels.length > 0
-                ? roleLabels.join(', ')
-                : 'None selected'
-            }
-          />
-          <StatusRow
-            label="Preferred Salary"
-            value={data.preferredSalaryLabel ?? 'Not set'}
-          />
-          <StatusRow
-            label="Auto Apply"
-            value={data.autoApply ? 'Enabled' : 'Disabled'}
-          />
-        </div>
-      </div>
+            <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+              <StatusRow label="Career Status" value={data.status} emphasize />
+              <StatusRow
+                label="Default Resume"
+                value={data.defaultResumeTitle ?? 'Not set'}
+              />
+              <StatusRow
+                label="Preferred Roles"
+                value={
+                  roleLabels.length > 0
+                    ? roleLabels.join(', ')
+                    : 'None selected'
+                }
+              />
+              <StatusRow
+                label="Preferred Salary"
+                value={data.preferredSalaryLabel ?? 'Not set'}
+              />
+              <StatusRow
+                label="Auto Apply"
+                value={data.autoApply ? 'Enabled' : 'Disabled'}
+              />
+            </div>
+          </div>
+        )}
+      </OnceLoader>
     </CareerModuleShell>
   );
 }

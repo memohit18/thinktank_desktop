@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Background,
   BackgroundVariant,
@@ -31,13 +32,24 @@ import ComponentPalette, {
 } from '@/components/design/whiteboard/ComponentPalette';
 import DesignNode from '@/components/design/whiteboard/DesignNode';
 import PropertiesPanel from '@/components/design/whiteboard/PropertiesPanel';
-import { getDesign, updateDesign } from '@/lib/design/storage';
+import {
+  deleteLocalDraft,
+  isLocalDesignId,
+  readLocalDraft,
+  writeLocalDraft,
+} from '@/lib/design/localDrafts';
 import type {
   DesignDocument,
   DesignEdge,
   DesignKind,
   DesignNode as DesignFlowNode,
 } from '@/lib/design/types';
+import {
+  useCreateDesignMutation,
+  useGetDesignByIdQuery,
+  useUpdateDesignMutation,
+} from '@/lib/services/designApi';
+import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 
 const nodeTypes = { design: DesignNode };
 
@@ -54,36 +66,70 @@ export default function DesignBoardPage({ designId }: DesignBoardPageProps) {
 }
 
 function DesignBoardInner({ designId }: DesignBoardPageProps) {
+  const router = useRouter();
+  const isDraft = isLocalDesignId(designId);
   const { screenToFlowPosition, setViewport, fitView } = useReactFlow();
-  const [document, setDocument] = useState<DesignDocument | null>(null);
-  const [missing, setMissing] = useState(false);
+  const {
+    data: remoteLoaded,
+    isLoading: remoteLoading,
+    isError,
+    error,
+  } = useGetDesignByIdQuery(designId, { skip: isDraft });
+  const [createDesign, { isLoading: creating }] = useCreateDesignMutation();
+  const [updateDesign] = useUpdateDesignMutation();
+
+  const [localDoc, setLocalDoc] = useState<DesignDocument | null>(() =>
+    isDraft ? readLocalDraft(designId) : null,
+  );
+  const loaded = isDraft ? localDoc : remoteLoaded;
+
   const [nodes, setNodes, onNodesChange] = useNodesState<DesignFlowNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<DesignEdge>([]);
   const [kind, setKind] = useState<DesignKind>('HLD');
   const [name, setName] = useState('');
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
-  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>(
-    'idle',
-  );
+  const [saveState, setSaveState] = useState<
+    'idle' | 'saving' | 'saved' | 'local'
+  >(isDraft ? 'local' : 'idle');
+  const [saveError, setSaveError] = useState<string | null>(null);
   const viewportRef = useRef<Viewport>({ x: 0, y: 0, zoom: 1 });
+  const hydratedIdRef = useRef<string | null>(null);
   const hydratedRef = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const missing =
+    (!isDraft &&
+      isError &&
+      typeof error === 'object' &&
+      error !== null &&
+      'status' in error &&
+      (error as { status?: number }).status === 404) ||
+    (isDraft && !localDoc);
+
   useEffect(() => {
+    hydratedIdRef.current = null;
     hydratedRef.current = false;
-    const loaded = getDesign(designId);
-    if (!loaded) {
-      setMissing(true);
+    if (isLocalDesignId(designId)) {
+      setLocalDoc(readLocalDraft(designId));
+      setSaveState('local');
+    }
+  }, [designId]);
+
+  useEffect(() => {
+    if (!loaded || loaded.id !== designId) {
+      return;
+    }
+    if (hydratedIdRef.current === designId) {
       return;
     }
 
-    setDocument(loaded);
     setName(loaded.name);
     setKind(loaded.kind);
-    setNodes(loaded.graph.nodes);
-    setEdges(loaded.graph.edges);
+    setNodes(loaded.graph.nodes as DesignFlowNode[]);
+    setEdges(loaded.graph.edges as DesignEdge[]);
     viewportRef.current = loaded.graph.viewport ?? { x: 0, y: 0, zoom: 1 };
+    hydratedIdRef.current = designId;
 
     requestAnimationFrame(() => {
       if (loaded.graph.viewport) {
@@ -93,10 +139,36 @@ function DesignBoardInner({ designId }: DesignBoardPageProps) {
       }
       hydratedRef.current = true;
     });
-  }, [designId, fitView, setEdges, setNodes, setViewport]);
+  }, [designId, fitView, loaded, setEdges, setNodes, setViewport]);
+
+  const persistLocal = useCallback(
+    (next: {
+      name: string;
+      kind: DesignKind;
+      nodes: DesignFlowNode[];
+      edges: DesignEdge[];
+      viewport: Viewport;
+    }) => {
+      if (!isDraft) return;
+      const existing = readLocalDraft(designId);
+      if (!existing) return;
+      writeLocalDraft({
+        ...existing,
+        name: next.name,
+        kind: next.kind,
+        graph: {
+          nodes: next.nodes,
+          edges: next.edges,
+          viewport: next.viewport,
+        },
+      });
+      setSaveState('local');
+    },
+    [designId, isDraft],
+  );
 
   useEffect(() => {
-    if (!hydratedRef.current || missing) {
+    if (!hydratedRef.current) {
       return;
     }
 
@@ -106,29 +178,92 @@ function DesignBoardInner({ designId }: DesignBoardPageProps) {
     }
 
     saveTimerRef.current = setTimeout(() => {
-      const updated = updateDesign(designId, {
-        name,
-        kind,
-        graph: {
+      if (isDraft) {
+        persistLocal({
+          name,
+          kind,
           nodes,
           edges,
           viewport: viewportRef.current,
-        },
-      });
-      if (updated) {
-        setDocument(updated);
-        setSaveState('saved');
-      } else {
-        setSaveState('idle');
+        });
+        return;
       }
-    }, 400);
+
+      void updateDesign({
+        id: designId,
+        patch: {
+          name,
+          kind,
+          graph: {
+            nodes,
+            edges,
+            viewport: viewportRef.current,
+          },
+        },
+      })
+        .unwrap()
+        .then(() => setSaveState('saved'))
+        .catch(() => setSaveState('idle'));
+    }, 500);
 
     return () => {
       if (saveTimerRef.current) {
         clearTimeout(saveTimerRef.current);
       }
     };
-  }, [designId, edges, kind, missing, name, nodes]);
+  }, [
+    designId,
+    edges,
+    isDraft,
+    kind,
+    name,
+    nodes,
+    persistLocal,
+    updateDesign,
+  ]);
+
+  const handleSaveToAccount = useCallback(async () => {
+    if (!isDraft) return;
+    setSaveError(null);
+    try {
+      const created = await createDesign({
+        name: name.trim() || 'Untitled design',
+        kind,
+      }).unwrap();
+
+      await updateDesign({
+        id: created.id,
+        patch: {
+          name: name.trim() || 'Untitled design',
+          kind,
+          graph: {
+            nodes,
+            edges,
+            viewport: viewportRef.current,
+          },
+        },
+      }).unwrap();
+
+      deleteLocalDraft(designId);
+      setSaveState('saved');
+      router.replace(`/design/board/${created.id}`);
+    } catch (err) {
+      setSaveError(
+        getApiErrorMessage(err, 'Could not save design to your account.'),
+      );
+      setSaveState('local');
+    }
+  }, [
+    createDesign,
+    designId,
+    edges,
+    isDraft,
+    kind,
+    name,
+    nodes,
+    router,
+    updateDesign,
+  ]);
 
   const onConnect = useCallback(
     (connection: Connection) => {
@@ -230,7 +365,7 @@ function DesignBoardInner({ designId }: DesignBoardPageProps) {
           Design not found
         </p>
         <p className="text-sm text-muted-foreground">
-          It may have been deleted from this browser.
+          It may have been deleted, or you may not have access.
         </p>
         <Link
           href="/design"
@@ -242,10 +377,26 @@ function DesignBoardInner({ designId }: DesignBoardPageProps) {
     );
   }
 
-  if (!document) {
+  if ((!isDraft && remoteLoading) || !loaded) {
     return (
       <div className="flex flex-1 items-center justify-center">
         <Loader2 className="size-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!isDraft && isError) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+        <p className="text-base font-semibold text-foreground">
+          Could not load design
+        </p>
+        <Link
+          href="/design"
+          className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground"
+        >
+          Back to designs
+        </Link>
       </div>
     );
   }
@@ -255,8 +406,17 @@ function DesignBoardInner({ designId }: DesignBoardPageProps) {
       <BoardToolbar
         name={name}
         saveState={saveState}
+        isDraft={isDraft}
         onChangeName={setName}
+        onSaveToAccount={() => void handleSaveToAccount()}
+        isSavingToAccount={creating}
       />
+
+      {saveError ? (
+        <p className="border-b border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-600">
+          {saveError}
+        </p>
+      ) : null}
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <div className="flex w-60 shrink-0 flex-col border-r border-border bg-card">
@@ -285,8 +445,24 @@ function DesignBoardInner({ designId }: DesignBoardPageProps) {
               if (!hydratedRef.current) {
                 return;
               }
-              updateDesign(designId, { graph: { viewport } });
-              setSaveState('saved');
+              if (isDraft) {
+                persistLocal({
+                  name,
+                  kind,
+                  nodes,
+                  edges,
+                  viewport,
+                });
+                return;
+              }
+              setSaveState('saving');
+              void updateDesign({
+                id: designId,
+                patch: { graph: { viewport } },
+              })
+                .unwrap()
+                .then(() => setSaveState('saved'))
+                .catch(() => setSaveState('idle'));
             }}
             deleteKeyCode={['Backspace', 'Delete']}
             proOptions={{ hideAttribution: true }}

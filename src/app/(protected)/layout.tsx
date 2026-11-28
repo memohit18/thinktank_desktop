@@ -7,6 +7,10 @@ import { useAuth } from '@/providers/AuthProvider';
 import SettingsProvider from '@/providers/SettingsProvider';
 import SidebarProvider from '@/providers/SidebarProvider';
 
+/**
+ * Authenticated app shell layout.
+ * Sidebar modules are defined once in `@/lib/navigation/portalModules`.
+ */
 export default function ProtectedLayout({
   children,
 }: {

@@ -3,6 +3,7 @@
 import { memo } from 'react';
 import { Handle, Position, useReactFlow, type NodeProps } from '@xyflow/react';
 import { X } from 'lucide-react';
+import { DesignIconBadge } from '@/components/design/icons/DesignSystemIcon';
 import { getPaletteItem, getPaletteResource } from '@/lib/design/palette';
 import type { DesignNode } from '@/lib/design/types';
 
@@ -53,11 +54,14 @@ function DesignNodeComponent({ id, data, selected }: NodeProps<DesignNode>) {
         className="!size-2.5 !border-2 !border-background !bg-accent"
       />
       <div className="flex items-start gap-2.5">
-        <span
-          className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold uppercase tracking-wide text-white"
-          style={{ backgroundColor: accent }}
-        >
-          {abbr}
+        <span className="mt-0.5">
+          <DesignIconBadge
+            resourceId={data.resourceId}
+            componentType={data.componentType}
+            abbr={abbr}
+            accent={accent}
+            size="md"
+          />
         </span>
         <div className="min-w-0 flex-1 space-y-1">
           <p className="truncate text-[10px] font-medium text-muted-foreground">

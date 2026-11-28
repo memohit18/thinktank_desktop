@@ -1,5 +1,7 @@
-import CodingChallengesPage from '@/components/code/CodingChallengesPage';
-
+/**
+ * Rendered by RouteKeepAlive — keep this slot empty so the page stays mounted
+ * across sidebar tab switches.
+ */
 export default function CodePage() {
-  return <CodingChallengesPage />;
+  return null;
 }

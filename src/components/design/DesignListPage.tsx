@@ -1,38 +1,83 @@
 'use client';
 
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Loader2, Plus, Trash2 } from 'lucide-react';
-import { formatDesignTimestamp } from '@/lib/design/storage';
+import { Plus, Trash2 } from 'lucide-react';
+import DesignApiErrorState from '@/components/design/DesignApiErrorState';
+import OnceLoader from '@/components/ui/OnceLoader';
+import { formatDesignTimestamp } from '@/lib/design/format';
 import {
-  useCreateDesignMutation,
+  createLocalDraft,
+  deleteLocalDraft,
+  isLocalDesignId,
+  listLocalDraftItems,
+} from '@/lib/design/localDrafts';
+import type { DesignListItem } from '@/lib/design/types';
+import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
+import {
   useDeleteDesignMutation,
   useGetDesignsQuery,
 } from '@/lib/services/designApi';
 
 export default function DesignListPage() {
   const router = useRouter();
-  const { data: items = [], isLoading, isFetching } = useGetDesignsQuery();
-  const [createDesign, { isLoading: creating }] = useCreateDesignMutation();
-  const [deleteDesign] = useDeleteDesignMutation();
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+  } = useGetDesignsQuery(undefined, { refetchOnMountOrArgChange: false });
+  const remoteItems = data ?? [];
+  const [deleteDesign, { isLoading: deleting }] = useDeleteDesignMutation();
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [localItems, setLocalItems] = useState<DesignListItem[]>([]);
 
-  const handleCreate = async () => {
-    const doc = await createDesign({
+  useEffect(() => {
+    setLocalItems(listLocalDraftItems());
+  }, []);
+
+  const items = useMemo(() => {
+    const remoteIds = new Set(remoteItems.map((item) => item.id));
+    const drafts = localItems.filter((item) => !remoteIds.has(item.id));
+    return [...drafts, ...remoteItems];
+  }, [localItems, remoteItems]);
+
+  const handleCreate = () => {
+    setActionError(null);
+    const draft = createLocalDraft({
       name: 'Untitled design',
       kind: 'HLD',
-    }).unwrap();
-    router.push(`/design/board/${doc.id}`);
+    });
+    setLocalItems(listLocalDraftItems());
+    router.push(`/design/board/${draft.id}`);
   };
 
   const handleDelete = async (id: string, name: string) => {
-    const confirmed = window.confirm(`Delete “${name}”? This cannot be undone.`);
+    const confirmed = window.confirm(
+      `Delete “${name}”? This cannot be undone.`,
+    );
     if (!confirmed) {
       return;
     }
-    await deleteDesign(id);
-  };
 
-  const ready = !isLoading;
+    setActionError(null);
+
+    if (isLocalDesignId(id)) {
+      deleteLocalDraft(id);
+      setLocalItems(listLocalDraftItems());
+      return;
+    }
+
+    try {
+      await deleteDesign(id).unwrap();
+    } catch (error) {
+      setActionError(
+        getApiErrorMessage(error, 'Could not delete design. Try again.'),
+      );
+    }
+  };
 
   return (
     <main className="min-h-0 flex-1 overflow-y-auto p-6">
@@ -46,30 +91,42 @@ export default function DesignListPage() {
               Architecture designs
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              Sketch HLD and LLD flows on a whiteboard. Work is saved locally
-              for now; the same structure is ready for a backend.
+              New boards stay local until you save them. After the first save,
+              changes sync to your account automatically.
             </p>
           </div>
 
           <button
             type="button"
-            onClick={() => void handleCreate()}
-            disabled={creating}
+            onClick={handleCreate}
+            disabled={isLoading && data === undefined}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           >
-            {creating ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Plus className="size-4" />
-            )}
+            <Plus className="size-4" />
             Create design
           </button>
         </header>
 
-        {!ready ? (
-          <div className="flex min-h-[240px] items-center justify-center">
-            <Loader2 className="size-6 animate-spin text-muted-foreground" />
-          </div>
+        {actionError ? (
+          <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-600">
+            {actionError}
+          </p>
+        ) : null}
+
+        <OnceLoader
+          cacheKey="design-list"
+          isLoading={isLoading}
+          hasContent={data !== undefined}
+          label="Loading designs…"
+          className="min-h-[240px]"
+        >
+        {isError && localItems.length === 0 ? (
+          <DesignApiErrorState
+            title="Could not load designs"
+            message="The Design API did not respond. Check that the service is running, then retry."
+            isRetrying={isFetching}
+            onRetry={() => void refetch()}
+          />
         ) : items.length === 0 ? (
           <section className="flex min-h-[280px] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-6 text-center">
             <p className="text-base font-semibold text-foreground">
@@ -81,8 +138,7 @@ export default function DesignListPage() {
             </p>
             <button
               type="button"
-              onClick={() => void handleCreate()}
-              disabled={creating}
+              onClick={handleCreate}
               className="mt-5 inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted"
             >
               <Plus className="size-4" />
@@ -90,52 +146,65 @@ export default function DesignListPage() {
             </button>
           </section>
         ) : (
-          <ul className={`grid gap-3 sm:grid-cols-2 ${isFetching ? 'opacity-90' : ''}`}>
-            {items.map((item) => (
-              <li key={item.id}>
-                <article className="group flex h-full flex-col rounded-2xl border border-border bg-card p-5 transition-colors hover:border-accent/40">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="truncate text-base font-semibold text-foreground">
-                          {item.name}
-                        </h2>
-                        <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                          {item.kind}
-                        </span>
+          <ul
+            className={`grid gap-3 sm:grid-cols-2 ${isFetching ? 'opacity-90' : ''}`}
+          >
+            {items.map((item) => {
+              const draft = isLocalDesignId(item.id);
+              return (
+                <li key={item.id}>
+                  <article className="group flex h-full flex-col rounded-2xl border border-border bg-card p-5 transition-colors hover:border-accent/40">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="truncate text-base font-semibold text-foreground">
+                            {item.name}
+                          </h2>
+                          <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            {item.kind}
+                          </span>
+                          {draft ? (
+                            <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                              Draft
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          Updated {formatDesignTimestamp(item.updatedAt)}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {item.nodeCount} components · {item.edgeCount}{' '}
+                          connections
+                          {draft ? ' · local only' : ''}
+                        </p>
                       </div>
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        Updated {formatDesignTimestamp(item.updatedAt)}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {item.nodeCount} components · {item.edgeCount}{' '}
-                        connections
-                      </p>
+
+                      <button
+                        type="button"
+                        onClick={() => void handleDelete(item.id, item.name)}
+                        disabled={deleting}
+                        aria-label={`Delete ${item.name}`}
+                        className="rounded-lg p-2 text-muted-foreground opacity-70 transition-opacity hover:bg-muted hover:text-red-500 group-hover:opacity-100 disabled:opacity-40"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => void handleDelete(item.id, item.name)}
-                      aria-label={`Delete ${item.name}`}
-                      className="rounded-lg p-2 text-muted-foreground opacity-70 transition-opacity hover:bg-muted hover:text-red-500 group-hover:opacity-100"
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
-                  </div>
-
-                  <div className="mt-4 flex flex-1 items-end">
-                    <Link
-                      href={`/design/board/${item.id}`}
-                      className="inline-flex rounded-lg bg-foreground px-3 py-2 text-sm font-medium text-background hover:opacity-90"
-                    >
-                      Open whiteboard
-                    </Link>
-                  </div>
-                </article>
-              </li>
-            ))}
+                    <div className="mt-4 flex flex-1 items-end">
+                      <Link
+                        href={`/design/board/${item.id}`}
+                        className="inline-flex rounded-lg bg-foreground px-3 py-2 text-sm font-medium text-background hover:opacity-90"
+                      >
+                        Open whiteboard
+                      </Link>
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
           </ul>
         )}
+        </OnceLoader>
       </div>
     </main>
   );

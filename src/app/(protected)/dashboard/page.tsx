@@ -1,5 +1,7 @@
-import DashboardHomePage from '@/components/dashboard/DashboardHomePage';
-
+/**
+ * Rendered by RouteKeepAlive — keep this slot empty so the page stays mounted
+ * across sidebar tab switches.
+ */
 export default function DashboardPage() {
-  return <DashboardHomePage />;
+  return null;
 }

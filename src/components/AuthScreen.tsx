@@ -132,7 +132,7 @@ export default function AuthScreen() {
         subtitle={
           isLogin
             ? 'Please enter your credentials to access your secure portal.'
-            : 'Request access to your secure ThinkTank portal.'
+            : 'Request access to your secure Veyron portal.'
         }
       >
         <AuthModeToggle mode={mode} onChange={setMode} disabled={isBusy} />

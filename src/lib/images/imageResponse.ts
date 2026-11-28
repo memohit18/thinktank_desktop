@@ -50,15 +50,42 @@ function unwrapVariants(raw: unknown): ImageVariants | null {
   const small = unwrapVariant(record.small);
   const medium = unwrapVariant(record.medium);
   const large = unwrapVariant(record.large);
-  if (!original || !thumbnail || !small || !medium || !large) return null;
-  return { original, thumbnail, small, medium, large };
+  const primary = thumbnail ?? medium ?? small ?? large ?? original;
+  if (!primary) return null;
+  return {
+    original: original ?? primary,
+    thumbnail: thumbnail ?? primary,
+    small: small ?? primary,
+    medium: medium ?? primary,
+    large: large ?? primary,
+  };
+}
+
+function readTimestamp(value: unknown) {
+  if (typeof value === 'string' && value.trim()) return value.trim();
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.toISOString();
+  }
+  return new Date().toISOString();
 }
 
 export function unwrapUserImage(raw: unknown): UserImage | null {
   const record = asRecord(raw);
   if (!record) return null;
-  const id = readString(record.id);
-  const variants = unwrapVariants(record.images);
+  const id =
+    readString(record.id) ||
+    readString(record._id) ||
+    (asRecord(record._id) ? readString(asRecord(record._id)?.$oid) : '');
+  const variants =
+    unwrapVariants(record.images) ||
+    // Tolerate flat docs that store sizes at the root (legacy / lean edge cases).
+    unwrapVariants({
+      original: record.original,
+      thumbnail: record.thumbnail,
+      small: record.small,
+      medium: record.medium,
+      large: record.large,
+    });
   if (!id || !variants) return null;
 
   return {
@@ -69,8 +96,8 @@ export function unwrapUserImage(raw: unknown): UserImage | null {
     folderPath: readString(record.folderPath),
     blurDataUrl: readString(record.blurDataUrl) || null,
     images: variants,
-    createdAt: readString(record.createdAt) || new Date().toISOString(),
-    updatedAt: readString(record.updatedAt) || new Date().toISOString(),
+    createdAt: readTimestamp(record.createdAt),
+    updatedAt: readTimestamp(record.updatedAt),
   };
 }
 

@@ -3,10 +3,7 @@ import type {
   UpdateDesignDto,
 } from '@/lib/design/types';
 
-/**
- * Future backend route helpers for Design.
- * Wire these into `designApi` once `/api/design` exists.
- */
+/** HTTP path helpers for Design APIs (`/api/design` → services). */
 export const designService = {
   list() {
     return '/design';

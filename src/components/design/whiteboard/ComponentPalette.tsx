@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { DesignIconBadge } from '@/components/design/icons/DesignSystemIcon';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import {
   DESIGN_PALETTE,
@@ -67,12 +68,12 @@ export default function ComponentPalette({ onAdd }: ComponentPaletteProps) {
                             : 'border-border bg-background hover:border-accent/50 hover:bg-muted/60'
                         }`}
                       >
-                        <span
-                          className="flex size-7 shrink-0 items-center justify-center rounded-md text-[10px] font-bold text-white"
-                          style={{ backgroundColor: item.accent }}
-                        >
-                          {item.label.slice(0, 2)}
-                        </span>
+                        <DesignIconBadge
+                          componentType={item.type}
+                          abbr={item.label.slice(0, 2)}
+                          accent={item.accent}
+                          size="sm"
+                        />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-xs font-medium text-foreground">
                             {item.label}
@@ -100,12 +101,13 @@ export default function ComponentPalette({ onAdd }: ComponentPaletteProps) {
                                   onClick={() => onAdd({ item, resource })}
                                   className="flex w-full items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-left transition-colors hover:border-border hover:bg-background"
                                 >
-                                  <span
-                                    className="flex size-6 shrink-0 items-center justify-center rounded text-[9px] font-bold text-white"
-                                    style={{ backgroundColor: accent }}
-                                  >
-                                    {resource.abbr}
-                                  </span>
+                                  <DesignIconBadge
+                                    resourceId={resource.id}
+                                    componentType={item.type}
+                                    abbr={resource.abbr}
+                                    accent={accent}
+                                    size="sm"
+                                  />
                                   <span className="min-w-0">
                                     <span className="block truncate text-[11px] font-medium text-foreground">
                                       {resource.label}

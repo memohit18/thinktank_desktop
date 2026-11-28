@@ -63,6 +63,8 @@ export const config = {
     '/design/:path*',
     '/api/design',
     '/api/design/:path*',
+    '/api/permissions',
+    '/api/permissions/:path*',
     '/code',
     '/code/:path*',
     '/fitforge',

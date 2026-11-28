@@ -1,4 +1,8 @@
-import { localDesignRepository } from '@/lib/design/localRepository';
+import {
+  unwrapDesignDeleted,
+  unwrapDesignDocument,
+  unwrapDesignList,
+} from '@/lib/design/designResponse';
 import type {
   CreateDesignInput,
   DesignDocument,
@@ -6,30 +10,25 @@ import type {
   UpdateDesignInput,
 } from '@/lib/design/types';
 import { apiSlice } from '@/lib/services/apiSlice';
-import { invalidateTagsOnSuccess } from '@/lib/services/rtkQueryDefaults';
 import { designService } from '@/lib/services/design.service';
+import {
+  RTK_QUERY_FRESH_CACHE,
+  invalidateTagsOnSuccess,
+} from '@/lib/services/rtkQueryDefaults';
 
-/**
- * Design API layer.
- * Currently backed by `localDesignRepository` (browser storage).
- * Swap queryFns to `designService` HTTP calls when the backend is ready.
- */
+const designQueryOptions = {
+  keepUnusedDataFor: RTK_QUERY_FRESH_CACHE.keepUnusedDataFor,
+};
+
 export const designApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
     getDesigns: builder.query<DesignListItem[], void>({
-      async queryFn() {
-        try {
-          // Future: const result = await baseQuery(designService.list());
-          void designService.list;
-          return { data: localDesignRepository.list() };
-        } catch (error) {
-          return {
-            error: {
-              status: 500,
-              data: error instanceof Error ? error.message : 'Failed to list designs',
-            },
-          };
+      async queryFn(_arg, _queryApi, _extraOptions, baseQuery) {
+        const result = await baseQuery(designService.list());
+        if (result.error) {
+          return { error: result.error };
         }
+        return { data: unwrapDesignList(result.data) };
       },
       providesTags: (result) =>
         result
@@ -38,47 +37,48 @@ export const designApi = apiSlice.injectEndpoints({
               { type: 'Design', id: 'LIST' },
             ]
           : [{ type: 'Design', id: 'LIST' }],
+      ...designQueryOptions,
     }),
 
     getDesignById: builder.query<DesignDocument, string>({
-      async queryFn(designId) {
-        try {
-          void designService.byId;
-          const doc = localDesignRepository.getById(designId);
-          if (!doc) {
-            return {
-              error: {
-                status: 404,
-                data: 'Design not found',
-              },
-            };
-          }
-          return { data: doc };
-        } catch (error) {
+      async queryFn(designId, _queryApi, _extraOptions, baseQuery) {
+        const result = await baseQuery(designService.byId(designId));
+        if (result.error) {
+          return { error: result.error };
+        }
+        const doc = unwrapDesignDocument(result.data);
+        if (!doc) {
           return {
             error: {
-              status: 500,
-              data: error instanceof Error ? error.message : 'Failed to load design',
+              status: 404,
+              data: 'Design not found',
             },
           };
         }
+        return { data: doc };
       },
       providesTags: (_result, _error, id) => [{ type: 'Design', id }],
+      ...designQueryOptions,
     }),
 
     createDesign: builder.mutation<DesignDocument, CreateDesignInput | void>({
-      async queryFn(input) {
-        try {
-          void designService.create;
-          return { data: localDesignRepository.create(input ?? undefined) };
-        } catch (error) {
+      async queryFn(input, _queryApi, _extraOptions, baseQuery) {
+        const result = await baseQuery(
+          designService.create(input ?? {}),
+        );
+        if (result.error) {
+          return { error: result.error };
+        }
+        const doc = unwrapDesignDocument(result.data);
+        if (!doc) {
           return {
             error: {
               status: 500,
-              data: error instanceof Error ? error.message : 'Failed to create design',
+              data: 'Invalid create design response',
             },
           };
         }
+        return { data: doc };
       },
       invalidatesTags: invalidateTagsOnSuccess([{ type: 'Design', id: 'LIST' }]),
     }),
@@ -87,56 +87,34 @@ export const designApi = apiSlice.injectEndpoints({
       DesignDocument,
       { id: string; patch: UpdateDesignInput }
     >({
-      async queryFn({ id, patch }) {
-        try {
-          void designService.update;
-          const updated = localDesignRepository.update(id, patch);
-          if (!updated) {
-            return {
-              error: {
-                status: 404,
-                data: 'Design not found',
-              },
-            };
-          }
-          return { data: updated };
-        } catch (error) {
+      async queryFn({ id, patch }, _queryApi, _extraOptions, baseQuery) {
+        const result = await baseQuery(designService.update(id, patch));
+        if (result.error) {
+          return { error: result.error };
+        }
+        const doc = unwrapDesignDocument(result.data);
+        if (!doc) {
           return {
             error: {
               status: 500,
-              data: error instanceof Error ? error.message : 'Failed to update design',
+              data: 'Invalid update design response',
             },
           };
         }
+        return { data: doc };
       },
-      invalidatesTags: invalidateTagsOnSuccess((_result, arg) => [
-        { type: 'Design', id: 'LIST' },
-        { type: 'Design', id: (arg as { id: string }).id },
-      ]),
+      // Keep the open board cache intact during autosave; refresh list only.
+      invalidatesTags: invalidateTagsOnSuccess([{ type: 'Design', id: 'LIST' }]),
     }),
 
     deleteDesign: builder.mutation<{ id: string }, string>({
-      async queryFn(id) {
-        try {
-          void designService.remove;
-          const ok = localDesignRepository.remove(id);
-          if (!ok) {
-            return {
-              error: {
-                status: 404,
-                data: 'Design not found',
-              },
-            };
-          }
-          return { data: { id } };
-        } catch (error) {
-          return {
-            error: {
-              status: 500,
-              data: error instanceof Error ? error.message : 'Failed to delete design',
-            },
-          };
+      async queryFn(id, _queryApi, _extraOptions, baseQuery) {
+        const result = await baseQuery(designService.remove(id));
+        if (result.error) {
+          return { error: result.error };
         }
+        const deleted = unwrapDesignDeleted(result.data) ?? { id };
+        return { data: deleted };
       },
       invalidatesTags: invalidateTagsOnSuccess((_result, id) => [
         { type: 'Design', id: 'LIST' },

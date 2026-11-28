@@ -26,13 +26,13 @@ import type {
 import { careerService } from '@/lib/services/career.service';
 import { apiSlice } from './apiSlice';
 import {
-  RTK_QUERY_FRESH_CACHE,
+  RTK_QUERY_STABLE_CACHE,
   invalidateTagsOnSuccess,
   withQueryDefaults,
 } from './rtkQueryDefaults';
 
 const careerQueryOptions = {
-  keepUnusedDataFor: RTK_QUERY_FRESH_CACHE.keepUnusedDataFor,
+  keepUnusedDataFor: RTK_QUERY_STABLE_CACHE.keepUnusedDataFor,
 };
 
 type BaseQueryResult = {
@@ -285,7 +285,7 @@ export const {
 
 export const useGetCareerProfileQueryWithDefaults = withQueryDefaults(
   useGetCareerProfileQuery,
-  RTK_QUERY_FRESH_CACHE,
+  RTK_QUERY_STABLE_CACHE,
 );
 
 export { formatSalaryRangeLpa };

@@ -1,5 +1,7 @@
-import DesignListPage from '@/components/design/DesignListPage';
-
+/**
+ * Rendered by RouteKeepAlive — keep this slot empty so the page stays mounted
+ * across sidebar tab switches.
+ */
 export default function DesignPage() {
-  return <DesignListPage />;
+  return null;
 }

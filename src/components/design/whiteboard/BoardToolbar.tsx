@@ -1,18 +1,24 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, Check, Loader2 } from 'lucide-react';
+import { ArrowLeft, Check, CloudUpload, Loader2 } from 'lucide-react';
 
 type BoardToolbarProps = {
   name: string;
-  saveState: 'idle' | 'saving' | 'saved';
+  saveState: 'idle' | 'saving' | 'saved' | 'local';
+  isDraft: boolean;
   onChangeName: (name: string) => void;
+  onSaveToAccount: () => void;
+  isSavingToAccount?: boolean;
 };
 
 export default function BoardToolbar({
   name,
   saveState,
+  isDraft,
   onChangeName,
+  onSaveToAccount,
+  isSavingToAccount = false,
 }: BoardToolbarProps) {
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border bg-card px-3">
@@ -34,20 +40,40 @@ export default function BoardToolbar({
         placeholder="Untitled design"
       />
 
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        {saveState === 'saving' ? (
-          <>
-            <Loader2 className="size-3.5 animate-spin" />
-            Saving…
-          </>
-        ) : saveState === 'saved' ? (
-          <>
-            <Check className="size-3.5 text-emerald-500" />
-            Saved locally
-          </>
-        ) : (
-          <span>Local draft</span>
-        )}
+      <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          {saveState === 'saving' ? (
+            <>
+              <Loader2 className="size-3.5 animate-spin" />
+              {isDraft ? 'Saving locally…' : 'Saving…'}
+            </>
+          ) : saveState === 'local' ? (
+            <span>Local draft</span>
+          ) : saveState === 'saved' ? (
+            <>
+              <Check className="size-3.5 text-emerald-500" />
+              {isDraft ? 'Saved locally' : 'Saved'}
+            </>
+          ) : (
+            <span>Unsaved</span>
+          )}
+        </div>
+
+        {isDraft ? (
+          <button
+            type="button"
+            onClick={onSaveToAccount}
+            disabled={isSavingToAccount}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          >
+            {isSavingToAccount ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <CloudUpload className="size-3.5" />
+            )}
+            Save to account
+          </button>
+        ) : null}
       </div>
     </header>
   );

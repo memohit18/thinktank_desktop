@@ -4,30 +4,47 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from 'react';
+import {
+  PORTAL_MODULES,
+  type PortalModule,
+} from '@/lib/navigation/portalModules';
+import {
+  appearanceForColorTheme,
+  applyColorTheme,
+  persistColorTheme,
+  readStoredColorTheme,
+} from '@/lib/settings/colorTheme';
 import { DEFAULT_PORTAL_SETTINGS, DEFAULT_USER_PROFILE } from '@/lib/settings/defaults';
 import type {
-  ModuleSettings,
+  ColorThemeId,
+  ContentAlignment,
   ModuleViewMode,
   PortalModuleId,
   PortalSettings,
   SettingsSectionId,
+  SidebarMode,
   UserProfileDetail,
 } from '@/lib/settings/types';
+import { useTheme } from 'next-themes';
 
 type SettingsContextValue = {
   settings: PortalSettings;
   userProfile: UserProfileDetail;
   activeSection: SettingsSectionId;
   setActiveSection: (section: SettingsSectionId) => void;
-  visibleNavItems: PortalSettings['sidebarNav'];
+  /** Enabled modules from the shared portal catalog (sidebar source). */
+  visibleModules: PortalModule[];
   isModuleEnabled: (moduleId: PortalModuleId) => boolean;
   getModuleViewMode: (moduleId: PortalModuleId) => ModuleViewMode;
-  setSidebarNavVisible: (navId: string, visible: boolean) => void;
   setModuleEnabled: (moduleId: PortalModuleId, enabled: boolean) => void;
   setModuleViewMode: (moduleId: PortalModuleId, viewMode: ModuleViewMode) => void;
+  setSidebarMode: (mode: SidebarMode) => void;
+  setContentAlignment: (alignment: ContentAlignment) => void;
+  setColorTheme: (colorTheme: ColorThemeId) => void;
   updateUserProfile: (patch: Partial<UserProfileDetail>) => void;
   resetUserProfile: () => void;
 };
@@ -35,24 +52,30 @@ type SettingsContextValue = {
 const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
-  const [settings, setSettings] = useState<PortalSettings>(
-    DEFAULT_PORTAL_SETTINGS,
-  );
+  const { setTheme } = useTheme();
+  const [settings, setSettings] = useState<PortalSettings>(() => ({
+    ...DEFAULT_PORTAL_SETTINGS,
+    colorTheme: readStoredColorTheme(DEFAULT_PORTAL_SETTINGS.colorTheme),
+  }));
   const [userProfile, setUserProfile] = useState<UserProfileDetail>(
     DEFAULT_USER_PROFILE,
   );
   const [activeSection, setActiveSection] =
     useState<SettingsSectionId>('profile');
 
-  const visibleNavItems = useMemo(
+  useEffect(() => {
+    applyColorTheme(settings.colorTheme);
+    persistColorTheme(settings.colorTheme);
+    setTheme(appearanceForColorTheme(settings.colorTheme));
+  }, [settings.colorTheme, setTheme]);
+
+  const visibleModules = useMemo(
     () =>
-      settings.sidebarNav.filter((item) => {
-        const module = settings.modules.find(
-          (entry) => entry.id === item.moduleId,
-        );
-        return item.visible && (module?.enabled ?? true);
+      PORTAL_MODULES.filter((module) => {
+        const runtime = settings.modules.find((entry) => entry.id === module.id);
+        return runtime?.enabled ?? true;
       }),
-    [settings],
+    [settings.modules],
   );
 
   const isModuleEnabled = useCallback(
@@ -69,26 +92,12 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     [settings.modules],
   );
 
-  const setSidebarNavVisible = useCallback((navId: string, visible: boolean) => {
-    setSettings((current) => ({
-      ...current,
-      sidebarNav: current.sidebarNav.map((item) =>
-        item.id === navId ? { ...item, visible } : item,
-      ),
-    }));
-  }, []);
-
   const setModuleEnabled = useCallback(
     (moduleId: PortalModuleId, enabled: boolean) => {
       setSettings((current) => ({
         ...current,
         modules: current.modules.map((module) =>
           module.id === moduleId ? { ...module, enabled } : module,
-        ),
-        sidebarNav: current.sidebarNav.map((item) =>
-          item.moduleId === moduleId && !enabled
-            ? { ...item, visible: false }
-            : item,
         ),
       }));
     },
@@ -107,6 +116,36 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const setSidebarMode = useCallback((mode: SidebarMode) => {
+    setSettings((current) =>
+      current.workspace.sidebarMode === mode
+        ? current
+        : {
+            ...current,
+            workspace: { ...current.workspace, sidebarMode: mode },
+          },
+    );
+  }, []);
+
+  const setContentAlignment = useCallback((alignment: ContentAlignment) => {
+    setSettings((current) =>
+      current.workspace.contentAlignment === alignment
+        ? current
+        : {
+            ...current,
+            workspace: { ...current.workspace, contentAlignment: alignment },
+          },
+    );
+  }, []);
+
+  const setColorTheme = useCallback((colorTheme: ColorThemeId) => {
+    setSettings((current) =>
+      current.colorTheme === colorTheme
+        ? current
+        : { ...current, colorTheme },
+    );
+  }, []);
+
   const updateUserProfile = useCallback((patch: Partial<UserProfileDetail>) => {
     setUserProfile((current) => ({ ...current, ...patch }));
   }, []);
@@ -121,12 +160,14 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       userProfile,
       activeSection,
       setActiveSection,
-      visibleNavItems,
+      visibleModules,
       isModuleEnabled,
       getModuleViewMode,
-      setSidebarNavVisible,
       setModuleEnabled,
       setModuleViewMode,
+      setSidebarMode,
+      setContentAlignment,
+      setColorTheme,
       updateUserProfile,
       resetUserProfile,
     }),
@@ -134,12 +175,14 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       settings,
       userProfile,
       activeSection,
-      visibleNavItems,
+      visibleModules,
       isModuleEnabled,
       getModuleViewMode,
-      setSidebarNavVisible,
       setModuleEnabled,
       setModuleViewMode,
+      setSidebarMode,
+      setContentAlignment,
+      setColorTheme,
       updateUserProfile,
       resetUserProfile,
     ],

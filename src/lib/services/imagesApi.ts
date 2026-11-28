@@ -7,10 +7,7 @@ import type {
   UserImagesParams,
   UserImagesResponse,
 } from '@/lib/images/types';
-import {
-  isFitnessErrorEnvelope,
-  isMissingFitnessProfileStatus,
-} from '@/lib/fitness/fitnessResponse';
+import { isFitnessErrorEnvelope } from '@/lib/fitness/fitnessResponse';
 import {
   imagesService,
   type DeleteImageByPathPayload,
@@ -35,17 +32,6 @@ export const imagesApi = apiSlice.injectEndpoints({
           }),
         );
         if (result.error) {
-          if (
-            isMissingFitnessProfileStatus(result.error.status) ||
-            result.error.status === 404
-          ) {
-            return {
-              data: {
-                items: [],
-                meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
-              },
-            };
-          }
           return { error: result.error };
         }
         if (isFitnessErrorEnvelope(result.data)) {

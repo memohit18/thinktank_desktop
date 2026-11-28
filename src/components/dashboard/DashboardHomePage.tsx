@@ -1,28 +1,27 @@
 'use client';
 
 import DailyActivityCalendar from '@/components/code/DailyActivityCalendar';
+import { useGetProfileQuery } from '@/lib/services/profileApi';
 
 export default function DashboardHomePage() {
+  const { data: profile } = useGetProfileQuery();
+  const firstName = (profile?.name ?? 'there').split(' ')[0];
+
   return (
-    <main className="flex-1 overflow-y-auto p-6">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-        <section className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
-          <p className="text-sm font-semibold uppercase tracking-wide text-accent">
-            Dashboard
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-            Welcome to ThinkTank
+    <main className="flex-1 overflow-y-auto pb-2">
+      <div className="flex flex-col gap-6">
+        <header className="pt-2">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            Welcome back {firstName} 👋
           </h1>
-          <p className="mt-3 max-w-2xl text-sm text-muted-foreground sm:text-base">
+          <p className="mt-2 text-sm text-muted-foreground">
             Track your daily coding practice and keep your streak going.
           </p>
-        </section>
+        </header>
 
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="min-h-[220px]">
-            <DailyActivityCalendar variant="compact" />
-          </div>
-        </section>
+        <div className="ui-card w-full max-w-xs overflow-hidden p-2">
+          <DailyActivityCalendar variant="compact" />
+        </div>
       </div>
     </main>
   );

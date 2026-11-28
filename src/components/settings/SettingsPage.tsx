@@ -1,67 +1,142 @@
 'use client';
 
-import type { SettingsSectionId } from '@/lib/settings/types';
-import ModuleSettingsSection from '@/components/settings/ModuleSettingsSection';
+import { useEffect, useRef } from 'react';
+import {
+  ImageIcon,
+  LayoutTemplate,
+  Palette,
+  UserRound,
+} from 'lucide-react';
 import ProfileImagesSection from '@/components/settings/ProfileImagesSection';
 import ProfileSettingsSection from '@/components/settings/ProfileSettingsSection';
-import SidebarNavSettingsSection from '@/components/settings/SidebarNavSettingsSection';
+import ThemeSettingsSection from '@/components/settings/ThemeSettingsSection';
+import WorkspaceLayoutSection from '@/components/settings/WorkspaceLayoutSection';
+import { colorThemeDisplayName } from '@/lib/settings/colorTheme';
+import type { SettingsSectionId } from '@/lib/settings/types';
 import { useSettings } from '@/providers/SettingsProvider';
 
-const SECTIONS: { id: SettingsSectionId; label: string; hint: string }[] = [
-  { id: 'profile', label: 'Profile', hint: 'Edit your account details' },
-  { id: 'images', label: 'Images', hint: 'Browse and upload profile images' },
-  { id: 'sidebar', label: 'Sidebar', hint: 'Show or hide nav links' },
-  { id: 'modules', label: 'Modules', hint: 'Enable and set view mode' },
+const SECTION_NAV: {
+  id: SettingsSectionId;
+  label: string;
+  icon: typeof UserRound;
+}[] = [
+  { id: 'profile', label: 'Your profile', icon: UserRound },
+  { id: 'workspace', label: 'Workspace layout', icon: LayoutTemplate },
+  { id: 'images', label: 'Profile images', icon: ImageIcon },
+  { id: 'theme', label: 'Theme', icon: Palette },
 ];
 
 export default function SettingsPage() {
-  const { activeSection, setActiveSection } = useSettings();
+  const { settings, activeSection, setActiveSection } = useSettings();
+  const scrollingRef = useRef(false);
+
+  useEffect(() => {
+    const observers: IntersectionObserver[] = [];
+
+    for (const section of SECTION_NAV) {
+      const element = document.getElementById(`settings-${section.id}`);
+      if (!element) continue;
+
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry?.isIntersecting && !scrollingRef.current) {
+            setActiveSection(section.id);
+          }
+        },
+        { rootMargin: '-30% 0px -55% 0px', threshold: 0 },
+      );
+
+      observer.observe(element);
+      observers.push(observer);
+    }
+
+    return () => {
+      for (const observer of observers) observer.disconnect();
+    };
+  }, [setActiveSection]);
+
+  function scrollToSection(id: SettingsSectionId) {
+    const element = document.getElementById(`settings-${id}`);
+    if (!element) return;
+
+    setActiveSection(id);
+    scrollingRef.current = true;
+    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.setTimeout(() => {
+      scrollingRef.current = false;
+    }, 500);
+  }
 
   return (
-    <main className="flex-1 p-6">
-      <div className="mb-6">
-        <p className="text-sm font-semibold uppercase tracking-wide text-accent">
-          Settings
-        </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-          Portal configuration
-        </h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
-          Control your profile, sidebar navigation, and module visibility.
-        </p>
-      </div>
+    <main className="flex-1 overflow-y-auto p-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-wide text-accent">
+              Settings
+            </p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
+              Profile configuration
+            </h1>
+            <p className="mt-2 max-w-2xl text-muted-foreground">
+              Manage your account, images, workspace controls, and color theme.
+            </p>
+          </div>
 
-      <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
-        Preview mode: changes apply to this session only. Persist settings via
-        your API when you wire it up.
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <nav className="space-y-1 rounded-2xl border border-border bg-card p-2">
-          {SECTIONS.map((section) => (
-            <button
-              key={section.id}
-              type="button"
-              onClick={() => setActiveSection(section.id)}
-              className={`w-full rounded-xl px-4 py-3 text-left transition-colors ${
-                activeSection === section.id
-                  ? 'bg-accent/10 text-accent'
-                  : 'text-foreground hover:bg-muted'
-              }`}
+          <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-medium text-amber-800 dark:text-amber-300">
+            <span
+              className="inline-flex size-4 items-center justify-center rounded-full bg-amber-500/20 text-[10px] font-bold"
+              aria-hidden
             >
-              <p className="text-sm font-semibold">{section.label}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {section.hint}
-              </p>
-            </button>
-          ))}
-        </nav>
+              i
+            </span>
+            Preview mode: session changes only
+          </div>
+        </div>
 
-        <div>
-          {activeSection === 'profile' ? <ProfileSettingsSection /> : null}
-          {activeSection === 'images' ? <ProfileImagesSection /> : null}
-          {activeSection === 'sidebar' ? <SidebarNavSettingsSection /> : null}
-          {activeSection === 'modules' ? <ModuleSettingsSection /> : null}
+        <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+          <aside className="lg:sticky lg:top-6">
+            <div className="ui-card flex flex-col gap-4 p-3">
+              <nav className="space-y-1" aria-label="Settings sections">
+                {SECTION_NAV.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeSection === item.id;
+
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => scrollToSection(item.id)}
+                      className={`flex w-full items-center gap-2.5 rounded-full px-3 py-2.5 text-left text-sm font-medium transition-colors ${
+                        isActive
+                          ? 'bg-background text-foreground shadow-sm'
+                          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                      }`}
+                    >
+                      <Icon className="size-4 shrink-0" />
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <div className="rounded-2xl border border-border bg-muted/30 px-3.5 py-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Active theme
+                </p>
+                <p className="mt-1 text-sm font-semibold text-foreground">
+                  {colorThemeDisplayName(settings.colorTheme)}
+                </p>
+              </div>
+            </div>
+          </aside>
+
+          <div className="flex min-w-0 flex-col gap-6">
+            <ProfileSettingsSection />
+            <WorkspaceLayoutSection />
+            <ProfileImagesSection />
+            <ThemeSettingsSection />
+          </div>
         </div>
       </div>
     </main>

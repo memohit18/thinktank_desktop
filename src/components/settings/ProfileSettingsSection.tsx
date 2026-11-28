@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { Camera } from 'lucide-react';
+import { Camera, Pencil } from 'lucide-react';
 import UserAvatar from '@/components/layout/UserAvatar';
 import ProfileAvatarPicker from '@/components/settings/ProfileAvatarPicker';
 import { useToast } from '@/components/ui/Toast';
@@ -265,20 +265,12 @@ export default function ProfileSettingsSection() {
   }
 
   return (
-    <section className="space-y-4">
-      <div>
-        <h2 className="text-lg font-semibold text-foreground">Your profile</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          View your account details. Click edit to update your photo, name,
-          phone, or password.
-        </p>
-      </div>
-
+    <section id="settings-profile" className="scroll-mt-6">
       <form
         onSubmit={(event) => void handleSubmit(event)}
-        className="overflow-hidden rounded-2xl border border-border bg-card"
+        className="ui-card overflow-hidden"
       >
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-5 py-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-6">
           <div className="flex flex-wrap items-center gap-4">
             <div className="relative shrink-0">
               <UserAvatar
@@ -323,19 +315,20 @@ export default function ProfileSettingsSection() {
               type="button"
               onClick={() => setIsEditing(true)}
               disabled={isLoading}
-              className="shrink-0 rounded-xl border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-border px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
             >
+              <Pencil className="size-3.5" />
               Edit
             </button>
           ) : null}
         </div>
 
-        <div className="space-y-5 p-5">
+        <div className="space-y-5 border-t border-border px-5 py-5 sm:px-6">
           {isLoading ? (
             <p className="text-sm text-muted-foreground">Loading profile...</p>
           ) : null}
 
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-5 sm:grid-cols-3">
             <Field label="Full name" htmlFor="profile-name">
               {isEditing ? (
                 <input
@@ -366,57 +359,57 @@ export default function ProfileSettingsSection() {
                 </p>
               ) : null}
             </Field>
-          </div>
 
-          <Field label="Phone number" htmlFor="profile-phone">
-            {isEditing ? (
-              <div className="flex gap-2">
-                <select
-                  id="profile-country-code"
-                  aria-label="Country code"
-                  disabled={saveBusy}
-                  value={form.countryCode}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      countryCode: event.target.value as CountryCode,
-                    }))
-                  }
-                  className="w-[9.5rem] shrink-0 rounded-lg border border-border bg-background px-2.5 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {COUNTRY_CODES.map((country) => (
-                    <option key={country.code} value={country.code}>
-                      {country.label}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  id="profile-phone"
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel-national"
-                  disabled={saveBusy}
-                  value={form.nationalNumber}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      nationalNumber: event.target.value.replace(
-                        /[^\d\s-]/g,
-                        '',
-                      ),
-                    }))
-                  }
-                  placeholder="98765 43210"
-                  className={inputClassName}
+            <Field label="Phone number" htmlFor="profile-phone">
+              {isEditing ? (
+                <div className="flex gap-2">
+                  <select
+                    id="profile-country-code"
+                    aria-label="Country code"
+                    disabled={saveBusy}
+                    value={form.countryCode}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        countryCode: event.target.value as CountryCode,
+                      }))
+                    }
+                    className="w-[9.5rem] shrink-0 rounded-lg border border-border bg-background px-2.5 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {COUNTRY_CODES.map((country) => (
+                      <option key={country.code} value={country.code}>
+                        {country.label}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    id="profile-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    disabled={saveBusy}
+                    value={form.nationalNumber}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        nationalNumber: event.target.value.replace(
+                          /[^\d\s-]/g,
+                          '',
+                        ),
+                      }))
+                    }
+                    placeholder="98765 43210"
+                    className={inputClassName}
+                  />
+                </div>
+              ) : (
+                <ReadOnlyValue
+                  value={sourceProfile.phone || 'Not provided'}
+                  muted={!sourceProfile.phone}
                 />
-              </div>
-            ) : (
-              <ReadOnlyValue
-                value={sourceProfile.phone || 'Not provided'}
-                muted={!sourceProfile.phone}
-              />
-            )}
-          </Field>
+              )}
+            </Field>
+          </div>
 
           {isEditing ? (
             <div className="space-y-4 rounded-xl border border-border bg-muted/10 p-4">
@@ -425,8 +418,7 @@ export default function ProfileSettingsSection() {
                   Change password
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Leave blank to keep your current password. Uses the same
-                  PATCH /profile endpoint.
+                  Leave blank to keep your current password.
                 </p>
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
@@ -484,7 +476,7 @@ export default function ProfileSettingsSection() {
         </div>
 
         {isEditing ? (
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border px-5 py-4">
+          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border px-5 py-4 sm:px-6">
             <button
               type="button"
               onClick={handleCancelEdit}

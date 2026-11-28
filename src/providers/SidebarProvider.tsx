@@ -9,33 +9,35 @@ import {
   useState,
 } from 'react';
 
-const SIDEBAR_PINNED_KEY = 'thinktank-sidebar-pinned';
+const SIDEBAR_PINNED_KEY = 'veyron-sidebar-pinned';
 
 type SidebarContextValue = {
   pinned: boolean;
-  togglePinned: () => void;
+  setPinned: (pinned: boolean) => void;
+  pin: () => void;
+  unpin: () => void;
 };
 
 const SidebarContext = createContext<SidebarContextValue | null>(null);
 
 export function SidebarProvider({ children }: { children: React.ReactNode }) {
-  const [pinned, setPinned] = useState(false);
+  const [pinned, setPinnedState] = useState(false);
 
   useEffect(() => {
-    setPinned(localStorage.getItem(SIDEBAR_PINNED_KEY) === 'true');
+    setPinnedState(localStorage.getItem(SIDEBAR_PINNED_KEY) === 'true');
   }, []);
 
-  const togglePinned = useCallback(() => {
-    setPinned((current) => {
-      const next = !current;
-      localStorage.setItem(SIDEBAR_PINNED_KEY, String(next));
-      return next;
-    });
+  const setPinned = useCallback((next: boolean) => {
+    setPinnedState(next);
+    localStorage.setItem(SIDEBAR_PINNED_KEY, String(next));
   }, []);
+
+  const pin = useCallback(() => setPinned(true), [setPinned]);
+  const unpin = useCallback(() => setPinned(false), [setPinned]);
 
   const value = useMemo(
-    () => ({ pinned, togglePinned }),
-    [pinned, togglePinned],
+    () => ({ pinned, setPinned, pin, unpin }),
+    [pinned, setPinned, pin, unpin],
   );
 
   return (

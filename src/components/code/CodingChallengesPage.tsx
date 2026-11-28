@@ -18,6 +18,7 @@ import RoadmapModal from '@/components/code/RoadmapModal';
 import DataTable, { type DataTableColumn } from '@/components/ui/DataTable';
 import Pagination from '@/components/ui/Pagination';
 import Select from '@/components/ui/Select';
+import { useOnceLoader } from '@/hooks/useOnceLoader';
 
 const PAGE_SIZE = 20;
 
@@ -61,7 +62,7 @@ export default function CodingChallengesPage() {
     isLoading: isProgressLoading,
     isError: isProgressError,
     isFetching: isProgressFetching,
-  } = useGetUserProgressQuery({}, { refetchOnMountOrArgChange: true });
+  } = useGetUserProgressQuery({}, { refetchOnMountOrArgChange: false });
 
   const problemQueryParams = useMemo(
     () => ({
@@ -77,7 +78,13 @@ export default function CodingChallengesPage() {
 
   const { data, isLoading, isError, isFetching } = useGetProblemsQuery(
     problemQueryParams,
-    { refetchOnMountOrArgChange: true },
+    { refetchOnMountOrArgChange: false },
+  );
+
+  const showProblemsLoader = useOnceLoader(
+    'coding-challenges',
+    usesProgressList ? isProgressLoading : isLoading,
+    usesProgressList ? Boolean(allProgressData) : data !== undefined,
   );
 
   const progressByQuestionId = useMemo(() => {
@@ -366,7 +373,7 @@ export default function CodingChallengesPage() {
             </p>
           </div>
         }
-        isLoading={usesProgressList ? isProgressLoading : isLoading}
+        isLoading={showProblemsLoader}
         isError={usesProgressList ? isProgressError : isError}
         isFetching={usesProgressList ? isProgressFetching : isFetching}
         isEmpty={
