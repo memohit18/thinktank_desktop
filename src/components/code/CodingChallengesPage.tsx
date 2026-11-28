@@ -232,10 +232,10 @@ export default function CodingChallengesPage() {
   }
 
   return (
-    <div className="p-6">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">
+    <div className="p-4 sm:p-6">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3 sm:mb-6 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground max-sm:text-2xl">
             Coding Challenges
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -357,7 +357,7 @@ export default function CodingChallengesPage() {
                   setPage(1);
                 }}
                 placeholder="Filter by title..."
-                className="w-full min-w-[220px] max-w-sm rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-accent"
+                className="w-full min-w-0 max-w-sm rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-accent sm:min-w-[220px]"
               />
               <button
                 type="button"

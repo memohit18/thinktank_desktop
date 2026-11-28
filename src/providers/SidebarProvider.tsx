@@ -16,12 +16,17 @@ type SidebarContextValue = {
   setPinned: (pinned: boolean) => void;
   pin: () => void;
   unpin: () => void;
+  mobileOpen: boolean;
+  openMobile: () => void;
+  closeMobile: () => void;
+  toggleMobile: () => void;
 };
 
 const SidebarContext = createContext<SidebarContextValue | null>(null);
 
 export function SidebarProvider({ children }: { children: React.ReactNode }) {
   const [pinned, setPinnedState] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     setPinnedState(localStorage.getItem(SIDEBAR_PINNED_KEY) === 'true');
@@ -34,10 +39,34 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
 
   const pin = useCallback(() => setPinned(true), [setPinned]);
   const unpin = useCallback(() => setPinned(false), [setPinned]);
+  const openMobile = useCallback(() => setMobileOpen(true), []);
+  const closeMobile = useCallback(() => setMobileOpen(false), []);
+  const toggleMobile = useCallback(
+    () => setMobileOpen((current) => !current),
+    [],
+  );
 
   const value = useMemo(
-    () => ({ pinned, setPinned, pin, unpin }),
-    [pinned, setPinned, pin, unpin],
+    () => ({
+      pinned,
+      setPinned,
+      pin,
+      unpin,
+      mobileOpen,
+      openMobile,
+      closeMobile,
+      toggleMobile,
+    }),
+    [
+      pinned,
+      setPinned,
+      pin,
+      unpin,
+      mobileOpen,
+      openMobile,
+      closeMobile,
+      toggleMobile,
+    ],
   );
 
   return (

@@ -68,36 +68,39 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="flex-1 overflow-y-auto p-6">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
+    <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 sm:gap-8">
+        <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
             <p className="text-sm font-semibold uppercase tracking-wide text-accent">
               Settings
             </p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               Profile configuration
             </h1>
-            <p className="mt-2 max-w-2xl text-muted-foreground">
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">
               Manage your account, images, workspace controls, and color theme.
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-medium text-amber-800 dark:text-amber-300">
+          <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-medium text-amber-800 dark:text-amber-300">
             <span
-              className="inline-flex size-4 items-center justify-center rounded-full bg-amber-500/20 text-[10px] font-bold"
+              className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-[10px] font-bold"
               aria-hidden
             >
               i
             </span>
-            Preview mode: session changes only
+            <span className="truncate">Preview mode: session changes only</span>
           </div>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
           <aside className="lg:sticky lg:top-6">
             <div className="ui-card flex flex-col gap-4 p-3">
-              <nav className="space-y-1" aria-label="Settings sections">
+              <nav
+                className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:space-y-1 lg:overflow-visible lg:pb-0"
+                aria-label="Settings sections"
+              >
                 {SECTION_NAV.map((item) => {
                   const Icon = item.icon;
                   const isActive = activeSection === item.id;
@@ -107,7 +110,7 @@ export default function SettingsPage() {
                       key={item.id}
                       type="button"
                       onClick={() => scrollToSection(item.id)}
-                      className={`flex w-full items-center gap-2.5 rounded-full px-3 py-2.5 text-left text-sm font-medium transition-colors ${
+                      className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2.5 text-left text-sm font-medium transition-colors lg:w-full ${
                         isActive
                           ? 'bg-background text-foreground shadow-sm'
                           : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
@@ -120,7 +123,7 @@ export default function SettingsPage() {
                 })}
               </nav>
 
-              <div className="rounded-2xl border border-border bg-muted/30 px-3.5 py-3">
+              <div className="hidden rounded-2xl border border-border bg-muted/30 px-3.5 py-3 lg:block">
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                   Active theme
                 </p>

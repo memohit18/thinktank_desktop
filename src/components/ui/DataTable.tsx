@@ -44,8 +44,8 @@ export default function DataTable({
       {toolbar ? (
         <div className="border-b border-border">{toolbar}</div>
       ) : null}
-      <div className="overflow-x-auto">
-        <table className="min-w-full text-left text-sm">
+      <div className="overflow-x-auto overscroll-x-contain">
+        <table className="min-w-[40rem] w-full text-left text-sm sm:min-w-full">
           <thead className="border-b border-border bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
               {columns.map((column) => (

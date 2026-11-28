@@ -80,8 +80,8 @@ export default function DesignListPage() {
   };
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto p-6">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 sm:gap-6">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-accent">

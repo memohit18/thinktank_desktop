@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Terminal } from 'lucide-react';
+import { Search, Terminal, X } from 'lucide-react';
 import SidebarUserMenu from '@/components/layout/SidebarUserMenu';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { prefetchPortalModule } from '@/lib/lazy/pages';
 import {
   groupPortalModules,
@@ -15,16 +16,19 @@ import { useSettings } from '@/providers/SettingsProvider';
 
 export default function AppSidebar() {
   const pathname = usePathname();
-  const { pinned, pin } = useSidebar();
+  const { pinned, pin, mobileOpen, closeMobile } = useSidebar();
   const { settings, visibleModules } = useSettings();
+  const isMobileNav = useIsMobileNav();
   const [isHovered, setIsHovered] = useState(false);
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
 
   const sidebarFixed = settings.workspace.sidebarMode === 'fixed';
-  const expanded = sidebarFixed || pinned || isHovered;
+  // Mobile drawer is always fully expanded when open.
+  const expanded =
+    isMobileNav || sidebarFixed || pinned || isHovered;
   const collapsed = !expanded;
-  const isOverlay = !sidebarFixed && expanded && !pinned;
+  const isOverlay = !isMobileNav && !sidebarFixed && expanded && !pinned;
 
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -43,33 +47,59 @@ export default function AppSidebar() {
   );
 
   useEffect(() => {
+    closeMobile();
+  }, [pathname, closeMobile]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        if (!sidebarFixed && !pinned) pin();
+        if (isMobileNav) {
+          // focus search inside drawer
+        } else if (!sidebarFixed && !pinned) {
+          pin();
+        }
         window.setTimeout(() => searchRef.current?.focus(), 0);
       }
     }
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [pin, pinned, sidebarFixed]);
+  }, [isMobileNav, pin, pinned, sidebarFixed]);
 
   return (
     <aside
       onMouseEnter={() => {
-        if (!sidebarFixed) setIsHovered(true);
+        if (!isMobileNav && !sidebarFixed) setIsHovered(true);
       }}
       onMouseLeave={() => {
-        if (!sidebarFixed) setIsHovered(false);
+        if (!isMobileNav && !sidebarFixed) setIsHovered(false);
       }}
       onPointerDown={() => {
-        if (!sidebarFixed) pin();
+        if (!isMobileNav && !sidebarFixed) pin();
       }}
       aria-label="Primary navigation"
-      className={`fixed bottom-4 left-4 top-4 z-40 flex flex-col border border-sidebar-border bg-sidebar-bg transition-[width,box-shadow] duration-200 ui-shell ${
-        expanded ? 'w-[17rem]' : 'w-[4.75rem]'
-      } ${isOverlay ? 'z-50 shadow-2xl' : ''}`}
+      aria-hidden={isMobileNav && !mobileOpen}
+      className={`fixed z-50 flex flex-col border border-sidebar-border bg-sidebar-bg transition-[width,transform,box-shadow] duration-200 ui-shell ${
+        // Mobile: off-canvas drawer
+        isMobileNav
+          ? `inset-y-0 left-0 w-[min(17rem,88vw)] rounded-none border-y-0 border-l-0 ${
+              mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+            }`
+          : // Desktop: existing floating rail (unchanged)
+            `bottom-4 left-4 top-4 ${
+              expanded ? 'w-[17rem]' : 'w-[4.75rem]'
+            } ${isOverlay ? 'shadow-2xl' : ''}`
+      }`}
     >
       <div
         className={`flex items-center ${
@@ -78,8 +108,11 @@ export default function AppSidebar() {
       >
         <Link
           href="/dashboard"
-          className={`flex min-w-0 items-center ${collapsed ? '' : 'gap-3'}`}
+          className={`flex min-w-0 flex-1 items-center ${collapsed ? '' : 'gap-3'}`}
           title="Veyron"
+          onClick={() => {
+            if (isMobileNav) closeMobile();
+          }}
         >
           <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-sidebar-logo-bg text-sm font-bold text-white">
             <Terminal className="size-5 text-white" />
@@ -93,6 +126,17 @@ export default function AppSidebar() {
             </div>
           ) : null}
         </Link>
+
+        {isMobileNav ? (
+          <button
+            type="button"
+            aria-label="Close navigation"
+            onClick={closeMobile}
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-sidebar-text transition-colors hover:bg-sidebar-hover-bg hover:text-sidebar-hover-fg"
+          >
+            <X className="size-4" />
+          </button>
+        ) : null}
       </div>
 
       <div className={`shrink-0 ${collapsed ? 'px-2 pb-3' : 'px-3 pb-4'}`}>
@@ -163,12 +207,11 @@ export default function AppSidebar() {
                       onMouseEnter={() => prefetchPortalModule(item.id)}
                       onFocus={() => prefetchPortalModule(item.id)}
                       onClick={(event) => {
-                        // Already inside this module (incl. Fitness/Career
-                        // sub-routes): skip soft-nav / redirect loaders.
                         if (isActive) {
                           event.preventDefault();
                           event.stopPropagation();
                         }
+                        if (isMobileNav) closeMobile();
                       }}
                       className={`flex items-center rounded-2xl text-sm transition-colors ${
                         collapsed
