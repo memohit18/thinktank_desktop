@@ -15,6 +15,7 @@ import './services/dietApi';
 import './services/mealApi';
 import './services/progressApi';
 import './services/careerApi';
+import './services/designApi';
 
 export function makeStore() {
   const store = configureStore({

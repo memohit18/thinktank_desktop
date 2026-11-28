@@ -36,6 +36,14 @@ const WORKOUT_GIF_BASE = 'https://cdn.algoarena.co.in/catalog/workout-gifs/v2';
 const LOCKED_MOVEMENT_GIFS: Record<string, string> = {
   'seated cable rows':
     'https://cdn.algoarena.co.in/catalog/workout-gifs/v8/seated-cable-rows.gif',
+  'dumbbell flyes':
+    'https://cdn.algoarena.co.in/catalog/workout-gifs/v9/dumbbell-flyes.gif',
+  'incline dumbbell press':
+    'https://cdn.algoarena.co.in/catalog/workout-gifs/v9/incline-dumbbell-press.gif',
+  'overhead triceps extension':
+    'https://cdn.algoarena.co.in/catalog/workout-gifs/v9/overhead-triceps-extension.gif',
+  'triceps pushdowns':
+    'https://cdn.algoarena.co.in/catalog/workout-gifs/v9/triceps-pushdowns.gif',
 };
 
 function movementGifUrl(name?: string | null) {
@@ -47,8 +55,8 @@ function movementGifUrl(name?: string | null) {
 }
 
 function resolveExerciseImageUrl(name: string, remoteUrl: string | null) {
-  const key = name.trim().toLowerCase();
-  return LOCKED_MOVEMENT_GIFS[key] ?? remoteUrl ?? movementGifUrl(name);
+  if (remoteUrl && !remoteUrl.includes('/catalog/workout-gifs/')) return remoteUrl;
+  return movementGifUrl(name) ?? remoteUrl;
 }
 
 function normalizeSet(raw: unknown, index: number): WorkoutSetLog | null {

@@ -2,6 +2,7 @@ export type ModuleViewMode = 'desktop' | 'mobile';
 
 export type PortalModuleId =
   | 'dashboard'
+  | 'design'
   | 'coding-challenges'
   | 'fitforge'
   | 'career';

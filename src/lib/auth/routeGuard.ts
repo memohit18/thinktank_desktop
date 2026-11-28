@@ -4,6 +4,7 @@ import type { NextRequest } from 'next/server';
 
 const protectedRoutes = [
   '/dashboard',
+  '/design',
   '/code',
   '/settings',
   '/fitforge',

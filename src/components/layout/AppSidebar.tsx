@@ -131,6 +131,10 @@ function NavIcon({
     return <DashboardIcon className={className} />;
   }
 
+  if (icon === 'design') {
+    return <DesignIcon className={className} />;
+  }
+
   if (icon === 'fitforge') {
     return <FitForgeIcon className={className} />;
   }
@@ -149,6 +153,17 @@ function DashboardIcon({ className }: { className?: string }) {
       <rect x="14" y="3" width="7" height="7" rx="1" />
       <rect x="3" y="14" width="7" height="7" rx="1" />
       <rect x="14" y="14" width="7" height="7" rx="1" />
+    </svg>
+  );
+}
+
+function DesignIcon({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      <path d="M10 6.5h3.5A2.5 2.5 0 0 1 16 9v5" />
+      <path d="m14.5 12.5 1.5 1.5 1.5-1.5" />
     </svg>
   );
 }

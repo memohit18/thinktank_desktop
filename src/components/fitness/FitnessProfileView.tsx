@@ -90,7 +90,7 @@ export default function FitnessProfileView({
       {confirmingDelete ? (
         <div className="flex flex-col gap-3 rounded-2xl border border-red-500/30 bg-red-500/5 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-foreground">
-            Delete this fitness profile? Meals, workouts, progress, and other data from it are removed too. You can set it up again afterward.
+            Delete this fitness profile? Meals, progress, and other data from it are removed. Your workout plan and completed sessions stay. You can set it up again afterward.
           </p>
           <div className="flex gap-2">
             <button

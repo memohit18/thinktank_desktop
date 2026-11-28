@@ -1,0 +1,54 @@
+'use client';
+
+import Link from 'next/link';
+import { ArrowLeft, Check, Loader2 } from 'lucide-react';
+
+type BoardToolbarProps = {
+  name: string;
+  saveState: 'idle' | 'saving' | 'saved';
+  onChangeName: (name: string) => void;
+};
+
+export default function BoardToolbar({
+  name,
+  saveState,
+  onChangeName,
+}: BoardToolbarProps) {
+  return (
+    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border bg-card px-3">
+      <Link
+        href="/design"
+        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+      >
+        <ArrowLeft className="size-3.5" />
+        Designs
+      </Link>
+
+      <div className="h-5 w-px bg-border" />
+
+      <input
+        value={name}
+        onChange={(event) => onChangeName(event.target.value)}
+        aria-label="Design name"
+        className="min-w-0 flex-1 border-0 bg-transparent text-sm font-semibold text-foreground outline-none"
+        placeholder="Untitled design"
+      />
+
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        {saveState === 'saving' ? (
+          <>
+            <Loader2 className="size-3.5 animate-spin" />
+            Saving…
+          </>
+        ) : saveState === 'saved' ? (
+          <>
+            <Check className="size-3.5 text-emerald-500" />
+            Saved locally
+          </>
+        ) : (
+          <span>Local draft</span>
+        )}
+      </div>
+    </header>
+  );
+}

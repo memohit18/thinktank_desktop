@@ -9,7 +9,8 @@ function isFixedViewportRoute(pathname: string) {
   return (
     /^\/code\/[^/]+$/.test(pathname) ||
     pathname.startsWith('/fitness') ||
-    pathname.startsWith('/career')
+    pathname.startsWith('/career') ||
+    pathname.startsWith('/design')
   );
 }
 

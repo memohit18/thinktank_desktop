@@ -2,6 +2,7 @@ import type { SidebarNavItemConfig } from '@/lib/settings/types';
 
 export type NavIconId =
   | 'dashboard'
+  | 'design'
   | 'coding-challenges'
   | 'fitforge'
   | 'career';
@@ -19,6 +20,15 @@ export const APP_NAV_ITEMS: AppNavItem[] = [
     description: 'Overview and quick links for your workspace.',
     visible: true,
     icon: 'dashboard',
+  },
+  {
+    id: 'nav-design',
+    moduleId: 'design',
+    label: 'Design',
+    href: '/design',
+    description: 'HLD and LLD whiteboard designs.',
+    visible: true,
+    icon: 'design',
   },
   {
     id: 'nav-coding-challenges',
@@ -65,6 +75,10 @@ export function isNavItemActive(pathname: string, href: string) {
 
   if (href === '/career') {
     return pathname === '/career' || pathname.startsWith('/career/');
+  }
+
+  if (href === '/design') {
+    return pathname === '/design' || pathname.startsWith('/design/');
   }
 
   return pathname === href || pathname.startsWith(`${href}/`);

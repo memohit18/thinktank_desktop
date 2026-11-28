@@ -19,6 +19,14 @@ export const DEFAULT_PORTAL_SETTINGS: PortalSettings = {
       visible: true,
     },
     {
+      id: 'nav-design',
+      moduleId: 'design',
+      label: 'Design',
+      href: '/design',
+      description: 'HLD and LLD whiteboard designs.',
+      visible: true,
+    },
+    {
       id: 'nav-coding-challenges',
       moduleId: 'coding-challenges',
       label: 'Coding Challenges',
@@ -48,6 +56,13 @@ export const DEFAULT_PORTAL_SETTINGS: PortalSettings = {
       id: 'dashboard',
       name: 'Dashboard',
       description: 'Landing page with stats and shortcuts.',
+      enabled: true,
+      viewMode: 'desktop',
+    },
+    {
+      id: 'design',
+      name: 'Design',
+      description: 'HLD and LLD architecture whiteboard.',
       enabled: true,
       viewMode: 'desktop',
     },
