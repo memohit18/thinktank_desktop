@@ -39,10 +39,10 @@ export function mapCareerProfileToFormValues(
     expectedMinCtc: profile.expectedMinCtc,
     expectedMaxCtc: profile.expectedMaxCtc,
     noticePeriod: profile.noticePeriod,
-    linkedinUrl: profile.linkedinUrl,
-    githubUrl: profile.githubUrl,
-    portfolioUrl: profile.portfolioUrl,
-    summary: profile.summary,
+    linkedinUrl: profile.linkedinUrl ?? '',
+    githubUrl: profile.githubUrl ?? '',
+    portfolioUrl: profile.portfolioUrl ?? '',
+    summary: profile.summary ?? '',
     isActive: profile.isActive,
   };
 }
