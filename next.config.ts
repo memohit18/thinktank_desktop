@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: projectRoot,
   },
+  // Keep HEIC converters out of the Node SSR graph; they are browser/WASM only.
+  serverExternalPackages: ['heic-to', 'heic2any'],
   images: {
     remotePatterns: [
       {

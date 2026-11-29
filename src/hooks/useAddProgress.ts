@@ -1,14 +1,14 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
   useAddProgressEntryMutation,
   useDeleteProgressPhotosMutation,
-  useGetPresignedUploadUrlMutation,
   useSaveProgressPhotosMutation,
 } from '@/lib/services/progressApi';
+import { uploadFileChunked } from '@/lib/uploads/chunkedR2Upload';
 import type {
   AddProgressPayload,
   ProgressPhotoAngle,
@@ -18,9 +18,9 @@ import type {
 export function useAddProgress() {
   const { showToast } = useToast();
   const [addProgress, addState] = useAddProgressEntryMutation();
-  const [getPresignedUrl, uploadState] = useGetPresignedUploadUrlMutation();
   const [savePhotos, savePhotosState] = useSaveProgressPhotosMutation();
   const [deletePhotos, deletePhotosState] = useDeleteProgressPhotosMutation();
+  const [isUploadingAngles, setIsUploadingAngles] = useState(false);
 
   const save = useCallback(
     async (payload: AddProgressPayload) => {
@@ -41,33 +41,21 @@ export function useAddProgress() {
 
   const uploadAngle = useCallback(
     async (file: File, photoType: ProgressPhotoAngle) => {
-      const presigned = await getPresignedUrl({
-        fileName: file.name,
-        contentType: file.type || 'image/jpeg',
-        size: file.size,
+      const prepared =
+        file.type.startsWith('image/') || !file.type
+          ? file
+          : file;
+
+      const uploaded = await uploadFileChunked({
+        file: prepared,
         category: 'progress',
+        purpose: 'progress',
         photoType,
-      }).unwrap();
-
-      if (!presigned?.uploadUrl) {
-        throw new Error('Upload URL was not returned by the server.');
-      }
-
-      const uploadResponse = await fetch(presigned.uploadUrl, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': file.type || 'image/jpeg',
-        },
-        body: file,
       });
 
-      if (!uploadResponse.ok) {
-        throw new Error('Failed to upload photo to storage.');
-      }
-
-      return presigned.publicUrl || null;
+      return uploaded.fileUrl || null;
     },
-    [getPresignedUrl],
+    [],
   );
 
   const uploadPhotoSet = useCallback(
@@ -76,6 +64,7 @@ export function useAddProgress() {
       side?: File | null;
       back?: File | null;
     }) => {
+      setIsUploadingAngles(true);
       try {
         const payload: SaveProgressPhotosPayload = {};
 
@@ -109,6 +98,8 @@ export function useAddProgress() {
           'error',
         );
         return null;
+      } finally {
+        setIsUploadingAngles(false);
       }
     },
     [savePhotos, showToast, uploadAngle],
@@ -136,7 +127,7 @@ export function useAddProgress() {
     uploadPhotoSet,
     removePhotoSet,
     isSaving: addState.isLoading,
-    isUploading: uploadState.isLoading || savePhotosState.isLoading,
+    isUploading: isUploadingAngles || savePhotosState.isLoading,
     isDeletingPhotos: deletePhotosState.isLoading,
   };
 }

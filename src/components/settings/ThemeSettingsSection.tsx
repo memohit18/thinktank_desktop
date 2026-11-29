@@ -5,7 +5,7 @@ import type { ColorThemeId } from '@/lib/settings/types';
 import { useSettings } from '@/providers/SettingsProvider';
 
 export default function ThemeSettingsSection() {
-  const { settings, setColorTheme } = useSettings();
+  const { settings, setColorTheme, isPermissionsSaving } = useSettings();
 
   return (
     <section id="settings-theme" className="scroll-mt-6">
@@ -14,6 +14,7 @@ export default function ThemeSettingsSection() {
           <h2 className="text-lg font-semibold text-foreground">Theme</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Color palettes only — typography stays the same.
+            {isPermissionsSaving ? ' Saving…' : ''}
           </p>
         </div>
 

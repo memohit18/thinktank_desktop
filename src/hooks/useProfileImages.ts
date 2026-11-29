@@ -4,16 +4,18 @@ import { useCallback, useRef, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { prepareImageForUpload } from '@/lib/images/prepareImageForUpload';
 import { getDeletableImageUrl } from '@/lib/images/getDeletableImageUrl';
+import { unwrapUploadedUserImage } from '@/lib/images/imageResponse';
 import {
   isValidImageType,
   normalizeImageType,
 } from '@/lib/images/imageResponse';
+import type { ImageUploadProgress } from '@/lib/images/imageUploadValidation';
+import { uploadImageWithProgress } from '@/lib/images/uploadImageWithProgress';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import type { UserImage } from '@/lib/images/types';
 import {
   useDeleteUserImageByPathMutation,
   useGetUserImagesQuery,
-  useUploadUserImageMutation,
 } from '@/lib/services/imagesApi';
 import { useExclusiveAction } from '@/hooks/useExclusiveAction';
 
@@ -28,10 +30,10 @@ export function useProfileImages(params?: {
     limit: params?.limit ?? 20,
     type: params?.type,
   });
-  const [uploadImage, uploadState] = useUploadUserImageMutation();
   const [deleteImageByPath, deleteState] = useDeleteUserImageByPathMutation();
   const inFlightRef = useRef(false);
   const [isPreparing, setIsPreparing] = useState(false);
+  const [progress, setProgress] = useState<ImageUploadProgress | null>(null);
   const { runExclusive } = useExclusiveAction({ cooldownMs: 500 });
 
   const upload = useCallback(
@@ -39,6 +41,11 @@ export function useProfileImages(params?: {
       if (inFlightRef.current) return null;
       inFlightRef.current = true;
       setIsPreparing(true);
+      setProgress({
+        stage: 'validating',
+        percent: 2,
+        label: 'Starting…',
+      });
 
       const requestKey = idempotencyKey || crypto.randomUUID();
 
@@ -52,20 +59,49 @@ export function useProfileImages(params?: {
           return null;
         }
 
-        const prepared = await prepareImageForUpload(file);
-        const result = await uploadImage({
+        const prepared = await prepareImageForUpload(file, {
+          onProgress: setProgress,
+        });
+
+        setProgress({
+          stage: 'uploading',
+          percent: 72,
+          label: 'Uploading…',
+        });
+
+        const response = await uploadImageWithProgress({
           file: prepared.file,
           type,
           idempotencyKey: requestKey,
-        }).unwrap();
+          onProgress: (uploadPercent, label) => {
+            // prepare ends ~70; chunked+ingest fills 70–100.
+            const mapped = 70 + Math.round((uploadPercent / 100) * 30);
+            setProgress({
+              stage: uploadPercent >= 82 ? 'uploading' : 'uploading',
+              percent: mapped,
+              label: label || `Uploading… ${uploadPercent}%`,
+            });
+          },
+        });
 
+        const result = unwrapUploadedUserImage(response);
         if (!result) {
           showToast('Upload succeeded but no image was returned.', 'error');
           return null;
         }
 
+        setProgress({
+          stage: 'done',
+          percent: 100,
+          label: 'Done',
+        });
+
+        const formatLabel =
+          prepared.outputFormat === 'image/webp' ? 'WebP' : 'JPEG';
         showToast(
-          `Uploaded (${(prepared.preparedBytes / 1024).toFixed(0)} KB after compress).`,
+          `Uploaded as ${formatLabel} (${(prepared.preparedBytes / 1024).toFixed(0)} KB)${
+            prepared.convertedFromHeic ? ' · HEIC converted' : ''
+          }.`,
         );
         await query.refetch();
         return result;
@@ -80,9 +116,10 @@ export function useProfileImages(params?: {
       } finally {
         inFlightRef.current = false;
         setIsPreparing(false);
+        setProgress(null);
       }
     },
-    [query, showToast, uploadImage],
+    [query, showToast],
   );
 
   const remove = useCallback(
@@ -119,7 +156,8 @@ export function useProfileImages(params?: {
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     isError: query.isError,
-    isUploading: isPreparing || uploadState.isLoading,
+    isUploading: isPreparing,
+    uploadProgress: progress,
     isDeleting: deleteState.isLoading,
     upload,
     remove,

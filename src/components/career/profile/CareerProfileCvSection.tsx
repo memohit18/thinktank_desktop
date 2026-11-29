@@ -1,14 +1,15 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import {
-  ExternalLink,
+  Eye,
   FileText,
   Loader2,
   Star,
   Trash2,
   Upload,
 } from 'lucide-react';
+import CvPreviewDialog from '@/components/career/CvPreviewDialog';
 import { useCareerResumes } from '@/hooks/useCareerResumes';
 import type { CareerResume } from '@/lib/career/types';
 
@@ -36,6 +37,7 @@ export default function CareerProfileCvSection() {
     remove,
   } = useCareerResumes();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [previewResume, setPreviewResume] = useState<CareerResume | null>(null);
   const defaultCv = resumes.find((resume) => resume.isDefault) ?? resumes[0];
 
   return (
@@ -44,8 +46,8 @@ export default function CareerProfileCvSection() {
         <div>
           <h3 className="text-sm font-semibold text-foreground">CV PDF</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Upload an existing CV as a PDF (max 10MB). It is stored securely and
-            can be used as your default for applications.
+            Upload a CV PDF (max 15MB). Updating replaces the previous CV in
+            storage only — profile images and other uploads are left alone.
           </p>
         </div>
         <button
@@ -59,7 +61,13 @@ export default function CareerProfileCvSection() {
           ) : (
             <Upload className="size-4" />
           )}
-          {isUploading ? 'Uploading…' : 'Upload PDF'}
+          {isUploading
+            ? resumes.length > 0
+              ? 'Updating…'
+              : 'Uploading…'
+            : resumes.length > 0
+              ? 'Update CV'
+              : 'Upload CV'}
         </button>
         <input
           ref={fileInputRef}
@@ -106,6 +114,7 @@ export default function CareerProfileCvSection() {
             <CvCard
               resume={defaultCv}
               disabled={isMutating}
+              onView={() => setPreviewResume(defaultCv)}
               onSetDefault={() => void makeDefault(defaultCv.id)}
               onDelete={() => void remove(defaultCv.id)}
               emphasize
@@ -119,12 +128,20 @@ export default function CareerProfileCvSection() {
                 key={resume.id}
                 resume={resume}
                 disabled={isMutating}
+                onView={() => setPreviewResume(resume)}
                 onSetDefault={() => void makeDefault(resume.id)}
                 onDelete={() => void remove(resume.id)}
               />
             ))}
         </div>
       )}
+
+      <CvPreviewDialog
+        open={Boolean(previewResume?.fileUrl)}
+        title={previewResume?.title}
+        fileUrl={previewResume?.fileUrl ?? null}
+        onClose={() => setPreviewResume(null)}
+      />
     </section>
   );
 }
@@ -132,12 +149,14 @@ export default function CareerProfileCvSection() {
 function CvCard({
   resume,
   disabled,
+  onView,
   onSetDefault,
   onDelete,
   emphasize = false,
 }: {
   resume: CareerResume;
   disabled: boolean;
+  onView: () => void;
   onSetDefault: () => void;
   onDelete: () => void;
   emphasize?: boolean;
@@ -174,15 +193,14 @@ function CvCard({
             ) : null}
           </div>
           {resume.fileUrl ? (
-            <a
-              href={resume.fileUrl}
-              target="_blank"
-              rel="noreferrer"
+            <button
+              type="button"
+              onClick={onView}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
             >
+              <Eye className="size-3.5" />
               View PDF
-              <ExternalLink className="size-3.5" />
-            </a>
+            </button>
           ) : null}
         </div>
 

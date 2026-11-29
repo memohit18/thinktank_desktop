@@ -6,12 +6,19 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
+import { usePermissions } from '@/hooks/usePermissions';
 import {
   PORTAL_MODULES,
   type PortalModule,
 } from '@/lib/navigation/portalModules';
+import {
+  applyPermissionEntriesToSettings,
+  buildSettingsPermissionEntries,
+} from '@/lib/permissions/settingsPermissions';
+import type { PermissionEntry } from '@/lib/permissions/types';
 import {
   appearanceForColorTheme,
   applyColorTheme,
@@ -47,12 +54,27 @@ type SettingsContextValue = {
   setColorTheme: (colorTheme: ColorThemeId) => void;
   updateUserProfile: (patch: Partial<UserProfileDetail>) => void;
   resetUserProfile: () => void;
+  /** True while remote permissions are loading for the first time. */
+  isPermissionsLoading: boolean;
+  /** True while saving workspace/theme permissions. */
+  isPermissionsSaving: boolean;
 };
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
 
+const PERSIST_DEBOUNCE_MS = 400;
+
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const { setTheme } = useTheme();
+  const {
+    entries: remoteEntries,
+    isLoading: isPermissionsLoading,
+    isSaving: isPermissionsSaving,
+    isSuccess: isPermissionsSuccess,
+    isError: isPermissionsError,
+    savePermissions,
+  } = usePermissions();
+
   const [settings, setSettings] = useState<PortalSettings>(() => ({
     ...DEFAULT_PORTAL_SETTINGS,
     colorTheme: readStoredColorTheme(DEFAULT_PORTAL_SETTINGS.colorTheme),
@@ -63,11 +85,70 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [activeSection, setActiveSection] =
     useState<SettingsSectionId>('profile');
 
+  const readyToPersistRef = useRef(false);
+  const skipNextPersistRef = useRef(true);
+  const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const existingEntriesRef = useRef<PermissionEntry[]>([]);
+
+  // Hydrate workspace layout + theme from GET /api/permissions/me
+  useEffect(() => {
+    if (readyToPersistRef.current) return;
+    if (!isPermissionsSuccess && !isPermissionsError) return;
+
+    readyToPersistRef.current = true;
+    skipNextPersistRef.current = true;
+
+    if (remoteEntries.length) {
+      existingEntriesRef.current = remoteEntries;
+      setSettings((current) =>
+        applyPermissionEntriesToSettings(current, remoteEntries),
+      );
+    }
+  }, [isPermissionsSuccess, isPermissionsError, remoteEntries]);
+
   useEffect(() => {
     applyColorTheme(settings.colorTheme);
     persistColorTheme(settings.colorTheme);
     setTheme(appearanceForColorTheme(settings.colorTheme));
   }, [settings.colorTheme, setTheme]);
+
+  // Persist workspace layout + theme via POST /api/permissions
+  useEffect(() => {
+    if (!readyToPersistRef.current) return;
+    if (skipNextPersistRef.current) {
+      skipNextPersistRef.current = false;
+      return;
+    }
+
+    if (persistTimerRef.current) {
+      clearTimeout(persistTimerRef.current);
+    }
+
+    persistTimerRef.current = setTimeout(() => {
+      const payload = buildSettingsPermissionEntries(
+        settings,
+        existingEntriesRef.current,
+      );
+      void savePermissions(payload)
+        .then((record) => {
+          existingEntriesRef.current = record.permissions;
+        })
+        .catch(() => {
+          // Keep local prefs; next change retries.
+        });
+    }, PERSIST_DEBOUNCE_MS);
+
+    return () => {
+      if (persistTimerRef.current) {
+        clearTimeout(persistTimerRef.current);
+      }
+    };
+  }, [
+    settings.colorTheme,
+    settings.workspace.sidebarMode,
+    settings.workspace.contentAlignment,
+    savePermissions,
+  ]);
 
   const visibleModules = useMemo(
     () =>
@@ -170,6 +251,8 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       setColorTheme,
       updateUserProfile,
       resetUserProfile,
+      isPermissionsLoading,
+      isPermissionsSaving,
     }),
     [
       settings,
@@ -185,6 +268,8 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       setColorTheme,
       updateUserProfile,
       resetUserProfile,
+      isPermissionsLoading,
+      isPermissionsSaving,
     ],
   );
 

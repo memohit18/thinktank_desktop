@@ -65,9 +65,9 @@ export function toCareerProfilePayload(
     expectedMinCtc: Number(values.expectedMinCtc) || 0,
     expectedMaxCtc: Number(values.expectedMaxCtc) || 0,
     noticePeriod: Number(values.noticePeriod) || 0,
-    linkedinUrl: values.linkedinUrl.trim(),
-    githubUrl: values.githubUrl.trim(),
-    portfolioUrl: values.portfolioUrl.trim(),
+    linkedinUrl: values.linkedinUrl.trim() || undefined,
+    githubUrl: values.githubUrl.trim() || undefined,
+    portfolioUrl: values.portfolioUrl.trim() || undefined,
     summary: values.summary.trim(),
     isActive: values.isActive,
   };

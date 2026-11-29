@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import {
   CAREER_RESUME_ACCEPT,
@@ -10,9 +11,10 @@ import {
   useDeleteCareerResumeMutation,
   useGetCareerResumesQuery,
   useSetDefaultCareerResumeMutation,
-  useUploadCareerResumeMutation,
 } from '@/lib/services/careerApi';
 import { RTK_QUERY_FRESH_CACHE } from '@/lib/services/rtkQueryDefaults';
+import { getValidAccessToken } from '@/lib/auth/refreshToken';
+import { uploadFileChunked } from '@/lib/uploads/chunkedR2Upload';
 
 export function useCareerResumes() {
   const { showToast } = useToast();
@@ -20,13 +22,13 @@ export function useCareerResumes() {
     undefined,
     RTK_QUERY_FRESH_CACHE,
   );
-  const [uploadResume, uploadState] = useUploadCareerResumeMutation();
   const [setDefault, setDefaultState] = useSetDefaultCareerResumeMutation();
   const [deleteResume, deleteState] = useDeleteCareerResumeMutation();
+  const [isUploading, setIsUploading] = useState(false);
 
   async function upload(file: File, title?: string) {
     if (file.size > CAREER_RESUME_MAX_BYTES) {
-      showToast('CV PDF must be 10MB or smaller', 'error');
+      showToast('CV PDF must be 15MB or smaller', 'error');
       return false;
     }
 
@@ -39,16 +41,67 @@ export function useCareerResumes() {
       return false;
     }
 
+    const hadExisting = (resumesQuery.data?.length ?? 0) > 0;
+    setIsUploading(true);
+
     try {
-      await uploadResume({ file, title }).unwrap();
-      showToast('CV uploaded', 'success');
+      const pdfFile =
+        file.type === 'application/pdf'
+          ? file
+          : new File([file], file.name.toLowerCase().endsWith('.pdf')
+              ? file.name
+              : `${file.name}.pdf`, {
+              type: 'application/pdf',
+              lastModified: file.lastModified,
+            });
+
+      const uploaded = await uploadFileChunked({
+        file: pdfFile,
+        category: 'general',
+        purpose: 'resume',
+      });
+
+      const token = await getValidAccessToken();
+      const response = await fetch('/api/career/resumes/ingest', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          uploadId: uploaded.uploadId,
+          ...(title?.trim() ? { title: title.trim() } : {}),
+        }),
+        cache: 'no-store',
+      });
+
+      if (!response.ok) {
+        let message = hadExisting
+          ? 'Could not replace CV'
+          : 'Could not upload CV';
+        try {
+          const payload = (await response.json()) as { message?: string };
+          if (payload?.message) message = payload.message;
+        } catch {
+          // ignore
+        }
+        throw new Error(message);
+      }
+
+      await resumesQuery.refetch();
+      showToast(hadExisting ? 'CV replaced' : 'CV uploaded', 'success');
       return true;
     } catch (error) {
       showToast(
-        getApiErrorMessage(error, 'Could not upload CV'),
+        getApiErrorMessage(
+          error,
+          hadExisting ? 'Could not replace CV' : 'Could not upload CV',
+        ),
         'error',
       );
       return false;
+    } finally {
+      setIsUploading(false);
     }
   }
 
@@ -82,10 +135,8 @@ export function useCareerResumes() {
     isLoading: resumesQuery.isLoading,
     isError: resumesQuery.isError,
     isMutating:
-      uploadState.isLoading ||
-      setDefaultState.isLoading ||
-      deleteState.isLoading,
-    isUploading: uploadState.isLoading,
+      isUploading || setDefaultState.isLoading || deleteState.isLoading,
+    isUploading,
     refetch: resumesQuery.refetch,
     upload,
     makeDefault,

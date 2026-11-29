@@ -104,7 +104,7 @@ export default function CareerProfileForm({
             {...register('linkedinUrl')}
           />
           <Field
-            label="Portfolio"
+            label="Portfolio (optional)"
             placeholder="https://yoursite.com"
             error={errors.portfolioUrl?.message}
             {...register('portfolioUrl')}

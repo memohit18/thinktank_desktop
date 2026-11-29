@@ -71,7 +71,7 @@ export default function DailyActivityCalendar({
     <div
       className={`flex h-full flex-col bg-card ${
         isDashboard
-          ? 'rounded-[calc(var(--radius-card)-0.35rem)] p-4 sm:p-5'
+          ? 'rounded-[calc(var(--radius-card)-0.35rem)] p-3 sm:p-3.5'
           : 'justify-center rounded-[calc(var(--radius-card)-0.5rem)] p-3'
       }`}
     >

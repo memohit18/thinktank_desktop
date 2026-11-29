@@ -75,12 +75,19 @@ export default function ImageLibraryPicker({
   onClose,
   onSelect,
 }: ImageLibraryPickerProps) {
-  const { images, isLoading, isError, isUploading, upload, refetch } =
-    useProfileImages({
-      page: 1,
-      limit: 40,
-      type,
-    });
+  const {
+    images,
+    isLoading,
+    isError,
+    isUploading,
+    uploadProgress,
+    upload,
+    refetch,
+  } = useProfileImages({
+    page: 1,
+    limit: 40,
+    type,
+  });
   const [draftImage, setDraftImage] = useState<UserImage | null>(null);
   const [draftSize, setDraftSize] = useState<ImageSizeOption>('medium');
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -315,6 +322,7 @@ export default function ImageLibraryPicker({
       <ImageUploadDialog
         open={uploadOpen}
         isUploading={isUploading}
+        progress={uploadProgress}
         defaultType={resolvedUploadType}
         overlayClassName="z-[80]"
         onClose={() => {

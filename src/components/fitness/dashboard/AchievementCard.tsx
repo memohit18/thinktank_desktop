@@ -10,38 +10,38 @@ type AchievementCardProps = {
 export default function AchievementCard({ achievement }: AchievementCardProps) {
   return (
     <article
-      className={`rounded-2xl border p-4 transition ${
+      className={`rounded-xl border p-2.5 transition ${
         achievement.unlocked
           ? 'border-accent/40 bg-accent/10'
           : 'border-border bg-card opacity-70'
       }`}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-2">
         <div
-          className={`rounded-xl p-2 ${
+          className={`rounded-lg p-1.5 ${
             achievement.unlocked
               ? 'bg-accent/20 text-accent'
               : 'bg-muted text-muted-foreground'
           }`}
         >
-          <Award className="size-4" />
+          <Award className="size-3.5" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h4 className="text-sm font-semibold text-foreground">
+          <div className="flex items-center gap-1.5">
+            <h4 className="text-xs font-semibold text-foreground sm:text-sm">
               {achievement.title}
             </h4>
             {achievement.unlocked ? (
-              <CheckCircle2 className="size-3.5 shrink-0 text-accent" />
+              <CheckCircle2 className="size-3 shrink-0 text-accent" />
             ) : (
-              <Circle className="size-3.5 shrink-0 text-muted-foreground" />
+              <Circle className="size-3 shrink-0 text-muted-foreground" />
             )}
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">
             {achievement.description}
           </p>
           {achievement.unlocked && achievement.unlockedAt ? (
-            <p className="mt-1 text-[10px] text-muted-foreground">
+            <p className="mt-0.5 text-[10px] text-muted-foreground">
               Unlocked {achievement.unlockedAt}
             </p>
           ) : null}

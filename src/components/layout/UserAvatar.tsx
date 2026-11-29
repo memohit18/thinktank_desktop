@@ -1,3 +1,7 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
 type UserAvatarProps = {
   name: string;
   email: string;
@@ -17,14 +21,24 @@ export default function UserAvatar({
   size = 40,
   className = '',
 }: UserAvatarProps) {
-  const src = avatar || getCartoonAvatarUrl(email || name);
+  const fallback = getCartoonAvatarUrl(email || name);
+  const [src, setSrc] = useState(avatar || fallback);
+
+  useEffect(() => {
+    setSrc(avatar || fallback);
+  }, [avatar, fallback]);
 
   return (
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       src={src}
       alt={name}
       width={size}
       height={size}
+      referrerPolicy="no-referrer"
+      onError={() => {
+        if (src !== fallback) setSrc(fallback);
+      }}
       className={`shrink-0 rounded-full bg-muted object-cover ring-2 ring-accent/30 ${className}`}
       style={{ width: size, height: size }}
     />

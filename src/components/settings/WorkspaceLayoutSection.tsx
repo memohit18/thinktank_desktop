@@ -5,7 +5,12 @@ import { useSettings } from '@/providers/SettingsProvider';
 import type { SidebarMode } from '@/lib/settings/types';
 
 export default function WorkspaceLayoutSection() {
-  const { settings, setSidebarMode, setContentAlignment } = useSettings();
+  const {
+    settings,
+    setSidebarMode,
+    setContentAlignment,
+    isPermissionsSaving,
+  } = useSettings();
   const { sidebarMode, contentAlignment } = settings.workspace;
 
   return (
@@ -16,7 +21,8 @@ export default function WorkspaceLayoutSection() {
             Workspace layout
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Control how the shell frames your pages for this session.
+            Control how the shell frames your pages. Synced to your account.
+            {isPermissionsSaving ? ' Saving…' : ''}
           </p>
         </div>
 

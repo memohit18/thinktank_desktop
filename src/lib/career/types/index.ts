@@ -15,9 +15,9 @@ export type CreateCareerProfileDto = {
   expectedMinCtc: number;
   expectedMaxCtc: number;
   noticePeriod: number;
-  linkedinUrl: string;
-  githubUrl: string;
-  portfolioUrl: string;
+  linkedinUrl?: string;
+  githubUrl?: string;
+  portfolioUrl?: string;
   summary: string;
   isActive?: boolean;
 };

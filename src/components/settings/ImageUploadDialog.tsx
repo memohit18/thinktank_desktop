@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { Upload, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Loader2, Upload, X } from 'lucide-react';
 import {
   IMAGE_UPLOAD_MAX_BYTES,
   IMAGE_UPLOAD_MAX_DIMENSION,
@@ -9,6 +9,14 @@ import {
   isValidImageType,
   normalizeImageType,
 } from '@/lib/images/imageResponse';
+import { createImagePreviewUrl } from '@/lib/images/createImagePreviewUrl';
+import {
+  IMAGE_UPLOAD_ACCEPT,
+  assertImageFileBasics,
+  isHeicLikeFile,
+  isLikelyImageFile,
+  type ImageUploadProgress,
+} from '@/lib/images/imageUploadValidation';
 import { useExclusiveAction } from '@/hooks/useExclusiveAction';
 
 const PRESET_TYPES = ['profile', 'progress', 'gallery'] as const;
@@ -20,6 +28,8 @@ type ImageUploadDialogProps = {
   defaultType?: string;
   /** Stack above nested pickers. Default: z-50 */
   overlayClassName?: string;
+  /** Convert + upload progress from the parent hook. */
+  progress?: ImageUploadProgress | null;
   onClose: () => void;
   onConfirm: (
     file: File,
@@ -33,6 +43,7 @@ export default function ImageUploadDialog({
   isUploading = false,
   defaultType = 'profile',
   overlayClassName = 'z-50',
+  progress = null,
   onClose,
   onConfirm,
 }: ImageUploadDialogProps) {
@@ -45,16 +56,26 @@ export default function ImageUploadDialog({
     isPreset ? '' : defaultType,
   );
   const [error, setError] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewHint, setPreviewHint] = useState<string | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
   const { isLocked, runExclusive } = useExclusiveAction({ cooldownMs: 600 });
 
-  const previewUrl = useMemo(() => {
-    if (!file) return null;
-    return URL.createObjectURL(file);
-  }, [file]);
+  function revokePreview() {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+    setPreviewUrl(null);
+  }
 
   useEffect(() => {
     if (!open) {
       setFile(null);
+      revokePreview();
+      setPreviewLoading(false);
+      setPreviewHint(null);
       const nextIsPreset = (PRESET_TYPES as readonly string[]).includes(
         defaultType,
       );
@@ -65,10 +86,70 @@ export default function ImageUploadDialog({
   }, [open, defaultType]);
 
   useEffect(() => {
+    let cancelled = false;
+    let generation = 0;
+
+    async function loadPreview(selected: File) {
+      const myGeneration = ++generation;
+      setPreviewLoading(true);
+      setPreviewHint(
+        isHeicLikeFile(selected) ? 'Generating HEIC preview…' : null,
+      );
+
+      try {
+        const url = await createImagePreviewUrl(selected);
+        if (cancelled || myGeneration !== generation) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+
+        if (previewUrlRef.current) {
+          URL.revokeObjectURL(previewUrlRef.current);
+        }
+        previewUrlRef.current = url;
+        setPreviewUrl(url);
+        setPreviewHint(
+          isHeicLikeFile(selected) ? 'HEIC preview ready' : null,
+        );
+      } catch (err) {
+        if (cancelled || myGeneration !== generation) return;
+        revokePreview();
+        setPreviewHint(
+          err instanceof Error
+            ? err.message
+            : 'Could not generate preview for this file.',
+        );
+      } finally {
+        if (!cancelled && myGeneration === generation) {
+          setPreviewLoading(false);
+        }
+      }
+    }
+
+    if (!file) {
+      revokePreview();
+      setPreviewLoading(false);
+      setPreviewHint(null);
+      return;
+    }
+
+    void loadPreview(file);
+
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      cancelled = true;
+      // Do not revoke committed preview URL here — Strict Mode remount
+      // would blank the image. Revoke on file change / dialog close instead.
     };
-  }, [previewUrl]);
+  }, [file]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
+    };
+  }, []);
 
   if (!open) return null;
 
@@ -77,6 +158,7 @@ export default function ImageUploadDialog({
     preset === 'custom'
       ? normalizeImageType(customType)
       : normalizeImageType(preset);
+  const heicSelected = Boolean(file && isHeicLikeFile(file));
 
   function handleFileChange(next: File | null) {
     setError(null);
@@ -84,17 +166,17 @@ export default function ImageUploadDialog({
       setFile(null);
       return;
     }
-    if (!next.type.startsWith('image/')) {
-      setError('Please choose an image file.');
+
+    try {
+      assertImageFileBasics(next);
+      if (!isLikelyImageFile(next)) {
+        throw new Error('Please choose a supported image file.');
+      }
+      setFile(next);
+    } catch (err) {
       setFile(null);
-      return;
+      setError(err instanceof Error ? err.message : 'Invalid image file.');
     }
-    if (next.size > IMAGE_UPLOAD_MAX_BYTES * 2) {
-      setError('Source file is too large. Pick an image under ~14MB.');
-      setFile(null);
-      return;
-    }
-    setFile(next);
   }
 
   async function handleSubmit() {
@@ -116,10 +198,16 @@ export default function ImageUploadDialog({
     });
   }
 
+  const progressPercent = progress?.percent ?? (busy ? 8 : 0);
+  const progressLabel =
+    progress?.label ??
+    (busy ? 'Working…' : '');
+
   return (
     <div
       className={`fixed inset-0 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4 ${overlayClassName}`}
-    >      <button
+    >
+      <button
         type="button"
         aria-label="Close upload dialog"
         className="absolute inset-0 cursor-default"
@@ -137,8 +225,9 @@ export default function ImageUploadDialog({
               Upload image
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              Resized to max {IMAGE_UPLOAD_MAX_DIMENSION}px, compressed JPEG
-              (~85%), max {formatImageBytes(IMAGE_UPLOAD_MAX_BYTES)}.
+              JPEG, PNG, WebP, AVIF, GIF, HEIC and more — converted to WebP
+              (max {IMAGE_UPLOAD_MAX_DIMENSION}px,{' '}
+              {formatImageBytes(IMAGE_UPLOAD_MAX_BYTES)}).
             </p>
           </div>
           <button
@@ -191,6 +280,9 @@ export default function ImageUploadDialog({
                 disabled={busy}
                 onChange={(event) => setCustomType(event.target.value)}
                 placeholder="e.g. headshot"
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={32}
                 className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none ring-accent focus:ring-2"
               />
             ) : null}
@@ -203,7 +295,14 @@ export default function ImageUploadDialog({
           </div>
 
           <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 px-4 py-8 text-center transition hover:bg-muted/40">
-            {previewUrl ? (
+            {previewLoading ? (
+              <div className="flex h-40 w-full flex-col items-center justify-center gap-2">
+                <Loader2 className="size-6 animate-spin text-muted-foreground" />
+                <span className="text-[11px] text-muted-foreground">
+                  {previewHint || 'Loading preview…'}
+                </span>
+              </div>
+            ) : previewUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={previewUrl}
@@ -219,11 +318,15 @@ export default function ImageUploadDialog({
             {file ? (
               <span className="text-[11px] text-muted-foreground">
                 {formatImageBytes(file.size)}
+                {heicSelected && previewUrl ? ' · HEIC preview' : ''}
+                {!previewLoading && !previewUrl && previewHint
+                  ? ` · ${previewHint}`
+                  : ''}
               </span>
             ) : null}
             <input
               type="file"
-              accept="image/*"
+              accept={IMAGE_UPLOAD_ACCEPT}
               className="hidden"
               disabled={busy}
               onChange={(event) =>
@@ -231,6 +334,32 @@ export default function ImageUploadDialog({
               }
             />
           </label>
+
+          {busy || progress ? (
+            <div className="space-y-2 rounded-xl border border-border bg-muted/20 px-3 py-3">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-medium text-foreground">
+                  {progressLabel || 'Processing…'}
+                </span>
+                <span className="tabular-nums text-muted-foreground">
+                  {Math.round(progressPercent)}%
+                </span>
+              </div>
+              <div
+                className="h-2 overflow-hidden rounded-full bg-muted"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(progressPercent)}
+                aria-label={progressLabel || 'Upload progress'}
+              >
+                <div
+                  className="h-full rounded-full bg-accent transition-[width] duration-300 ease-out"
+                  style={{ width: `${Math.max(4, progressPercent)}%` }}
+                />
+              </div>
+            </div>
+          ) : null}
 
           {error ? (
             <p className="text-xs text-rose-600 dark:text-rose-300">{error}</p>
@@ -251,7 +380,7 @@ export default function ImageUploadDialog({
               onClick={() => void handleSubmit()}
               className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-50 dark:text-black"
             >
-              {busy ? 'Uploading…' : 'Upload'}
+              {busy ? 'Working…' : 'Convert & upload'}
             </button>
           </div>
         </div>

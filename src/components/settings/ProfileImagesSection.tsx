@@ -19,6 +19,7 @@ export default function ProfileImagesSection() {
     isFetching,
     isError,
     isUploading,
+    uploadProgress,
     isDeleting,
     upload,
     remove,
@@ -183,6 +184,7 @@ export default function ProfileImagesSection() {
       <ImageUploadDialog
         open={uploadOpen}
         isUploading={isUploading}
+        progress={uploadProgress}
         onClose={() => {
           if (!isUploading) setUploadOpen(false);
         }}

@@ -1,12 +1,13 @@
 'use client';
 
+import Link from 'next/link';
+import { Dumbbell, Loader2 } from 'lucide-react';
 import DailyActivityCalendar from '@/components/code/DailyActivityCalendar';
-import AchievementCard from '@/components/fitness/dashboard/AchievementCard';
-import DashboardHero from '@/components/fitness/dashboard/DashboardHero';
-import QuickActions from '@/components/fitness/dashboard/QuickActions';
+import HomeFitnessDashboard from '@/components/dashboard/HomeFitnessDashboard';
 import TodaysTasks from '@/components/fitness/dashboard/TodaysTasks';
-import { useDashboard } from '@/hooks/useDashboard';
 import type { DashboardTask } from '@/lib/fitness/dashboard/types';
+import { hasCompletedFitnessOnboarding } from '@/lib/fitness/profileMapper';
+import { useGetFitnessProfileQuery } from '@/lib/services/fitnessApi';
 import { useGetProfileQuery } from '@/lib/services/profileApi';
 import { RTK_QUERY_STABLE_CACHE } from '@/lib/services/rtkQueryDefaults';
 
@@ -27,9 +28,9 @@ const PORTAL_TASKS: DashboardTask[] = [
   },
   {
     id: 'portal-fitness',
-    label: "Check today's fitness plan",
+    label: 'Set up your fitness profile',
     done: false,
-    href: '/fitness/dashboard',
+    href: '/fitness/setup',
     category: 'meals',
   },
   {
@@ -43,72 +44,83 @@ const PORTAL_TASKS: DashboardTask[] = [
 
 export default function DashboardHomePage() {
   const { data: profile } = useGetProfileQuery(undefined, RTK_QUERY_STABLE_CACHE);
-  const fitness = useDashboard();
-  const firstName = (profile?.name ?? 'there').split(' ')[0];
+  const {
+    data: fitnessProfile,
+    isLoading: isFitnessProfileLoading,
+    isUninitialized: isFitnessProfileUninitialized,
+    isFetching: isFitnessProfileFetching,
+    isError: isFitnessProfileError,
+  } = useGetFitnessProfileQuery(undefined, RTK_QUERY_STABLE_CACHE);
 
-  const tasks =
-    fitness.tasks.length > 0 ? fitness.tasks : PORTAL_TASKS;
-  const achievements = fitness.achievements ?? [];
+  const firstName = (profile?.name ?? 'there').split(' ')[0];
+  const hasFitnessProfile = hasCompletedFitnessOnboarding(fitnessProfile);
+  const isCheckingFitnessProfile =
+    isFitnessProfileUninitialized ||
+    isFitnessProfileLoading ||
+    (isFitnessProfileFetching &&
+      fitnessProfile === undefined &&
+      !isFitnessProfileError);
 
   return (
     <main className="flex-1 overflow-y-auto pb-4">
-      <div className="flex flex-col gap-5 sm:gap-6">
-        <header className="pt-1 sm:pt-2">
-          <h1 className="text-3xl font-bold tracking-tight text-foreground max-sm:text-2xl sm:text-4xl">
-            Welcome back {firstName} 👋
+      <div className="flex flex-col gap-3.5 sm:gap-4">
+        <header className="pt-0.5 sm:pt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground max-sm:text-xl sm:text-3xl">
+            Welcome back {firstName}
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             Your portal overview — coding streak, fitness execution, and quick
             jumps.
           </p>
         </header>
 
-        <DashboardHero
-          score={fitness.todayScore}
-          compliancePercent={fitness.compliancePercent}
-          streakDays={fitness.currentStreak}
-          dateLabel={fitness.dashboard?.date}
-          isRefreshing={fitness.isRefreshing || fitness.isFetching}
-          onRefresh={() => void fitness.refresh()}
-        />
-
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
-          <div className="ui-card min-w-0 overflow-hidden p-2">
-            <DailyActivityCalendar variant="dashboard" />
+        {isCheckingFitnessProfile ? (
+          <div className="flex min-h-40 items-center justify-center rounded-2xl border border-border bg-card">
+            <Loader2 className="size-5 animate-spin text-muted-foreground" />
           </div>
-
-          <QuickActions />
-        </div>
-
-        <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
-          <TodaysTasks tasks={tasks} />
-
-          <section className="rounded-2xl border border-border bg-card p-4">
-            <div className="mb-3">
-              <h3 className="text-sm font-semibold text-foreground">
-                Achievements
-              </h3>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Unlocks as you execute today&apos;s fitness plan.
-              </p>
-            </div>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-              {achievements.length ? (
-                achievements.map((achievement) => (
-                  <AchievementCard
-                    key={achievement.id}
-                    achievement={achievement}
-                  />
-                ))
-              ) : (
-                <p className="rounded-xl border border-dashed border-border bg-muted/20 px-4 py-8 text-center text-sm text-muted-foreground">
-                  Complete fitness tasks to unlock achievements here.
-                </p>
-              )}
-            </div>
-          </section>
-        </div>
+        ) : hasFitnessProfile ? (
+          <HomeFitnessDashboard
+            calendar={<DailyActivityCalendar variant="dashboard" />}
+          />
+        ) : (
+          <HomeFitnessFallback />
+        )}
       </div>
     </main>
+  );
+}
+
+function HomeFitnessFallback() {
+  return (
+    <div className="space-y-4">
+      <div className="ui-card min-w-0 overflow-hidden p-1.5 sm:p-2">
+        <DailyActivityCalendar variant="dashboard" />
+      </div>
+
+      <section className="rounded-2xl border border-dashed border-border bg-card/60 px-5 py-8 sm:px-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="inline-flex size-10 items-center justify-center rounded-xl bg-accent/15 text-accent">
+              <Dumbbell className="size-5" />
+            </div>
+            <h2 className="mt-3 text-lg font-semibold text-foreground">
+              Fitness dashboard unlocks after setup
+            </h2>
+            <p className="mt-1 max-w-xl text-sm text-muted-foreground">
+              Create your fitness profile to mirror meals, workouts, water,
+              macros, compliance, and achievements here on Home.
+            </p>
+          </div>
+          <Link
+            href="/fitness/setup"
+            className="inline-flex shrink-0 items-center justify-center rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground shadow-[0_0_20px_var(--neon-glow)] transition-opacity hover:opacity-90 dark:text-black"
+          >
+            Set up fitness
+          </Link>
+        </div>
+      </section>
+
+      <TodaysTasks tasks={PORTAL_TASKS} />
+    </div>
   );
 }

@@ -3,14 +3,27 @@ import type {
   UpdatePermissionPayload,
 } from '@/lib/permissions/types';
 
-/** HTTP path helpers for Permissions APIs (`/api/permissions` → services). */
+/**
+ * Desktop → services permission routes
+ * Proxied as `/api/permissions/*` → `SERVICE_API_URL/permissions/*`
+ *
+ * GET  /permissions/me
+ * GET  /permissions
+ * GET  /permissions/:id
+ * POST /permissions          (upsert)
+ * PATCH /permissions/:id
+ */
 export const permissionsService = {
+  me() {
+    return '/permissions/me';
+  },
   list() {
     return '/permissions';
   },
   byId(permissionId: string) {
     return `/permissions/${encodeURIComponent(permissionId)}`;
   },
+  /** Upsert current (or target) user permission record. */
   create(body: CreatePermissionPayload) {
     return {
       url: '/permissions',

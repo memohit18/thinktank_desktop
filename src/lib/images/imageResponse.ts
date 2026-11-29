@@ -150,9 +150,10 @@ export function unwrapUploadedUserImage(response: unknown): UserImage | null {
   return unwrapUserImage(data);
 }
 
-export const IMAGE_UPLOAD_MAX_BYTES = 7 * 1024 * 1024;
+export const IMAGE_UPLOAD_MAX_BYTES = 15 * 1024 * 1024;
 export const IMAGE_UPLOAD_MAX_DIMENSION = 2000;
-export const IMAGE_UPLOAD_QUALITY = 0.85;
+/** Prefer high quality WebP; encoder may step down if over size limit. */
+export const IMAGE_UPLOAD_QUALITY = 0.9;
 
 /** Letters, numbers, underscore, hyphen only — no spaces or special chars. */
 export function normalizeImageType(value: string) {
