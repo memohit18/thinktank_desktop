@@ -285,6 +285,75 @@ export const jobAgentApi = apiSlice.injectEndpoints({
       },
       invalidatesTags: invalidateTagsOnSuccess(['JobAgentOutreach']),
     }),
+    getGmailStatus: builder.query<
+      {
+        configured: boolean;
+        connected: boolean;
+        connection: { email: string; status: string } | null;
+        missingConfig?: string[];
+      },
+      void
+    >({
+      query: () => jobAgentService.gmailStatus(),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<{
+          configured: boolean;
+          connected: boolean;
+          connection: { email: string; status: string } | null;
+          missingConfig?: string[];
+        }>(response);
+        if (!data) throw new Error('Invalid Gmail status response');
+        return data;
+      },
+      providesTags: ['JobAgentOutreach'],
+      ...opts,
+    }),
+    connectGmail: builder.mutation<{ authUrl: string; configured: boolean }, void>({
+      query: () => ({
+        url: jobAgentService.gmailConnect(),
+        method: 'POST',
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<{
+          authUrl: string;
+          configured: boolean;
+        }>(response);
+        if (!data?.authUrl) throw new Error('Invalid Gmail connect response');
+        return data;
+      },
+    }),
+    disconnectGmail: builder.mutation<{ disconnected: boolean }, void>({
+      query: () => ({
+        url: jobAgentService.gmailDisconnect(),
+        method: 'POST',
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<{ disconnected: boolean }>(response);
+        if (!data) throw new Error('Invalid Gmail disconnect response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentOutreach']),
+    }),
+    testGmailSend: builder.mutation<
+      { messageId: string; from: string; to: string; connectedEmail: string },
+      { to?: string } | void
+    >({
+      query: (body) => ({
+        url: jobAgentService.gmailTestSend(),
+        method: 'POST',
+        body: body ?? {},
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<{
+          messageId: string;
+          from: string;
+          to: string;
+          connectedEmail: string;
+        }>(response);
+        if (!data) throw new Error('Invalid Gmail test-send response');
+        return data;
+      },
+    }),
     getJobApplications: builder.query<JobApplication[], void>({
       query: () => jobAgentService.applications(),
       transformResponse: (response: unknown) =>
@@ -387,6 +456,10 @@ export const {
   useRequestOutreachApprovalMutation,
   useApproveOutreachSendMutation,
   useCancelOutreachDraftMutation,
+  useGetGmailStatusQuery,
+  useConnectGmailMutation,
+  useDisconnectGmailMutation,
+  useTestGmailSendMutation,
   useGetJobApplicationsQuery,
   useCreateJobApplicationMutation,
   usePrepareJobApplicationSyncMutation,

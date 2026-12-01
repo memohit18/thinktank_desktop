@@ -36,6 +36,10 @@ export const jobAgentService = {
   approveOutreachSend: (id: string) =>
     `/job-agent/outreach/drafts/${id}/approve-send`,
   cancelOutreach: (id: string) => `/job-agent/outreach/drafts/${id}/cancel`,
+  gmailStatus: () => '/job-agent/outreach/gmail/status',
+  gmailConnect: () => '/job-agent/outreach/gmail/connect',
+  gmailDisconnect: () => '/job-agent/outreach/gmail/disconnect',
+  gmailTestSend: () => '/job-agent/outreach/gmail/test-send',
   applications: () => '/job-agent/applications',
   applicationById: (id: string) => `/job-agent/applications/${id}`,
   createApplicationForJob: (jobPostingId: string) =>

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
@@ -9,23 +10,57 @@ import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
   useApproveOutreachSendMutation,
   useCancelOutreachDraftMutation,
+  useConnectGmailMutation,
+  useDisconnectGmailMutation,
+  useGetGmailStatusQuery,
   useGetOutreachDraftsQuery,
   useRequestOutreachApprovalMutation,
   useReviseOutreachDraftMutation,
+  useTestGmailSendMutation,
 } from '@/lib/services/jobAgentApi';
 import { RTK_QUERY_FRESH_CACHE } from '@/lib/services/rtkQueryDefaults';
 
 export default function CareerOutreachPage() {
   const { showToast } = useToast();
+  const searchParams = useSearchParams();
   const draftsQuery = useGetOutreachDraftsQuery(undefined, RTK_QUERY_FRESH_CACHE);
+  const gmailQuery = useGetGmailStatusQuery(undefined, RTK_QUERY_FRESH_CACHE);
   const [requestApproval, requestState] = useRequestOutreachApprovalMutation();
   const [approveSend, approveState] = useApproveOutreachSendMutation();
   const [reviseDraft, reviseState] = useReviseOutreachDraftMutation();
   const [cancelDraft, cancelState] = useCancelOutreachDraftMutation();
+  const [connectGmail, connectState] = useConnectGmailMutation();
+  const [disconnectGmail, disconnectState] = useDisconnectGmailMutation();
+  const [testGmailSend, testState] = useTestGmailSendMutation();
   const [feedbackById, setFeedbackById] = useState<Record<string, string>>({});
   const [openFeedbackId, setOpenFeedbackId] = useState<string | null>(null);
 
   const items = draftsQuery.data ?? [];
+  const gmail = gmailQuery.data;
+
+  useEffect(() => {
+    const status = searchParams.get('gmail');
+    if (!status) return;
+    if (status === 'connected') {
+      showToast(
+        `Gmail connected${searchParams.get('email') ? `: ${searchParams.get('email')}` : ''}`,
+        'success',
+      );
+      void gmailQuery.refetch();
+    } else if (status === 'error') {
+      showToast(
+        `Gmail connect failed (${searchParams.get('reason') || 'unknown'})`,
+        'error',
+      );
+    }
+    // Clean query params without full reload.
+    const url = new URL(window.location.href);
+    url.searchParams.delete('gmail');
+    url.searchParams.delete('email');
+    url.searchParams.delete('reason');
+    window.history.replaceState({}, '', url.pathname + url.search);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- toast once on return from OAuth
+  }, [searchParams]);
 
   return (
     <CareerModuleShell activeNav="outreach">
@@ -38,11 +73,104 @@ export default function CareerOutreachPage() {
             Drafts & approvals
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Nothing is emailed until you explicitly approve. Use request changes
-            to refine tone/context from your feedback. When configured, send uses
-            the same Resend transactional email path as account verification.
+            Nothing is emailed until you explicitly approve. After you connect
+            Gmail (same Google app as login), approve-send uses{' '}
+            <span className="font-medium text-foreground">your</span> mailbox as
+            From.
           </p>
         </header>
+
+        <section className="rounded-2xl border border-border bg-card p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">
+                Gmail send-as-you
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {gmailQuery.isLoading && !gmail
+                  ? 'Checking connection…'
+                  : gmailQuery.isError
+                    ? 'Could not load Gmail status — retry or refresh.'
+                    : gmail?.connected
+                      ? `Connected as ${gmail.connection?.email}`
+                      : gmail?.configured
+                        ? 'Not connected — connect once to send from your address.'
+                        : `Server missing: ${(gmail?.missingConfig || ['GOOGLE_*']).join(', ')}`}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {!gmail?.connected ? (
+                <button
+                  type="button"
+                  disabled={
+                    connectState.isLoading ||
+                    (gmail ? !gmail.configured : gmailQuery.isLoading)
+                  }
+                  onClick={async () => {
+                    try {
+                      const result = await connectGmail().unwrap();
+                      window.location.assign(result.authUrl);
+                    } catch (error) {
+                      showToast(
+                        getApiErrorMessage(error, 'Could not start Gmail connect'),
+                        'error',
+                      );
+                    }
+                  }}
+                  className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
+                >
+                  {connectState.isLoading ? 'Opening Google…' : 'Connect Gmail'}
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled={testState.isLoading}
+                    onClick={async () => {
+                      try {
+                        const result = await testGmailSend({
+                          to: 'mohit2010sm@gmail.com',
+                        }).unwrap();
+                        showToast(
+                          `Test sent From ${result.from} → ${result.to}`,
+                          'success',
+                        );
+                      } catch (error) {
+                        showToast(
+                          getApiErrorMessage(error, 'Test send failed'),
+                          'error',
+                        );
+                      }
+                    }}
+                    className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
+                  >
+                    {testState.isLoading
+                      ? 'Sending test…'
+                      : 'Send test to mohit2010sm@gmail.com'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={disconnectState.isLoading}
+                    onClick={async () => {
+                      try {
+                        await disconnectGmail().unwrap();
+                        showToast('Gmail disconnected', 'success');
+                      } catch (error) {
+                        showToast(
+                          getApiErrorMessage(error, 'Disconnect failed'),
+                          'error',
+                        );
+                      }
+                    }}
+                    className="rounded-xl border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60"
+                  >
+                    Disconnect
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </section>
 
         {draftsQuery.isLoading ? (
           <div className="flex min-h-[180px] items-center justify-center">
@@ -136,8 +264,8 @@ export default function CareerOutreachPage() {
                               ).unwrap();
                               showToast(
                                 result.sendDeferred
-                                  ? 'Approved — send deferred (email not configured)'
-                                  : 'Approved and sent',
+                                  ? 'Approved — connect Gmail to send as you'
+                                  : `Sent from ${result.emailFrom || 'your Gmail'}`,
                                 'success',
                               );
                             } catch (error) {

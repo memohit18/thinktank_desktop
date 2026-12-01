@@ -136,6 +136,8 @@ export type OutreachDraft = {
   approvedAt: string | null;
   sendDeferred?: boolean;
   sendDeferredReason?: string;
+  emailFrom?: string;
+  gmailMessageId?: string;
   contact?: {
     id: string;
     email: string | null;
