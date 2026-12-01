@@ -5,6 +5,7 @@ import {
 } from '@/lib/job-agent/response';
 import type {
   BackgroundTask,
+  BackgroundTaskActivity,
   CompanyIntel,
   CreateSourceConnectionPayload,
   ImportJobPayload,
@@ -171,6 +172,45 @@ export const jobAgentApi = apiSlice.injectEndpoints({
       transformResponse: (response: unknown) => {
         const data = unwrapJobAgentData<BackgroundTask>(response);
         if (!data) throw new Error('Invalid cancel response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentTasks']),
+    }),
+    addBackgroundTaskComment: builder.mutation<
+      { task: BackgroundTask; activity: BackgroundTaskActivity },
+      { id: string; message: string }
+    >({
+      query: ({ id, message }) => ({
+        url: jobAgentService.taskComment(id),
+        method: 'POST',
+        body: { message },
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<{
+          task: BackgroundTask;
+          activity: BackgroundTaskActivity;
+        }>(response);
+        if (!data?.task) throw new Error('Invalid comment response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentTasks']),
+    }),
+    resolveBackgroundTask: builder.mutation<
+      BackgroundTask,
+      {
+        id: string;
+        resolution: 'acknowledged' | 'resolved';
+        comment?: string;
+      }
+    >({
+      query: ({ id, resolution, comment }) => ({
+        url: jobAgentService.resolveTask(id),
+        method: 'POST',
+        body: { resolution, comment },
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<BackgroundTask>(response);
+        if (!data) throw new Error('Invalid resolve response');
         return data;
       },
       invalidatesTags: invalidateTagsOnSuccess(['JobAgentTasks']),
@@ -448,6 +488,8 @@ export const {
   useGetBackgroundTasksQuery,
   useEnqueueMaintainTaskMutation,
   useCancelBackgroundTaskMutation,
+  useAddBackgroundTaskCommentMutation,
+  useResolveBackgroundTaskMutation,
   useGetCompanyIntelByJobQuery,
   useRefreshCompanyIntelMutation,
   useGetOutreachDraftsQuery,

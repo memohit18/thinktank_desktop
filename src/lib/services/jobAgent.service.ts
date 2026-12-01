@@ -19,6 +19,10 @@ export const jobAgentService = {
   backgroundTaskById: (id: string) => `/job-agent/background-tasks/${id}`,
   enqueueMaintain: () => '/job-agent/background-tasks/maintain',
   cancelTask: (id: string) => `/job-agent/background-tasks/${id}/cancel`,
+  taskActivities: (id: string) =>
+    `/job-agent/background-tasks/${id}/activities`,
+  taskComment: (id: string) => `/job-agent/background-tasks/${id}/comments`,
+  resolveTask: (id: string) => `/job-agent/background-tasks/${id}/resolve`,
   companyById: (id: string) => `/job-agent/companies/${id}`,
   companyByJob: (jobPostingId: string) =>
     `/job-agent/companies/by-job/${jobPostingId}`,

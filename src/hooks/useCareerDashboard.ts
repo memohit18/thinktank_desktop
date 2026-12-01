@@ -127,7 +127,11 @@ export function useCareerDashboard() {
     .slice(0, 3);
 
   const runningTasks = countBy(tasks, ['queued', 'pending', 'running']);
-  const failedTasks = countBy(tasks, ['failed', 'error']);
+  const failedTasks = tasks.filter(
+    (task) =>
+      ['failed', 'error'].includes((task.status || '').toLowerCase()) &&
+      (task.resolutionStatus ?? 'open') === 'open',
+  ).length;
 
   const outreachAwaiting = countBy(drafts, ['awaiting_approval']);
   const outreachDraft = countBy(drafts, ['draft']);

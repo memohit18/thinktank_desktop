@@ -82,13 +82,41 @@ export type JobMatch = {
   jobPosting: JobPosting;
 };
 
+export type TaskErrorMap = {
+  code: string;
+  title: string;
+  why: string;
+  resolveHint: string;
+  reasonKind?: 'business' | 'technical';
+  autoClose?: boolean;
+  agentAction?: 'open_agents' | 'none';
+};
+
+export type BackgroundTaskActivity = {
+  id: string;
+  backgroundTaskId: string;
+  userId?: string | null;
+  kind: string;
+  errorCode?: string | null;
+  message: string;
+  data?: Record<string, unknown> | null;
+  createdAt: string;
+};
+
 export type BackgroundTask = {
   id: string;
   type: string;
   queueName: string;
   status: string;
   error: string | null;
+  errorCode?: string | null;
+  resolutionStatus?: string | null;
+  resolvedAt?: string | null;
   result?: Record<string, unknown> | null;
+  errorMap?: TaskErrorMap | null;
+  autoClosedBusiness?: boolean;
+  activities?: BackgroundTaskActivity[];
+  payload?: Record<string, unknown> | null;
   createdAt: string;
   updatedAt: string;
   completedAt?: string | null;
