@@ -30,6 +30,10 @@ export const careerProfileSchema = z
     expectedMinCtc: numberField('Minimum expected CTC'),
     expectedMaxCtc: numberField('Maximum expected CTC'),
     noticePeriod: numberField('Notice period'),
+    phone: z.string().max(40, 'Phone is too long'),
+    country: z.string().max(80, 'Country is too long'),
+    city: z.string().max(120, 'City is too long'),
+    timezone: z.string().max(80, 'Timezone is too long'),
     linkedinUrl: z.string().url('Enter a valid LinkedIn URL').or(z.literal('')),
     githubUrl: z.string().url('Enter a valid Github URL').or(z.literal('')),
     portfolioUrl: z

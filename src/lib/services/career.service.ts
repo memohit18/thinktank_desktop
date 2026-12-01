@@ -10,6 +10,30 @@ export const careerService = {
   preferences() {
     return '/career/preferences';
   },
+  experiences() {
+    return '/career/experiences';
+  },
+  experienceById(id: string) {
+    return `/career/experiences/${id}`;
+  },
+  skills() {
+    return '/career/skills';
+  },
+  skillById(id: string) {
+    return `/career/skills/${id}`;
+  },
+  educations() {
+    return '/career/educations';
+  },
+  educationById(id: string) {
+    return `/career/educations/${id}`;
+  },
+  projects() {
+    return '/career/projects';
+  },
+  projectById(id: string) {
+    return `/career/projects/${id}`;
+  },
   resumes() {
     return '/career/resumes';
   },

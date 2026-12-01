@@ -96,10 +96,22 @@ export function useCareerPreferences() {
       })),
     setSalary: (minSalary: number | null, maxSalary: number | null) =>
       setDraft((prev) => ({ ...prev, minSalary, maxSalary })),
+    setSalaryCurrency: (salaryCurrency: string) =>
+      setDraft((prev) => ({ ...prev, salaryCurrency })),
     setCompanies: (
       preferredCompanies: string[],
       blockedCompanies: string[],
     ) => setDraft((prev) => ({ ...prev, preferredCompanies, blockedCompanies })),
+    toggleWorkAuthCountry: (country: string) =>
+      setDraft((prev) => ({
+        ...prev,
+        workAuthorizationCountries: toggleValue(
+          prev.workAuthorizationCountries,
+          country,
+        ),
+      })),
+    setRemoteOnly: (remoteOnly: boolean) =>
+      setDraft((prev) => ({ ...prev, remoteOnly })),
     setAutoApply: (autoApply: boolean) =>
       setDraft((prev) => ({ ...prev, autoApply })),
   };

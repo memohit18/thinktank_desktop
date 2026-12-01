@@ -1,11 +1,15 @@
 import { EMPTY_CAREER_PREFERENCES } from '@/lib/career/constants';
 import type {
   CareerDashboard,
+  CareerEducation,
+  CareerExperience,
   CareerOverview,
   CareerPreferences,
   CareerProfile,
+  CareerProject,
   CareerResume,
   CareerResumeParsed,
+  CareerSkill,
   EmploymentType,
   WorkMode,
 } from '@/lib/career/types';
@@ -118,6 +122,10 @@ function normalizeProfileRecord(
     expectedMinCtc: asNumber(record.expectedMinCtc) ?? 0,
     expectedMaxCtc: asNumber(record.expectedMaxCtc) ?? 0,
     noticePeriod: asNumber(record.noticePeriod) ?? 0,
+    phone: asString(record.phone),
+    country: asString(record.country),
+    city: asString(record.city),
+    timezone: asString(record.timezone),
     linkedinUrl: asString(record.linkedinUrl),
     githubUrl: asString(record.githubUrl),
     portfolioUrl: asString(record.portfolioUrl),
@@ -159,7 +167,12 @@ function normalizePreferencesRecord(
     blockedCompanies: asStringArray(record.blockedCompanies),
     minSalary: asNumber(record.minSalary ?? record.expectedMinCtc),
     maxSalary: asNumber(record.maxSalary ?? record.expectedMaxCtc),
+    salaryCurrency: asString(record.salaryCurrency, 'INR') || 'INR',
     searchKeywords: asStringArray(record.searchKeywords),
+    workAuthorizationCountries: asStringArray(
+      record.workAuthorizationCountries,
+    ),
+    remoteOnly: asBoolean(record.remoteOnly, true),
     autoApply: asBoolean(record.autoApply, false),
     isActive: asBoolean(record.isActive, true),
   };
@@ -286,6 +299,10 @@ export function unwrapCareerOverview(response: unknown): CareerOverview | null {
     profile,
     preferences,
     resumes,
+    experienceCount: asNumber(data.experienceCount) ?? undefined,
+    skillCount: asNumber(data.skillCount) ?? undefined,
+    educationCount: asNumber(data.educationCount) ?? undefined,
+    projectCount: asNumber(data.projectCount) ?? undefined,
   };
 }
 
@@ -334,4 +351,131 @@ export function formatSalaryRangeLpa(
   if (minCtc != null && maxCtc != null) return `${minCtc}-${maxCtc} LPA`;
   if (minCtc != null) return `${minCtc}+ LPA`;
   return `Up to ${maxCtc} LPA`;
+}
+
+function asIsoDate(value: unknown): string | null {
+  if (typeof value !== 'string' || !value) return null;
+  return value;
+}
+
+function normalizeExperience(item: unknown): CareerExperience | null {
+  if (!item || typeof item !== 'object') return null;
+  const record = item as Record<string, unknown>;
+  const id = asString(record.id);
+  if (!id) return null;
+  return {
+    id,
+    company: asString(record.company),
+    title: asString(record.title),
+    employmentType: asString(record.employmentType) || null,
+    location: asString(record.location) || null,
+    startDate: asIsoDate(record.startDate),
+    endDate: asIsoDate(record.endDate),
+    isCurrent: asBoolean(record.isCurrent, false),
+    description: asString(record.description) || null,
+    achievements: asStringArray(record.achievements),
+    technologies: asStringArray(record.technologies),
+    sortOrder: asNumber(record.sortOrder) ?? 0,
+  };
+}
+
+function normalizeSkill(item: unknown): CareerSkill | null {
+  if (!item || typeof item !== 'object') return null;
+  const record = item as Record<string, unknown>;
+  const id = asString(record.id);
+  if (!id) return null;
+  return {
+    id,
+    name: asString(record.name),
+    category: asString(record.category) || null,
+    proficiency: asString(record.proficiency) || null,
+    yearsUsed: asNumber(record.yearsUsed),
+    lastUsedAt: asIsoDate(record.lastUsedAt),
+  };
+}
+
+function normalizeEducation(item: unknown): CareerEducation | null {
+  if (!item || typeof item !== 'object') return null;
+  const record = item as Record<string, unknown>;
+  const id = asString(record.id);
+  if (!id) return null;
+  return {
+    id,
+    institution: asString(record.institution),
+    degree: asString(record.degree) || null,
+    field: asString(record.field) || null,
+    startDate: asIsoDate(record.startDate),
+    endDate: asIsoDate(record.endDate),
+    grade: asString(record.grade) || null,
+    description: asString(record.description) || null,
+    sortOrder: asNumber(record.sortOrder) ?? 0,
+  };
+}
+
+function normalizeProject(item: unknown): CareerProject | null {
+  if (!item || typeof item !== 'object') return null;
+  const record = item as Record<string, unknown>;
+  const id = asString(record.id);
+  if (!id) return null;
+  return {
+    id,
+    name: asString(record.name),
+    description: asString(record.description) || null,
+    technologies: asStringArray(record.technologies),
+    achievements: asStringArray(record.achievements),
+    githubUrl: asString(record.githubUrl) || null,
+    liveUrl: asString(record.liveUrl) || null,
+    sortOrder: asNumber(record.sortOrder) ?? 0,
+  };
+}
+
+function unwrapList<T>(
+  response: unknown,
+  normalize: (item: unknown) => T | null,
+): T[] {
+  const data = unwrapCareerData<unknown>(response);
+  const list = Array.isArray(data) ? data : [];
+  return list
+    .map(normalize)
+    .filter((item): item is T => item !== null);
+}
+
+export function unwrapCareerExperiences(response: unknown): CareerExperience[] {
+  return unwrapList(response, normalizeExperience);
+}
+
+export function unwrapCareerExperience(
+  response: unknown,
+): CareerExperience | null {
+  const data = unwrapCareerData<unknown>(response);
+  return normalizeExperience(data);
+}
+
+export function unwrapCareerSkills(response: unknown): CareerSkill[] {
+  return unwrapList(response, normalizeSkill);
+}
+
+export function unwrapCareerSkill(response: unknown): CareerSkill | null {
+  const data = unwrapCareerData<unknown>(response);
+  return normalizeSkill(data);
+}
+
+export function unwrapCareerEducations(response: unknown): CareerEducation[] {
+  return unwrapList(response, normalizeEducation);
+}
+
+export function unwrapCareerEducation(
+  response: unknown,
+): CareerEducation | null {
+  const data = unwrapCareerData<unknown>(response);
+  return normalizeEducation(data);
+}
+
+export function unwrapCareerProjects(response: unknown): CareerProject[] {
+  return unwrapList(response, normalizeProject);
+}
+
+export function unwrapCareerProject(response: unknown): CareerProject | null {
+  const data = unwrapCareerData<unknown>(response);
+  return normalizeProject(data);
 }

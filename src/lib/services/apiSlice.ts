@@ -85,6 +85,6 @@ export const apiSlice = createApi({
   baseQuery,
   ...RTK_QUERY_DEFAULTS,
   keepUnusedDataFor: 300,
-  tagTypes: ['Auth', 'CodeSession', 'QuestionFilters', 'Problems', 'Profile', 'Submissions', 'UserProgress', 'Roadmaps', 'FitnessProfile', 'FitnessGoals', 'Transformation', 'Foods', 'FoodCategories', 'FoodPreferences', 'NutritionPreferences', 'Diet', 'MealPlan', 'Progress', 'Checkin', 'Hydration', 'Workout', 'AiChat', 'Dashboard', 'Images', 'CareerProfile', 'CareerPreferences', 'CareerResumes', 'CareerDashboard', 'Design', 'UserPermission'],
+  tagTypes: ['Auth', 'CodeSession', 'QuestionFilters', 'Problems', 'Profile', 'Submissions', 'UserProgress', 'Roadmaps', 'FitnessProfile', 'FitnessGoals', 'Transformation', 'Foods', 'FoodCategories', 'FoodPreferences', 'NutritionPreferences', 'Diet', 'MealPlan', 'Progress', 'Checkin', 'Hydration', 'Workout', 'AiChat', 'Dashboard', 'Images', 'CareerProfile', 'CareerPreferences', 'CareerResumes', 'CareerDashboard', 'CareerExperiences', 'CareerSkills', 'CareerEducations', 'CareerProjects', 'Design', 'UserPermission'],
   endpoints: () => ({}),
 });

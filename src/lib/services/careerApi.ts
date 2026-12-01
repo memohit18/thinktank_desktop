@@ -5,21 +5,37 @@ import {
   isMissingCareerResourceStatus,
   unwrapCareerDashboard,
   unwrapCareerData,
+  unwrapCareerEducation,
+  unwrapCareerEducations,
+  unwrapCareerExperience,
+  unwrapCareerExperiences,
   unwrapCareerOverview,
   unwrapCareerPreferences,
   unwrapCareerProfile,
+  unwrapCareerProject,
+  unwrapCareerProjects,
   unwrapCareerResume,
   unwrapCareerResumes,
+  unwrapCareerSkill,
+  unwrapCareerSkills,
 } from '@/lib/career/careerResponse';
 import { EMPTY_CAREER_PREFERENCES } from '@/lib/career/constants';
 import type {
   CareerDashboard,
+  CareerEducation,
+  CareerEducationPayload,
+  CareerExperience,
+  CareerExperiencePayload,
   CareerOverview,
   CareerPreferences,
   CareerPreferencesPayload,
   CareerProfile,
   CareerProfilePayload,
+  CareerProject,
+  CareerProjectPayload,
   CareerResume,
+  CareerSkill,
+  CareerSkillPayload,
   UpdateCareerPreferencesPayload,
   UploadCareerResumePayload,
 } from '@/lib/career/types';
@@ -237,6 +253,187 @@ export const careerApi = apiSlice.injectEndpoints({
         'CareerDashboard',
       ]),
     }),
+    getCareerExperiences: builder.query<CareerExperience[], void>({
+      async queryFn(_arg, _queryApi, _extraOptions, baseQuery) {
+        return readOrNull(
+          async (args) => baseQuery(args),
+          careerService.experiences(),
+          unwrapCareerExperiences,
+          [],
+        );
+      },
+      providesTags: ['CareerExperiences'],
+      ...careerQueryOptions,
+    }),
+    createCareerExperience: builder.mutation<
+      CareerExperience,
+      CareerExperiencePayload
+    >({
+      query: (body) => ({
+        url: careerService.experiences(),
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: unknown) => {
+        const item = unwrapCareerExperience(response);
+        if (!item) throw new Error('Invalid career experience response');
+        return item;
+      },
+      invalidatesTags: invalidateTagsOnSuccess([
+        'CareerExperiences',
+        'CareerDashboard',
+      ]),
+    }),
+    updateCareerExperience: builder.mutation<
+      CareerExperience,
+      { id: string; body: Partial<CareerExperiencePayload> }
+    >({
+      query: ({ id, body }) => ({
+        url: careerService.experienceById(id),
+        method: 'PATCH',
+        body,
+      }),
+      transformResponse: (response: unknown) => {
+        const item = unwrapCareerExperience(response);
+        if (!item) throw new Error('Invalid career experience response');
+        return item;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['CareerExperiences']),
+    }),
+    deleteCareerExperience: builder.mutation<{ id: string }, string>({
+      query: (id) => ({
+        url: careerService.experienceById(id),
+        method: 'DELETE',
+      }),
+      transformResponse: (_response: unknown, _meta, arg) => ({ id: arg }),
+      invalidatesTags: invalidateTagsOnSuccess([
+        'CareerExperiences',
+        'CareerDashboard',
+      ]),
+    }),
+    getCareerSkills: builder.query<CareerSkill[], void>({
+      async queryFn(_arg, _queryApi, _extraOptions, baseQuery) {
+        return readOrNull(
+          async (args) => baseQuery(args),
+          careerService.skills(),
+          unwrapCareerSkills,
+          [],
+        );
+      },
+      providesTags: ['CareerSkills'],
+      ...careerQueryOptions,
+    }),
+    createCareerSkill: builder.mutation<CareerSkill, CareerSkillPayload>({
+      query: (body) => ({
+        url: careerService.skills(),
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: unknown) => {
+        const item = unwrapCareerSkill(response);
+        if (!item) throw new Error('Invalid career skill response');
+        return item;
+      },
+      invalidatesTags: invalidateTagsOnSuccess([
+        'CareerSkills',
+        'CareerDashboard',
+      ]),
+    }),
+    deleteCareerSkill: builder.mutation<{ id: string }, string>({
+      query: (id) => ({
+        url: careerService.skillById(id),
+        method: 'DELETE',
+      }),
+      transformResponse: (_response: unknown, _meta, arg) => ({ id: arg }),
+      invalidatesTags: invalidateTagsOnSuccess([
+        'CareerSkills',
+        'CareerDashboard',
+      ]),
+    }),
+    getCareerEducations: builder.query<CareerEducation[], void>({
+      async queryFn(_arg, _queryApi, _extraOptions, baseQuery) {
+        return readOrNull(
+          async (args) => baseQuery(args),
+          careerService.educations(),
+          unwrapCareerEducations,
+          [],
+        );
+      },
+      providesTags: ['CareerEducations'],
+      ...careerQueryOptions,
+    }),
+    createCareerEducation: builder.mutation<
+      CareerEducation,
+      CareerEducationPayload
+    >({
+      query: (body) => ({
+        url: careerService.educations(),
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: unknown) => {
+        const item = unwrapCareerEducation(response);
+        if (!item) throw new Error('Invalid career education response');
+        return item;
+      },
+      invalidatesTags: invalidateTagsOnSuccess([
+        'CareerEducations',
+        'CareerDashboard',
+      ]),
+    }),
+    deleteCareerEducation: builder.mutation<{ id: string }, string>({
+      query: (id) => ({
+        url: careerService.educationById(id),
+        method: 'DELETE',
+      }),
+      transformResponse: (_response: unknown, _meta, arg) => ({ id: arg }),
+      invalidatesTags: invalidateTagsOnSuccess([
+        'CareerEducations',
+        'CareerDashboard',
+      ]),
+    }),
+    getCareerProjects: builder.query<CareerProject[], void>({
+      async queryFn(_arg, _queryApi, _extraOptions, baseQuery) {
+        return readOrNull(
+          async (args) => baseQuery(args),
+          careerService.projects(),
+          unwrapCareerProjects,
+          [],
+        );
+      },
+      providesTags: ['CareerProjects'],
+      ...careerQueryOptions,
+    }),
+    createCareerProject: builder.mutation<
+      CareerProject,
+      CareerProjectPayload
+    >({
+      query: (body) => ({
+        url: careerService.projects(),
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: unknown) => {
+        const item = unwrapCareerProject(response);
+        if (!item) throw new Error('Invalid career project response');
+        return item;
+      },
+      invalidatesTags: invalidateTagsOnSuccess([
+        'CareerProjects',
+        'CareerDashboard',
+      ]),
+    }),
+    deleteCareerProject: builder.mutation<{ id: string }, string>({
+      query: (id) => ({
+        url: careerService.projectById(id),
+        method: 'DELETE',
+      }),
+      transformResponse: (_response: unknown, _meta, arg) => ({ id: arg }),
+      invalidatesTags: invalidateTagsOnSuccess([
+        'CareerProjects',
+        'CareerDashboard',
+      ]),
+    }),
     getCareerDashboard: builder.query<CareerDashboard | null, void>({
       async queryFn(_arg, _queryApi, _extraOptions, baseQuery) {
         const overviewResult = await readOrNull(
@@ -280,6 +477,19 @@ export const {
   useUploadCareerResumeMutation,
   useSetDefaultCareerResumeMutation,
   useDeleteCareerResumeMutation,
+  useGetCareerExperiencesQuery,
+  useCreateCareerExperienceMutation,
+  useUpdateCareerExperienceMutation,
+  useDeleteCareerExperienceMutation,
+  useGetCareerSkillsQuery,
+  useCreateCareerSkillMutation,
+  useDeleteCareerSkillMutation,
+  useGetCareerEducationsQuery,
+  useCreateCareerEducationMutation,
+  useDeleteCareerEducationMutation,
+  useGetCareerProjectsQuery,
+  useCreateCareerProjectMutation,
+  useDeleteCareerProjectMutation,
   useGetCareerDashboardQuery,
 } = careerApi;
 

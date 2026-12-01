@@ -32,7 +32,8 @@ export default function CareerProfileForm({
           {onCancel ? 'Edit career profile' : 'Create career profile'}
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Capture your current role, compensation, and professional links.
+          Capture your current role, location, compensation, and professional
+          links.
         </p>
       </header>
 
@@ -84,6 +85,38 @@ export default function CareerProfileForm({
             step="0.1"
             error={errors.expectedMaxCtc?.message}
             {...register('expectedMaxCtc')}
+          />
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h3 className="text-sm font-semibold text-foreground">
+          Contact & Location
+        </h3>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Phone"
+            placeholder="+91 98765 43210"
+            error={errors.phone?.message}
+            {...register('phone')}
+          />
+          <Field
+            label="Country"
+            placeholder="IN"
+            error={errors.country?.message}
+            {...register('country')}
+          />
+          <Field
+            label="City"
+            placeholder="Bengaluru"
+            error={errors.city?.message}
+            {...register('city')}
+          />
+          <Field
+            label="Timezone"
+            placeholder="Asia/Kolkata"
+            error={errors.timezone?.message}
+            {...register('timezone')}
           />
         </div>
       </section>

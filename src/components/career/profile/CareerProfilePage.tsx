@@ -6,9 +6,13 @@ import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
 import CareerProfileCvSection from '@/components/career/profile/CareerProfileCvSection';
 import CareerProfileForm from '@/components/career/profile/CareerProfileForm';
+import CareerProfileFoundationSection from '@/components/career/profile/CareerProfileFoundationSection';
 import CareerProfileView from '@/components/career/profile/CareerProfileView';
 import { useCareerProfile } from '@/hooks/useCareerProfile';
-import { hasCompletedCareerOnboarding } from '@/lib/career/profileMapper';
+import {
+  getInitialCareerProfileFormValues,
+  hasCompletedCareerOnboarding,
+} from '@/lib/career/profileMapper';
 
 export default function CareerProfilePage() {
   const {
@@ -66,20 +70,7 @@ export default function CareerProfilePage() {
                   ? () => {
                       setEditing(false);
                       if (profile) {
-                        form.reset({
-                          currentCompany: profile.currentCompany,
-                          currentRole: profile.currentRole,
-                          totalExperience: profile.totalExperience,
-                          currentCtc: profile.currentCtc,
-                          expectedMinCtc: profile.expectedMinCtc,
-                          expectedMaxCtc: profile.expectedMaxCtc,
-                          noticePeriod: profile.noticePeriod,
-                          linkedinUrl: profile.linkedinUrl,
-                          githubUrl: profile.githubUrl,
-                          portfolioUrl: profile.portfolioUrl,
-                          summary: profile.summary,
-                          isActive: profile.isActive,
-                        });
+                        form.reset(getInitialCareerProfileFormValues(profile));
                       }
                     }
                   : undefined
@@ -94,6 +85,7 @@ export default function CareerProfilePage() {
           />
         ) : null}
 
+        <CareerProfileFoundationSection />
         <CareerProfileCvSection />
       </div>
     </CareerModuleShell>

@@ -30,6 +30,10 @@ export const WORK_MODE_OPTIONS: {
   { value: 'onsite', label: 'Onsite' },
 ];
 
+export const WORK_AUTH_COUNTRY_OPTIONS = ['IN', 'US', 'CA', 'GB', 'DE', 'SG'] as const;
+
+export const SALARY_CURRENCY_OPTIONS = ['INR', 'USD', 'EUR', 'GBP', 'SGD'] as const;
+
 export const EMPTY_CAREER_PREFERENCES = {
   preferredRoles: [] as string[],
   preferredLocations: [] as string[],
@@ -40,7 +44,10 @@ export const EMPTY_CAREER_PREFERENCES = {
   blockedCompanies: [] as string[],
   minSalary: null as number | null,
   maxSalary: null as number | null,
+  salaryCurrency: 'INR',
   searchKeywords: [] as string[],
+  workAuthorizationCountries: [] as string[],
+  remoteOnly: true,
   autoApply: false,
   isActive: true,
 };
@@ -53,6 +60,10 @@ export const EMPTY_CAREER_PROFILE_FORM = {
   expectedMinCtc: '' as number | '',
   expectedMaxCtc: '' as number | '',
   noticePeriod: '' as number | '',
+  phone: '',
+  country: '',
+  city: '',
+  timezone: '',
   linkedinUrl: '',
   githubUrl: '',
   portfolioUrl: '',

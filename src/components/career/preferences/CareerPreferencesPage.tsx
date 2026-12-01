@@ -8,6 +8,8 @@ import {
   EMPLOYMENT_OPTIONS,
   LOCATION_OPTIONS,
   PREFERRED_ROLE_OPTIONS,
+  SALARY_CURRENCY_OPTIONS,
+  WORK_AUTH_COUNTRY_OPTIONS,
   WORK_MODE_OPTIONS,
 } from '@/lib/career/constants';
 import { useCareerPreferences } from '@/hooks/useCareerPreferences';
@@ -25,7 +27,10 @@ export default function CareerPreferencesPage() {
     toggleEmployment,
     toggleWorkMode,
     setSalary,
+    setSalaryCurrency,
     setCompanies,
+    toggleWorkAuthCountry,
+    setRemoteOnly,
     setAutoApply,
   } = useCareerPreferences();
 
@@ -131,7 +136,7 @@ export default function CareerPreferencesPage() {
         </PreferenceCard>
 
         <PreferenceCard title="Salary">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
             <NumberField
               label="Minimum"
               value={preferences.minSalary ?? ''}
@@ -152,6 +157,61 @@ export default function CareerPreferencesPage() {
                 )
               }
             />
+            <label className="block">
+              <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Currency
+              </span>
+              <select
+                value={preferences.salaryCurrency}
+                onChange={(event) => setSalaryCurrency(event.target.value)}
+                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm font-medium text-foreground outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
+              >
+                {SALARY_CURRENCY_OPTIONS.map((currency) => (
+                  <option key={currency} value={currency}>
+                    {currency}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </PreferenceCard>
+
+        <PreferenceCard title="Work authorization & remote">
+          <div className="space-y-4">
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Authorized countries
+              </p>
+              <ChipGrid>
+                {WORK_AUTH_COUNTRY_OPTIONS.map((country) => (
+                  <SelectableChip
+                    key={country}
+                    label={country}
+                    selected={preferences.workAuthorizationCountries.includes(
+                      country,
+                    )}
+                    onClick={() => toggleWorkAuthCountry(country)}
+                  />
+                ))}
+              </ChipGrid>
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Remote only discovery
+              </p>
+              <ChipGrid>
+                <SelectableChip
+                  label="Remote only"
+                  selected={preferences.remoteOnly}
+                  onClick={() => setRemoteOnly(true)}
+                />
+                <SelectableChip
+                  label="Include hybrid / onsite"
+                  selected={!preferences.remoteOnly}
+                  onClick={() => setRemoteOnly(false)}
+                />
+              </ChipGrid>
+            </div>
           </div>
         </PreferenceCard>
 
