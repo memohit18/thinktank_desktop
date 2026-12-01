@@ -15,6 +15,10 @@ import {
   refreshAccessToken,
   scheduleProactiveTokenRefresh,
 } from '@/lib/auth/refreshToken';
+import {
+  SESSION_EXPIRED_EVENT,
+  resetSessionExpiryGate,
+} from '@/lib/auth/sessionExpiry';
 
 type AuthStatus = 'loading' | 'authenticated' | 'anonymous';
 
@@ -58,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
 
     async function bootstrap() {
+      resetSessionExpiryGate();
       const refreshToken = getRefreshToken();
 
       if (!refreshToken || !isRefreshTokenValid(refreshToken)) {
@@ -78,8 +83,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     void bootstrap();
 
+    const onSessionExpired = () => {
+      if (!cancelled) setStatus('anonymous');
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+
     return () => {
       cancelled = true;
+      window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
     };
   }, []);
 

@@ -1,0 +1,211 @@
+export type JobAgentEnvelope<T> = {
+  success: boolean;
+  message: string;
+  data: T;
+};
+
+export type JobSourceDefinition = {
+  id: string;
+  key: string;
+  name: string;
+  category: string;
+  description: string | null;
+  isActive: boolean;
+  requiresOAuth: boolean;
+  requiresApiKey: boolean;
+};
+
+export type JobSourceConnection = {
+  id: string;
+  name: string;
+  enabled: boolean;
+  healthStatus: string;
+  lastSuccessAt: string | null;
+  lastErrorAt: string | null;
+  lastError: string | null;
+  discoveredCount: number;
+  configJson?: Record<string, unknown> | null;
+  sourceDefinition?: JobSourceDefinition;
+  latestSyncRun?: {
+    id: string;
+    status: string;
+    listingsFetched?: number;
+    listingsUpserted?: number;
+    error?: string | null;
+    createdAt?: string;
+  } | null;
+};
+
+export type JobSyncRun = {
+  id: string;
+  status: string;
+  pagesFetched: number;
+  listingsFetched: number;
+  listingsUpserted: number;
+  error: string | null;
+  createdAt: string;
+  connection?: {
+    id: string;
+    name: string;
+    healthStatus: string;
+    sourceDefinition?: { key: string; name: string };
+  };
+};
+
+export type JobPosting = {
+  id: string;
+  title: string;
+  companyName: string;
+  companyId?: string | null;
+  locationText?: string | null;
+  remoteClass?: string | null;
+  geoEligibility?: string | null;
+  geoNotes?: string | null;
+  status: string;
+  applyUrl?: string | null;
+  sourceUrl?: string | null;
+  descriptionText?: string | null;
+  sources?: Array<{
+    id: string;
+    sourceUrl?: string | null;
+    sourceDefinition?: { key: string; name: string };
+  }>;
+};
+
+export type JobMatch = {
+  id: string;
+  jobPostingId: string;
+  scoreTotal: number | null;
+  recommendation: string | null;
+  rationale: string | null;
+  scoresJson?: Record<string, unknown> | null;
+  jobPosting: JobPosting;
+};
+
+export type BackgroundTask = {
+  id: string;
+  type: string;
+  queueName: string;
+  status: string;
+  error: string | null;
+  result?: Record<string, unknown> | null;
+  createdAt: string;
+  updatedAt: string;
+  completedAt?: string | null;
+};
+
+export type CompanyIntel = {
+  id: string;
+  name: string;
+  domain: string | null;
+  potentialEmployeesByDepartment: Array<{
+    department: string;
+    potentialEmployeeCount: number;
+    source: string;
+    notes: string | null;
+    label: string;
+    checkedAt: string;
+  }>;
+  verifiedReferralsByDepartment: Array<{
+    department: string;
+    verifiedReferralCount: number;
+    source: string;
+    notes: string | null;
+    label: string;
+    checkedAt: string;
+  }>;
+  contacts: Array<{
+    id: string;
+    name: string | null;
+    title: string | null;
+    email: string | null;
+    verificationStatus: string;
+    source: string;
+  }>;
+};
+
+export type OutreachDraft = {
+  id: string;
+  kind: string;
+  subject: string;
+  body: string;
+  status: string;
+  jobPostingId: string | null;
+  companyId: string | null;
+  contactId: string | null;
+  approvedAt: string | null;
+  sendDeferred?: boolean;
+  sendDeferredReason?: string;
+  contact?: {
+    id: string;
+    email: string | null;
+    name: string | null;
+    title: string | null;
+  } | null;
+  company?: { id: string; name: string } | null;
+};
+
+export type JobApplication = {
+  id: string;
+  jobPostingId: string;
+  status: string;
+  channelKind: string | null;
+  channelCapabilities?: {
+    canPrepare?: boolean;
+    canSubmitApi?: boolean;
+    canAutomateBrowser?: boolean;
+    requiresManual?: boolean;
+  } | null;
+  resolvedApplyUrl: string | null;
+  destinationUrl?: string | null;
+  prepareRevision: number;
+  answersJson?: Record<string, string> | null;
+  coverLetterText?: string | null;
+  resumeId?: string | null;
+  awaitingApprovalAt?: string | null;
+  approvedAt?: string | null;
+  submittedAt?: string | null;
+  submitMode?: string | null;
+  submitDeferred?: boolean;
+  updatedAt?: string;
+  jobPosting?: {
+    id: string;
+    title: string;
+    companyName: string;
+    applyUrl?: string | null;
+    locationText?: string | null;
+    remoteClass?: string | null;
+    geoEligibility?: string | null;
+  };
+  events?: Array<{
+    id: string;
+    fromStatus: string | null;
+    toStatus: string;
+    note: string | null;
+    createdAt: string;
+  }>;
+  artifacts?: Array<{
+    id: string;
+    kind: string;
+    title: string | null;
+    contentText?: string | null;
+    fileUrl?: string | null;
+    createdAt: string;
+  }>;
+};
+
+export type ImportJobPayload = {
+  descriptionText: string;
+  title?: string;
+  companyName?: string;
+  locationText?: string;
+  sourceUrl?: string;
+  applyUrl?: string;
+};
+
+export type CreateSourceConnectionPayload = {
+  sourceDefinitionId: string;
+  name?: string;
+  enabled?: boolean;
+  configJson?: Record<string, unknown>;
+};

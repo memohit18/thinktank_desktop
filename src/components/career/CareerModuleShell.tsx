@@ -84,7 +84,7 @@ export default function CareerModuleShell({
             <div>
               <p className="text-xs font-semibold text-foreground">Career Hub</p>
               <p className="text-[10px] text-muted-foreground">
-                Profile · Prefs · Resume
+                Jobs · Discovery · Outreach
               </p>
             </div>
           </div>

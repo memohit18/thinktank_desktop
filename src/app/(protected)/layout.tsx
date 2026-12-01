@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import ProtectedShell from '@/components/layout/ProtectedShell';
+import { handleSessionExpired } from '@/lib/auth/sessionExpiry';
 import { useAuth } from '@/providers/AuthProvider';
 import SettingsProvider from '@/providers/SettingsProvider';
 import SidebarProvider from '@/providers/SidebarProvider';
@@ -16,14 +17,17 @@ export default function ProtectedLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const router = useRouter();
+  const pathname = usePathname();
   const { isAuthenticated, isLoading } = useAuth();
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.replace('/');
+      handleSessionExpired({
+        redirectPath: pathname || '/dashboard',
+        reason: 'protected_layout_unauthenticated',
+      });
     }
-  }, [isAuthenticated, isLoading, router]);
+  }, [isAuthenticated, isLoading, pathname]);
 
   if (isLoading || !isAuthenticated) {
     return (

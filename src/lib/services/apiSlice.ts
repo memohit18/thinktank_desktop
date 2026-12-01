@@ -10,6 +10,7 @@ import {
   refreshAccessToken,
   shouldAttemptTokenRefresh,
 } from '@/lib/auth/refreshToken';
+import { handleSessionExpired } from '@/lib/auth/sessionExpiry';
 import { RTK_QUERY_DEFAULTS } from '@/lib/services/rtkQueryDefaults';
 
 function isPublicAuthRequest(endpoint: string) {
@@ -70,10 +71,15 @@ const baseQuery: BaseQueryFn<
     result.error &&
     shouldAttemptTokenRefresh(result.error.status, requestUrl)
   ) {
-    const newAccessToken = await refreshAccessToken();
+    const newAccessToken = await refreshAccessToken({
+      redirectOnFailure: false,
+    });
 
     if (newAccessToken) {
       result = await rawBaseQuery(args, api, extraOptions);
+    } else {
+      // Refresh failed — force re-login from a single place.
+      handleSessionExpired({ reason: 'api_unauthorized' });
     }
   }
 
@@ -85,6 +91,6 @@ export const apiSlice = createApi({
   baseQuery,
   ...RTK_QUERY_DEFAULTS,
   keepUnusedDataFor: 300,
-  tagTypes: ['Auth', 'CodeSession', 'QuestionFilters', 'Problems', 'Profile', 'Submissions', 'UserProgress', 'Roadmaps', 'FitnessProfile', 'FitnessGoals', 'Transformation', 'Foods', 'FoodCategories', 'FoodPreferences', 'NutritionPreferences', 'Diet', 'MealPlan', 'Progress', 'Checkin', 'Hydration', 'Workout', 'AiChat', 'Dashboard', 'Images', 'CareerProfile', 'CareerPreferences', 'CareerResumes', 'CareerDashboard', 'CareerExperiences', 'CareerSkills', 'CareerEducations', 'CareerProjects', 'Design', 'UserPermission'],
+  tagTypes: ['Auth', 'CodeSession', 'QuestionFilters', 'Problems', 'Profile', 'Submissions', 'UserProgress', 'Roadmaps', 'FitnessProfile', 'FitnessGoals', 'Transformation', 'Foods', 'FoodCategories', 'FoodPreferences', 'NutritionPreferences', 'Diet', 'MealPlan', 'Progress', 'Checkin', 'Hydration', 'Workout', 'AiChat', 'Dashboard', 'Images', 'CareerProfile', 'CareerPreferences', 'CareerResumes', 'CareerDashboard', 'CareerExperiences', 'CareerSkills', 'CareerEducations', 'CareerProjects', 'JobAgentJobs', 'JobAgentSources', 'JobAgentTasks', 'JobAgentIntel', 'JobAgentOutreach', 'JobAgentApplications', 'AgentWorkspace', 'Design', 'UserPermission'],
   endpoints: () => ({}),
 });

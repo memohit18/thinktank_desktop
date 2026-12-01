@@ -1,6 +1,13 @@
 import {
+  Bot,
+  Briefcase,
+  Building2,
   FileText,
   LayoutDashboard,
+  ListTodo,
+  Mail,
+  Radar,
+  Search,
   SlidersHorizontal,
   UserRound,
 } from 'lucide-react';
@@ -9,7 +16,13 @@ export type CareerModuleNavId =
   | 'dashboard'
   | 'profile'
   | 'preferences'
-  | 'resume';
+  | 'resume'
+  | 'jobs'
+  | 'sources'
+  | 'tasks'
+  | 'outreach'
+  | 'applications'
+  | 'agents';
 
 export const CAREER_MODULE_NAV_ITEMS = [
   {
@@ -17,6 +30,48 @@ export const CAREER_MODULE_NAV_ITEMS = [
     label: 'Dashboard',
     icon: LayoutDashboard,
     href: '/career/dashboard',
+    disabled: false,
+  },
+  {
+    id: 'jobs' as const,
+    label: 'Jobs',
+    icon: Search,
+    href: '/career/jobs',
+    disabled: false,
+  },
+  {
+    id: 'sources' as const,
+    label: 'Discovery',
+    icon: Radar,
+    href: '/career/sources',
+    disabled: false,
+  },
+  {
+    id: 'tasks' as const,
+    label: 'Tasks',
+    icon: ListTodo,
+    href: '/career/tasks',
+    disabled: false,
+  },
+  {
+    id: 'outreach' as const,
+    label: 'Outreach',
+    icon: Mail,
+    href: '/career/outreach',
+    disabled: false,
+  },
+  {
+    id: 'applications' as const,
+    label: 'Applications',
+    icon: Briefcase,
+    href: '/career/applications',
+    disabled: false,
+  },
+  {
+    id: 'agents' as const,
+    label: 'Agents',
+    icon: Bot,
+    href: '/career/agents',
     disabled: false,
   },
   {
@@ -41,3 +96,5 @@ export const CAREER_MODULE_NAV_ITEMS = [
     disabled: false,
   },
 ] as const;
+
+export const CAREER_COMPANY_ICON = Building2;

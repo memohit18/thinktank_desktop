@@ -4,6 +4,10 @@ import {
   getRefreshToken,
   setAuthTokens,
 } from '@/lib/auth/cookies';
+import {
+  handleSessionExpired,
+  registerSessionExpiryCleanup,
+} from '@/lib/auth/sessionExpiry';
 import { extractRefreshTokens, type LoginResponse } from '@/lib/auth/types';
 import {
   decodeTokenPayload,
@@ -13,6 +17,10 @@ import {
 
 let refreshPromise: Promise<string | null> | null = null;
 let refreshTimer: number | null = null;
+
+registerSessionExpiryCleanup(() => {
+  clearRefreshTimer();
+});
 
 function isAuthEndpoint(url: string) {
   return (
@@ -56,12 +64,18 @@ export function scheduleProactiveTokenRefresh() {
   }, delay);
 }
 
-export async function refreshAccessToken(): Promise<string | null> {
+export async function refreshAccessToken(options?: {
+  redirectOnFailure?: boolean;
+}): Promise<string | null> {
+  const redirectOnFailure = options?.redirectOnFailure !== false;
   const refreshToken = getRefreshToken();
 
   if (!refreshToken || !isRefreshTokenValid(refreshToken)) {
     clearAuthTokens();
     clearRefreshTimer();
+    if (redirectOnFailure) {
+      handleSessionExpired({ reason: 'refresh_missing_or_expired' });
+    }
     return null;
   }
 
@@ -82,6 +96,9 @@ export async function refreshAccessToken(): Promise<string | null> {
       if (!response.ok) {
         clearAuthTokens();
         clearRefreshTimer();
+        if (redirectOnFailure) {
+          handleSessionExpired({ reason: 'refresh_rejected' });
+        }
         return null;
       }
 
@@ -93,6 +110,9 @@ export async function refreshAccessToken(): Promise<string | null> {
     } catch {
       clearAuthTokens();
       clearRefreshTimer();
+      if (redirectOnFailure) {
+        handleSessionExpired({ reason: 'refresh_failed' });
+      }
       return null;
     } finally {
       refreshPromise = null;
@@ -109,7 +129,8 @@ export async function getValidAccessToken() {
     return accessToken ?? null;
   }
 
-  return refreshAccessToken();
+  // prepareHeaders path: let apiSlice decide redirect after a failed retry.
+  return refreshAccessToken({ redirectOnFailure: false });
 }
 
 export function shouldAttemptTokenRefresh(

@@ -37,8 +37,10 @@ export function proxy(request: NextRequest) {
 
   if (isProtectedRoute(pathname) && !hasSession) {
     const loginUrl = new URL('/', request.url);
-    loginUrl.searchParams.set('redirect', pathname);
+    const redirectTarget = `${pathname}${search || ''}`;
+    loginUrl.searchParams.set('redirect', redirectTarget);
     const response = NextResponse.redirect(loginUrl);
+    // Drop stale cookies so the client does not keep a half-dead session.
     if (accessToken || refreshToken) {
       response.cookies.delete('accessToken');
       response.cookies.delete('refreshToken');
@@ -84,6 +86,10 @@ export const config = {
     '/api/fitness-profile',
     '/api/fitness-profile/:path*',
     '/api/career/:path*',
+    '/api/job-agent',
+    '/api/job-agent/:path*',
+    '/api/agents',
+    '/api/agents/:path*',
     '/api/transformation/:path*',
     '/api/foods',
     '/api/foods/:path*',

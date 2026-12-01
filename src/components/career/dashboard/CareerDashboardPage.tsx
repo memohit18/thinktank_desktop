@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
 import OnceLoader from '@/components/ui/OnceLoader';
@@ -42,10 +43,35 @@ export default function CareerDashboardPage() {
                 Career status
               </h1>
               <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                A simple snapshot of your profile readiness. Job listings will
-                appear here later.
+                Profile readiness plus shortcuts into discovery, matches, and
+                outreach.
               </p>
             </header>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+              <DashLink href="/career/jobs" label="Jobs" hint="Matches & import" />
+              <DashLink
+                href="/career/sources"
+                label="Discovery"
+                hint="Sources & sync health"
+              />
+              <DashLink href="/career/tasks" label="Tasks" hint="Queue visibility" />
+              <DashLink
+                href="/career/outreach"
+                label="Outreach"
+                hint="Drafts & approvals"
+              />
+              <DashLink
+                href="/career/applications"
+                label="Applications"
+                hint="Prepare & approve"
+              />
+              <DashLink
+                href="/career/agents"
+                label="Agents"
+                hint="Plan & approve"
+              />
+            </div>
 
             <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
               <StatusRow label="Career Status" value={data.status} emphasize />
@@ -74,6 +100,26 @@ export default function CareerDashboardPage() {
         )}
       </OnceLoader>
     </CareerModuleShell>
+  );
+}
+
+function DashLink({
+  href,
+  label,
+  hint,
+}: {
+  href: string;
+  label: string;
+  hint: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="rounded-2xl border border-border bg-card p-4 transition-colors hover:border-accent/40"
+    >
+      <p className="text-sm font-semibold text-foreground">{label}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+    </Link>
   );
 }
 

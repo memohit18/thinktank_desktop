@@ -1,0 +1,396 @@
+import {
+  unwrapJobAgentData,
+  unwrapJobAgentList,
+  unwrapJobAgentPage,
+} from '@/lib/job-agent/response';
+import type {
+  BackgroundTask,
+  CompanyIntel,
+  CreateSourceConnectionPayload,
+  ImportJobPayload,
+  JobApplication,
+  JobMatch,
+  JobSourceConnection,
+  JobSourceDefinition,
+  JobSyncRun,
+  OutreachDraft,
+} from '@/lib/job-agent/types';
+import { jobAgentService } from '@/lib/services/jobAgent.service';
+import { apiSlice } from './apiSlice';
+import {
+  RTK_QUERY_STABLE_CACHE,
+  invalidateTagsOnSuccess,
+} from './rtkQueryDefaults';
+
+const opts = {
+  keepUnusedDataFor: RTK_QUERY_STABLE_CACHE.keepUnusedDataFor,
+};
+
+export const jobAgentApi = apiSlice.injectEndpoints({
+  endpoints: (builder) => ({
+    getJobSourceDefinitions: builder.query<JobSourceDefinition[], void>({
+      query: () => jobAgentService.sourceDefinitions(),
+      transformResponse: (response: unknown) =>
+        unwrapJobAgentList<JobSourceDefinition>(response),
+      providesTags: ['JobAgentSources'],
+      ...opts,
+    }),
+    getJobSources: builder.query<JobSourceConnection[], void>({
+      query: () => jobAgentService.jobSources(),
+      transformResponse: (response: unknown) =>
+        unwrapJobAgentList<JobSourceConnection>(response),
+      providesTags: ['JobAgentSources'],
+      ...opts,
+    }),
+    createJobSource: builder.mutation<
+      JobSourceConnection,
+      CreateSourceConnectionPayload
+    >({
+      query: (body) => ({
+        url: jobAgentService.jobSources(),
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<JobSourceConnection>(response);
+        if (!data) throw new Error('Invalid source connection response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentSources']),
+    }),
+    syncJobSource: builder.mutation<
+      { taskId: string; syncRunId: string; connectionId: string },
+      string
+    >({
+      query: (id) => ({
+        url: jobAgentService.syncJobSource(id),
+        method: 'POST',
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<{
+          taskId: string;
+          syncRunId: string;
+          connectionId: string;
+        }>(response);
+        if (!data) throw new Error('Invalid sync response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess([
+        'JobAgentSources',
+        'JobAgentTasks',
+      ]),
+    }),
+    getJobSyncRuns: builder.query<JobSyncRun[], void>({
+      query: () => jobAgentService.syncRuns(),
+      transformResponse: (response: unknown) =>
+        unwrapJobAgentList<JobSyncRun>(response),
+      providesTags: ['JobAgentSources'],
+      ...opts,
+    }),
+    getJobMatches: builder.query<
+      { items: JobMatch[]; total: number; page: number; limit: number },
+      void
+    >({
+      query: () => jobAgentService.jobs(),
+      transformResponse: (response: unknown) =>
+        unwrapJobAgentPage<JobMatch>(response),
+      providesTags: ['JobAgentJobs'],
+      ...opts,
+    }),
+    getJobMatch: builder.query<JobMatch, string>({
+      query: (id) => jobAgentService.jobById(id),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<JobMatch>(response);
+        if (!data) throw new Error('Invalid job match response');
+        return data;
+      },
+      providesTags: ['JobAgentJobs'],
+      ...opts,
+    }),
+    importJob: builder.mutation<JobMatch & { pipelineTaskId?: string }, ImportJobPayload>({
+      query: (body) => ({
+        url: jobAgentService.importJob(),
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<JobMatch & { pipelineTaskId?: string }>(
+          response,
+        );
+        if (!data) throw new Error('Invalid import response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess([
+        'JobAgentJobs',
+        'JobAgentTasks',
+        'JobAgentSources',
+      ]),
+    }),
+    matchJobSync: builder.mutation<JobMatch, string>({
+      query: (id) => ({
+        url: jobAgentService.matchJobSync(id),
+        method: 'POST',
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<JobMatch>(response);
+        if (!data) throw new Error('Invalid match response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentJobs']),
+    }),
+    getBackgroundTasks: builder.query<
+      { items: BackgroundTask[]; total: number },
+      void
+    >({
+      query: () => jobAgentService.backgroundTasks(),
+      transformResponse: (response: unknown) => {
+        const page = unwrapJobAgentPage<BackgroundTask>(response);
+        return { items: page.items, total: page.total };
+      },
+      providesTags: ['JobAgentTasks'],
+      ...opts,
+    }),
+    enqueueMaintainTask: builder.mutation<BackgroundTask, { reason?: string }>({
+      query: (body) => ({
+        url: jobAgentService.enqueueMaintain(),
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<BackgroundTask>(response);
+        if (!data) throw new Error('Invalid maintain response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentTasks']),
+    }),
+    cancelBackgroundTask: builder.mutation<BackgroundTask, string>({
+      query: (id) => ({
+        url: jobAgentService.cancelTask(id),
+        method: 'POST',
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<BackgroundTask>(response);
+        if (!data) throw new Error('Invalid cancel response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentTasks']),
+    }),
+    getCompanyIntelByJob: builder.query<CompanyIntel, string>({
+      query: (jobPostingId) => jobAgentService.companyByJob(jobPostingId),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<CompanyIntel>(response);
+        if (!data) throw new Error('Invalid company intel response');
+        return data;
+      },
+      providesTags: ['JobAgentIntel'],
+      ...opts,
+    }),
+    refreshCompanyIntel: builder.mutation<
+      { taskId: string; companyId: string },
+      { companyId: string; jobPostingId?: string }
+    >({
+      query: ({ companyId, jobPostingId }) => ({
+        url: jobAgentService.refreshIntel(companyId, jobPostingId),
+        method: 'POST',
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<{ taskId: string; companyId: string }>(
+          response,
+        );
+        if (!data) throw new Error('Invalid intel refresh response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess([
+        'JobAgentIntel',
+        'JobAgentTasks',
+      ]),
+    }),
+    getOutreachDrafts: builder.query<OutreachDraft[], void>({
+      query: () => jobAgentService.outreach(),
+      transformResponse: (response: unknown) =>
+        unwrapJobAgentList<OutreachDraft>(response),
+      providesTags: ['JobAgentOutreach'],
+      ...opts,
+    }),
+    createOutreachDraft: builder.mutation<
+      OutreachDraft,
+      {
+        jobPostingId?: string;
+        companyId?: string;
+        contactId?: string;
+        kind?: 'job_specific' | 'proactive';
+      }
+    >({
+      query: (body) => ({
+        url: jobAgentService.outreachDrafts(),
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<OutreachDraft>(response);
+        if (!data) throw new Error('Invalid outreach draft response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentOutreach']),
+    }),
+    reviseOutreachDraft: builder.mutation<
+      OutreachDraft,
+      { id: string; feedback: string; subjectHint?: string }
+    >({
+      query: ({ id, feedback, subjectHint }) => ({
+        url: jobAgentService.reviseOutreachDraft(id),
+        method: 'POST',
+        body: { feedback, subjectHint },
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<OutreachDraft>(response);
+        if (!data) throw new Error('Invalid revise response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentOutreach']),
+    }),
+    requestOutreachApproval: builder.mutation<OutreachDraft, string>({
+      query: (id) => ({
+        url: jobAgentService.requestOutreachApproval(id),
+        method: 'POST',
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<OutreachDraft>(response);
+        if (!data) throw new Error('Invalid approval request response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentOutreach']),
+    }),
+    approveOutreachSend: builder.mutation<OutreachDraft, string>({
+      query: (id) => ({
+        url: jobAgentService.approveOutreachSend(id),
+        method: 'POST',
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<OutreachDraft>(response);
+        if (!data) throw new Error('Invalid approve-send response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentOutreach']),
+    }),
+    cancelOutreachDraft: builder.mutation<OutreachDraft, string>({
+      query: (id) => ({
+        url: jobAgentService.cancelOutreach(id),
+        method: 'POST',
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<OutreachDraft>(response);
+        if (!data) throw new Error('Invalid cancel outreach response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentOutreach']),
+    }),
+    getJobApplications: builder.query<JobApplication[], void>({
+      query: () => jobAgentService.applications(),
+      transformResponse: (response: unknown) =>
+        unwrapJobAgentList<JobApplication>(response),
+      providesTags: ['JobAgentApplications'],
+      ...opts,
+    }),
+    createJobApplication: builder.mutation<
+      JobApplication,
+      { jobPostingId: string; resumeId?: string }
+    >({
+      query: ({ jobPostingId, resumeId }) => ({
+        url: jobAgentService.createApplicationForJob(jobPostingId),
+        method: 'POST',
+        body: resumeId ? { resumeId } : {},
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<JobApplication>(response);
+        if (!data) throw new Error('Invalid application response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentApplications']),
+    }),
+    prepareJobApplicationSync: builder.mutation<JobApplication, string>({
+      query: (id) => ({
+        url: jobAgentService.prepareApplicationSync(id),
+        method: 'POST',
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<JobApplication>(response);
+        if (!data) throw new Error('Invalid prepare response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess([
+        'JobAgentApplications',
+        'JobAgentTasks',
+      ]),
+    }),
+    requestJobApplicationApproval: builder.mutation<JobApplication, string>({
+      query: (id) => ({
+        url: jobAgentService.requestApplicationApproval(id),
+        method: 'POST',
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<JobApplication>(response);
+        if (!data) throw new Error('Invalid approval request response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentApplications']),
+    }),
+    approveJobApplication: builder.mutation<JobApplication, string>({
+      query: (id) => ({
+        url: jobAgentService.approveApplication(id),
+        method: 'POST',
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<JobApplication>(response);
+        if (!data) throw new Error('Invalid approve response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentApplications']),
+    }),
+    markJobApplicationSubmitted: builder.mutation<
+      JobApplication,
+      { id: string; note?: string }
+    >({
+      query: ({ id, note }) => ({
+        url: jobAgentService.markApplicationSubmitted(id),
+        method: 'POST',
+        body: note ? { note } : {},
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<JobApplication>(response);
+        if (!data) throw new Error('Invalid mark-submitted response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentApplications']),
+    }),
+  }),
+});
+
+export const {
+  useGetJobSourceDefinitionsQuery,
+  useGetJobSourcesQuery,
+  useCreateJobSourceMutation,
+  useSyncJobSourceMutation,
+  useGetJobSyncRunsQuery,
+  useGetJobMatchesQuery,
+  useGetJobMatchQuery,
+  useImportJobMutation,
+  useMatchJobSyncMutation,
+  useGetBackgroundTasksQuery,
+  useEnqueueMaintainTaskMutation,
+  useCancelBackgroundTaskMutation,
+  useGetCompanyIntelByJobQuery,
+  useRefreshCompanyIntelMutation,
+  useGetOutreachDraftsQuery,
+  useCreateOutreachDraftMutation,
+  useReviseOutreachDraftMutation,
+  useRequestOutreachApprovalMutation,
+  useApproveOutreachSendMutation,
+  useCancelOutreachDraftMutation,
+  useGetJobApplicationsQuery,
+  useCreateJobApplicationMutation,
+  usePrepareJobApplicationSyncMutation,
+  useRequestJobApplicationApprovalMutation,
+  useApproveJobApplicationMutation,
+  useMarkJobApplicationSubmittedMutation,
+} = jobAgentApi;
