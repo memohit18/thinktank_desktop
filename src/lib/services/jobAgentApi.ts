@@ -329,6 +329,8 @@ export const jobAgentApi = apiSlice.injectEndpoints({
       {
         configured: boolean;
         connected: boolean;
+        hasReadonly?: boolean;
+        needsReconnectForAlerts?: boolean;
         connection: { email: string; status: string } | null;
         missingConfig?: string[];
       },
@@ -339,6 +341,8 @@ export const jobAgentApi = apiSlice.injectEndpoints({
         const data = unwrapJobAgentData<{
           configured: boolean;
           connected: boolean;
+          hasReadonly?: boolean;
+          needsReconnectForAlerts?: boolean;
           connection: { email: string; status: string } | null;
           missingConfig?: string[];
         }>(response);

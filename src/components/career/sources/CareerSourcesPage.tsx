@@ -8,12 +8,14 @@ import { useToast } from '@/components/ui/Toast';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
   useCreateJobSourceMutation,
+  useGetGmailStatusQuery,
   useGetJobSourceDefinitionsQuery,
   useGetJobSourcesQuery,
   useGetJobSyncRunsQuery,
   useSyncJobSourceMutation,
 } from '@/lib/services/jobAgentApi';
 import { RTK_QUERY_FRESH_CACHE } from '@/lib/services/rtkQueryDefaults';
+import Link from 'next/link';
 
 export default function CareerSourcesPage() {
   const { showToast } = useToast();
@@ -23,6 +25,7 @@ export default function CareerSourcesPage() {
   );
   const sourcesQuery = useGetJobSourcesQuery(undefined, RTK_QUERY_FRESH_CACHE);
   const syncRunsQuery = useGetJobSyncRunsQuery(undefined, RTK_QUERY_FRESH_CACHE);
+  const gmailQuery = useGetGmailStatusQuery(undefined, RTK_QUERY_FRESH_CACHE);
   const [createSource, createState] = useCreateJobSourceMutation();
   const [syncSource, syncState] = useSyncJobSourceMutation();
 
@@ -156,6 +159,41 @@ export default function CareerSourcesPage() {
                   value={companyName}
                   onChange={setCompanyName}
                 />
+              ) : null}
+
+              {selected?.key === 'gmail_alerts' ? (
+                <div className="rounded-xl border border-border bg-muted/20 px-3 py-3 text-xs text-muted-foreground">
+                  Uses your connected Gmail (read + send scopes). Sync pulls
+                  recent job-alert emails into discovery.
+                  {!gmailQuery.data?.connected ? (
+                    <p className="mt-2 text-amber-600 dark:text-amber-400">
+                      Gmail is not connected.{' '}
+                      <Link
+                        href="/career/outreach"
+                        className="font-medium text-accent hover:underline"
+                      >
+                        Connect Gmail in Outreach
+                      </Link>{' '}
+                      first (includes read access for alerts).
+                    </p>
+                  ) : gmailQuery.data?.needsReconnectForAlerts ? (
+                    <p className="mt-2 text-amber-600 dark:text-amber-400">
+                      Gmail is connected for send only. Disconnect and Connect
+                      again in{' '}
+                      <Link
+                        href="/career/outreach"
+                        className="font-medium text-accent hover:underline"
+                      >
+                        Outreach
+                      </Link>{' '}
+                      to grant <span className="font-mono">gmail.readonly</span>.
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-foreground">
+                      Ready — connected as {gmailQuery.data.connection?.email}.
+                    </p>
+                  )}
+                </div>
               ) : null}
 
               <button

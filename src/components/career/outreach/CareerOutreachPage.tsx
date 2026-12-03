@@ -92,13 +92,42 @@ export default function CareerOutreachPage() {
                   : gmailQuery.isError
                     ? 'Could not load Gmail status — retry or refresh.'
                     : gmail?.connected
-                      ? `Connected as ${gmail.connection?.email}`
+                      ? `Connected as ${gmail.connection?.email}${
+                          gmail.needsReconnectForAlerts
+                            ? ' (send only — reconnect to enable job-alert reading)'
+                            : ''
+                        }`
                       : gmail?.configured
-                        ? 'Not connected — connect once to send from your address.'
+                        ? 'Not connected — connect once to send from your address and read job alerts.'
                         : `Server missing: ${(gmail?.missingConfig || ['GOOGLE_*']).join(', ')}`}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
+              {gmail?.connected && gmail.needsReconnectForAlerts ? (
+                <button
+                  type="button"
+                  disabled={connectState.isLoading}
+                  onClick={async () => {
+                    try {
+                      const result = await connectGmail().unwrap();
+                      window.location.assign(result.authUrl);
+                    } catch (error) {
+                      showToast(
+                        getApiErrorMessage(
+                          error,
+                          'Could not start Gmail reconnect',
+                        ),
+                        'error',
+                      );
+                    }
+                  }}
+                  className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
+                >
+                  {connectState.isLoading
+                    ? 'Opening Google…'
+                    : 'Reconnect for job alerts'}
+                </button>
+              ) : null}
               {!gmail?.connected ? (
                 <button
                   type="button"
