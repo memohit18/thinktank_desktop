@@ -37,8 +37,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
 
   const refreshSession = useCallback(async () => {
-    const hasSession = (await refreshAccessToken()) !== null;
+    const hasSession =
+      (await refreshAccessToken({ redirectOnFailure: false })) !== null;
     setStatus(hasSession ? 'authenticated' : 'anonymous');
+    if (hasSession) scheduleProactiveTokenRefresh();
     return hasSession;
   }, []);
 
@@ -63,14 +65,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     async function bootstrap() {
       resetSessionExpiryGate();
+      const accessToken = getAccessToken();
       const refreshToken = getRefreshToken();
 
+      // No refresh cookie → truly logged out.
       if (!refreshToken || !isRefreshTokenValid(refreshToken)) {
         if (!cancelled) setStatus('anonymous');
         return;
       }
 
-      const hasSession = await ensureValidSession();
+      // Access still good → authenticated; still schedule proactive refresh.
+      if (isAccessTokenValid(accessToken)) {
+        if (!cancelled) {
+          setStatus('authenticated');
+          scheduleProactiveTokenRefresh();
+        }
+        return;
+      }
+
+      // Access expired / missing → use auth-service POST /auth/refresh.
+      const hasSession =
+        (await refreshAccessToken({ redirectOnFailure: false })) !== null;
 
       if (cancelled) return;
 

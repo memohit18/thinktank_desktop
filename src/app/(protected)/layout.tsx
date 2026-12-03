@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import ProtectedShell from '@/components/layout/ProtectedShell';
 import { handleSessionExpired } from '@/lib/auth/sessionExpiry';
@@ -18,16 +18,32 @@ export default function ProtectedLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, refreshSession } = useAuth();
+  const retriedRefresh = useRef(false);
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      handleSessionExpired({
-        redirectPath: pathname || '/dashboard',
-        reason: 'protected_layout_unauthenticated',
+    if (isLoading || isAuthenticated) return;
+
+    // One more refresh attempt before kicking to login (expired access +
+    // still-valid refresh cookie is the common case after idle tabs).
+    if (!retriedRefresh.current) {
+      retriedRefresh.current = true;
+      void refreshSession().then((ok) => {
+        if (!ok) {
+          handleSessionExpired({
+            redirectPath: pathname || '/dashboard',
+            reason: 'protected_layout_unauthenticated',
+          });
+        }
       });
+      return;
     }
-  }, [isAuthenticated, isLoading, pathname]);
+
+    handleSessionExpired({
+      redirectPath: pathname || '/dashboard',
+      reason: 'protected_layout_unauthenticated',
+    });
+  }, [isAuthenticated, isLoading, pathname, refreshSession]);
 
   if (isLoading || !isAuthenticated) {
     return (

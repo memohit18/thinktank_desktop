@@ -10,6 +10,20 @@ const nextConfig: NextConfig = {
   },
   // Keep HEIC converters out of the Node SSR graph; they are browser/WASM only.
   serverExternalPackages: ['heic-to', 'heic2any'],
+  // Google Sign-In needs to open an account chooser; strict COOP blocks it.
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          {
+            key: 'Cross-Origin-Opener-Policy',
+            value: 'same-origin-allow-popups',
+          },
+        ],
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {

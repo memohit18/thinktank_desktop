@@ -8,6 +8,16 @@ import { useToast } from '@/components/ui/Toast';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import { htmlToPlainText } from '@/lib/job-agent/htmlToPlainText';
 import {
+  fitBadgeClass,
+  presentEmploymentType,
+  presentFit,
+  presentGeoEligibility,
+  presentLocationLine,
+  presentRemoteClass,
+  presentSalary,
+  presentSourceName,
+} from '@/lib/job-agent/jobPresentation';
+import {
   useCreateJobApplicationMutation,
   useCreateOutreachDraftMutation,
   useGetCompanyIntelByJobQuery,
@@ -59,6 +69,11 @@ export default function CareerJobDetailPage({
   const match = jobQuery.data;
   const posting = match.jobPosting;
   const intel = intelQuery.data;
+  const fit = presentFit(match.recommendation, match.scoreTotal);
+  const locationLine = presentLocationLine(posting);
+  const salary = presentSalary(posting);
+  const employment = presentEmploymentType(posting.employmentType);
+  const source = presentSourceName(posting);
 
   return (
     <CareerModuleShell activeNav="jobs">
@@ -70,12 +85,27 @@ export default function CareerJobDetailPage({
           >
             ← Back to jobs
           </Link>
-          <h1 className="mt-3 text-2xl font-bold text-foreground">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold ${fitBadgeClass(fit.bucket)}`}
+            >
+              {fit.label}
+              {fit.scoreLabel ? ` · ${fit.scoreLabel}` : ''}
+            </span>
+            {source ? (
+              <span className="text-xs text-muted-foreground">via {source}</span>
+            ) : null}
+          </div>
+          <h1 className="mt-3 text-2xl font-bold tracking-tight text-foreground">
             {posting.title}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {posting.companyName}
-            {posting.locationText ? ` · ${posting.locationText}` : ''}
+            <span className="font-medium text-foreground/80">
+              {posting.companyName}
+            </span>
+            {locationLine ? ` · ${locationLine}` : ''}
+            {employment ? ` · ${employment}` : ''}
+            {salary ? ` · ${salary}` : ''}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -144,17 +174,29 @@ export default function CareerJobDetailPage({
         </div>
 
         <section className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="text-base font-semibold">Match</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {match.recommendation ?? 'unscored'} · score {match.scoreTotal ?? 0}
+          <h2 className="text-base font-semibold">Why this fit</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{fit.hint}</p>
+          <p className="mt-3 text-sm leading-relaxed text-foreground">
+            {match.rationale || 'No written rationale yet — try Rematch.'}
           </p>
-          <p className="mt-2 text-sm text-foreground">
-            {match.rationale || 'No rationale yet'}
-          </p>
-          <p className="mt-3 text-xs text-muted-foreground">
-            Eligibility: {posting.geoEligibility ?? 'unknown'} · Remote class:{' '}
-            {posting.remoteClass ?? 'unclear'}
-          </p>
+          <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+                Location check
+              </dt>
+              <dd className="mt-0.5 text-foreground">
+                {presentGeoEligibility(posting.geoEligibility) ?? 'Unknown'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+                Work model
+              </dt>
+              <dd className="mt-0.5 text-foreground">
+                {presentRemoteClass(posting.remoteClass) ?? 'Unclear'}
+              </dd>
+            </div>
+          </dl>
         </section>
 
         <section className="rounded-2xl border border-border bg-card p-5">

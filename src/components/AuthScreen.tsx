@@ -10,8 +10,12 @@ import AuthModeToggle from '@/components/auth/AuthModeToggle';
 import GoogleSignInButton from '@/components/GoogleSignInButton';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/providers/AuthProvider';
-import { setAuthTokens } from '@/lib/auth/cookies';
-import { scheduleProactiveTokenRefresh } from '@/lib/auth/refreshToken';
+import { getRefreshToken, setAuthTokens } from '@/lib/auth/cookies';
+import {
+  refreshAccessToken,
+  scheduleProactiveTokenRefresh,
+} from '@/lib/auth/refreshToken';
+import { isRefreshTokenValid } from '@/lib/auth/token';
 import { extractAuthTokens } from '@/lib/auth/types';
 import {
   useGoogleLoginMutation,
@@ -36,6 +40,7 @@ export default function AuthScreen() {
   const [googleSignup, { isLoading: isGoogleSigningUp }] =
     useGoogleSignupMutation();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRestoringSession, setIsRestoringSession] = useState(false);
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -49,6 +54,36 @@ export default function AuthScreen() {
       setMode('signup');
     }
   }, [searchParams]);
+
+  // If access expired but refresh cookie is still valid, restore via
+  // auth-service POST /auth/refresh and bounce back to the redirect target.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function restoreFromRefreshCookie() {
+      const refreshToken = getRefreshToken();
+      if (!refreshToken || !isRefreshTokenValid(refreshToken)) return;
+
+      setIsRestoringSession(true);
+      const access = await refreshAccessToken({ redirectOnFailure: false });
+      if (cancelled) return;
+
+      if (!access) {
+        setIsRestoringSession(false);
+        return;
+      }
+
+      scheduleProactiveTokenRefresh();
+      syncSessionFromCookies();
+      const redirectTo = searchParams.get('redirect') || '/dashboard';
+      router.replace(redirectTo);
+    }
+
+    void restoreFromRefreshCookie();
+    return () => {
+      cancelled = true;
+    };
+  }, [router, searchParams, syncSessionFromCookies]);
 
   async function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -184,7 +219,8 @@ export default function AuthScreen() {
   }
 
   function handleGoogleError() {
-    const message = 'Google sign-in was cancelled or failed.';
+    const message =
+      'Google sign-in isn’t available in this preview. Use email here, or open http://localhost:3000 in Chrome/Safari.';
     setErrorMessage(message);
     showToast(message, 'error');
   }
@@ -195,7 +231,21 @@ export default function AuthScreen() {
     isLoggingIn ||
     isSigningUp ||
     isGoogleLoggingIn ||
-    isGoogleSigningUp;
+    isGoogleSigningUp ||
+    isRestoringSession;
+
+  if (isRestoringSession) {
+    return (
+      <AuthLayout>
+        <AuthCard
+          title="Restoring session"
+          subtitle="Refreshing your access token — you will be redirected shortly."
+        >
+          <p className="text-sm text-muted-foreground">Please wait…</p>
+        </AuthCard>
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout>

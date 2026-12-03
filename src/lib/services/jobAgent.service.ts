@@ -9,7 +9,18 @@ export const jobAgentService = {
   jobSourceById: (id: string) => `/job-agent/job-sources/${id}`,
   syncJobSource: (id: string) => `/job-agent/job-sources/${id}/sync`,
   syncRuns: () => '/job-agent/sync-runs',
-  jobs: () => '/job-agent/jobs',
+  discoveryPulse: () => '/job-agent/discovery/pulse',
+  jobs: (query?: { page?: number; limit?: number; status?: string }) => {
+    if (!query) return '/job-agent/jobs';
+    const params = new URLSearchParams();
+    if (query.page != null) params.set('page', String(query.page));
+    if (query.limit != null) params.set('limit', String(query.limit));
+    if (query.status) params.set('status', query.status);
+    const qs = params.toString();
+    return qs ? `/job-agent/jobs?${qs}` : '/job-agent/jobs';
+  },
+  jobInsights: () => '/job-agent/jobs/insights',
+  clearJobFeed: () => '/job-agent/jobs/clear-feed',
   jobById: (id: string) => `/job-agent/jobs/${id}`,
   importJob: () => '/job-agent/jobs/import',
   validateJob: (id: string) => `/job-agent/jobs/${id}/validate`,

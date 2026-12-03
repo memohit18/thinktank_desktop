@@ -289,11 +289,31 @@ export function unwrapCareerOverview(response: unknown): CareerOverview | null {
         )
       : null;
 
-  const resumes = Array.isArray(data.resumes)
+  let resumes = Array.isArray(data.resumes)
     ? data.resumes
         .map(normalizeResume)
         .filter((item): item is CareerResume => item !== null)
     : [];
+
+  // Nest overview returns `defaultResume` (+ resumeCount), not a resumes list.
+  // Dashboard readiness checks `resumes.find(r => r.isDefault)`.
+  if (data.defaultResume && typeof data.defaultResume === 'object') {
+    const defaultId = asString(
+      (data.defaultResume as Record<string, unknown>).id ??
+        (data.defaultResume as Record<string, unknown>).resumeId,
+    );
+    if (resumes.length === 0) {
+      const fromDefault = normalizeResume({
+        ...(data.defaultResume as Record<string, unknown>),
+        isDefault: true,
+      });
+      if (fromDefault) resumes = [fromDefault];
+    } else if (defaultId && !resumes.some((resume) => resume.isDefault)) {
+      resumes = resumes.map((resume) =>
+        resume.id === defaultId ? { ...resume, isDefault: true } : resume,
+      );
+    }
+  }
 
   return {
     profile,

@@ -9,6 +9,8 @@ import type {
   CompanyIntel,
   CreateSourceConnectionPayload,
   ImportJobPayload,
+  DiscoveryInsights,
+  DiscoveryPulse,
   JobApplication,
   JobMatch,
   JobSourceConnection,
@@ -88,15 +90,77 @@ export const jobAgentApi = apiSlice.injectEndpoints({
       providesTags: ['JobAgentSources'],
       ...opts,
     }),
+    getDiscoveryPulse: builder.query<DiscoveryPulse, void>({
+      query: () => jobAgentService.discoveryPulse(),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<DiscoveryPulse>(response);
+        if (!data) throw new Error('Invalid discovery pulse response');
+        return data;
+      },
+      providesTags: ['JobAgentSources'],
+      ...opts,
+    }),
     getJobMatches: builder.query<
       { items: JobMatch[]; total: number; page: number; limit: number },
-      void
+      { page?: number; limit?: number; status?: string } | void
     >({
-      query: () => jobAgentService.jobs(),
+      query: (arg) =>
+        jobAgentService.jobs(
+          arg
+            ? {
+                page: arg.page,
+                limit: arg.limit,
+                status: arg.status,
+              }
+            : { limit: 100 },
+        ),
       transformResponse: (response: unknown) =>
         unwrapJobAgentPage<JobMatch>(response),
       providesTags: ['JobAgentJobs'],
       ...opts,
+    }),
+    getJobInsights: builder.query<DiscoveryInsights, void>({
+      query: () => jobAgentService.jobInsights(),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<DiscoveryInsights>(response);
+        if (!data) throw new Error('Invalid job insights response');
+        return data;
+      },
+      providesTags: ['JobAgentJobs'],
+      ...opts,
+    }),
+    clearJobFeed: builder.mutation<
+      {
+        deletedMatches: number;
+        deletedApplications: number;
+        deletedSyncRuns: number;
+        deletedRawListings: number;
+        resetConnections: number;
+      },
+      void
+    >({
+      query: () => ({
+        url: jobAgentService.clearJobFeed(),
+        method: 'POST',
+        body: {},
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<{
+          deletedMatches: number;
+          deletedApplications: number;
+          deletedSyncRuns: number;
+          deletedRawListings: number;
+          resetConnections: number;
+        }>(response);
+        if (!data) throw new Error('Invalid clear feed response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess([
+        'JobAgentJobs',
+        'JobAgentTasks',
+        'JobAgentSources',
+        'JobAgentApplications',
+      ]),
     }),
     getJobMatch: builder.query<JobMatch, string>({
       query: (id) => jobAgentService.jobById(id),
@@ -485,7 +549,10 @@ export const {
   useCreateJobSourceMutation,
   useSyncJobSourceMutation,
   useGetJobSyncRunsQuery,
+  useGetDiscoveryPulseQuery,
   useGetJobMatchesQuery,
+  useGetJobInsightsQuery,
+  useClearJobFeedMutation,
   useGetJobMatchQuery,
   useImportJobMutation,
   useMatchJobSyncMutation,

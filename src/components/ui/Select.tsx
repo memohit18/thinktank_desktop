@@ -11,6 +11,8 @@ type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> & {
   value: string;
   onChange: (value: string) => void;
   options: SelectOption[];
+  /** Stretch to full width of parent (career forms). */
+  fullWidth?: boolean;
 };
 
 export default function Select({
@@ -20,20 +22,23 @@ export default function Select({
   className = '',
   disabled,
   id,
+  fullWidth = false,
   ...rest
 }: SelectProps) {
   return (
-    <div className={`relative inline-flex min-w-[10rem] max-w-full ${className}`}>
+    <div
+      className={`relative ${fullWidth ? 'flex w-full' : 'inline-flex min-w-[10rem] max-w-full'} ${className}`}
+    >
       <select
         id={id}
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full appearance-none rounded-xl border border-border bg-background py-2 pl-3 pr-10 text-sm text-foreground outline-none transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-60"
+        className="w-full appearance-none rounded-xl border border-border bg-background py-2.5 pl-3 pr-10 text-sm font-medium text-foreground outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60"
         {...rest}
       >
         {options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <option key={`${option.value}::${option.label}`} value={option.value}>
             {option.label}
           </option>
         ))}

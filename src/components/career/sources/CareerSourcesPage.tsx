@@ -1,33 +1,69 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { Bot, Loader2, ShieldCheck } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
+import Select from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
+  useClearJobFeedMutation,
   useCreateJobSourceMutation,
+  useGetDiscoveryPulseQuery,
   useGetGmailStatusQuery,
   useGetJobSourceDefinitionsQuery,
   useGetJobSourcesQuery,
   useGetJobSyncRunsQuery,
+  useImportJobMutation,
   useSyncJobSourceMutation,
 } from '@/lib/services/jobAgentApi';
 import { RTK_QUERY_FRESH_CACHE } from '@/lib/services/rtkQueryDefaults';
-import Link from 'next/link';
+
+const PULSE_POLL_ACTIVE_MS = 2000;
+const PULSE_POLL_IDLE_MS = 8000;
+
+function formatReasonCounts(reasons: Record<string, number>) {
+  return Object.entries(reasons)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([reason, count]) => `${reason}×${count}`)
+    .join(' · ');
+}
+
+function isSyncInFlight(status?: string | null) {
+  const value = (status || '').toLowerCase();
+  return value === 'pending' || value === 'queued' || value === 'running';
+}
 
 export default function CareerSourcesPage() {
   const { showToast } = useToast();
+  const [pulsePollMs, setPulsePollMs] = useState(PULSE_POLL_ACTIVE_MS);
   const definitionsQuery = useGetJobSourceDefinitionsQuery(
     undefined,
     RTK_QUERY_FRESH_CACHE,
   );
-  const sourcesQuery = useGetJobSourcesQuery(undefined, RTK_QUERY_FRESH_CACHE);
-  const syncRunsQuery = useGetJobSyncRunsQuery(undefined, RTK_QUERY_FRESH_CACHE);
+  const sourcesQuery = useGetJobSourcesQuery(undefined, {
+    ...RTK_QUERY_FRESH_CACHE,
+    pollingInterval: pulsePollMs,
+    skipPollingIfUnfocused: true,
+  });
+  const syncRunsQuery = useGetJobSyncRunsQuery(undefined, {
+    ...RTK_QUERY_FRESH_CACHE,
+    pollingInterval: pulsePollMs,
+    skipPollingIfUnfocused: true,
+  });
+  const pulseQuery = useGetDiscoveryPulseQuery(undefined, {
+    ...RTK_QUERY_FRESH_CACHE,
+    pollingInterval: pulsePollMs,
+    skipPollingIfUnfocused: true,
+  });
   const gmailQuery = useGetGmailStatusQuery(undefined, RTK_QUERY_FRESH_CACHE);
   const [createSource, createState] = useCreateJobSourceMutation();
   const [syncSource, syncState] = useSyncJobSourceMutation();
+  const [importJob, importState] = useImportJobMutation();
+  const [clearFeed, clearState] = useClearJobFeedMutation();
 
   const [definitionId, setDefinitionId] = useState('');
   const [boardToken, setBoardToken] = useState('');
@@ -35,11 +71,50 @@ export default function CareerSourcesPage() {
   const [boardName, setBoardName] = useState('');
   const [companyName, setCompanyName] = useState('');
 
+  const [descriptionText, setDescriptionText] = useState('');
+  const [importTitle, setImportTitle] = useState('');
+  const [importCompany, setImportCompany] = useState('');
+  const [sourceUrl, setSourceUrl] = useState('');
+
+  const connections = sourcesQuery.data ?? [];
+  const connectedKeys = useMemo(
+    () =>
+      new Set(
+        connections
+          .map((item) => item.sourceDefinition?.key)
+          .filter((key): key is string => Boolean(key)),
+      ),
+    [connections],
+  );
+  const connectedDefinitionIds = useMemo(
+    () =>
+      new Set(
+        connections
+          .map(
+            (item) => item.sourceDefinitionId || item.sourceDefinition?.id,
+          )
+          .filter((id): id is string => Boolean(id)),
+      ),
+    [connections],
+  );
+
+  // Connect UI: only sources not already added. Manual is paste-import, not a connect row.
+  const availableDefinitions = useMemo(
+    () =>
+      (definitionsQuery.data ?? []).filter((item) => {
+        if (!item.isActive) return false;
+        if (item.key === 'manual') return false;
+        if (connectedDefinitionIds.has(item.id)) return false;
+        if (connectedKeys.has(item.key)) return false;
+        return true;
+      }),
+    [connectedDefinitionIds, connectedKeys, definitionsQuery.data],
+  );
+
   const selected = useMemo(
     () =>
-      (definitionsQuery.data ?? []).find((item) => item.id === definitionId) ??
-      null,
-    [definitionId, definitionsQuery.data],
+      availableDefinitions.find((item) => item.id === definitionId) ?? null,
+    [availableDefinitions, definitionId],
   );
 
   async function onCreate() {
@@ -69,6 +144,7 @@ export default function CareerSourcesPage() {
           Object.keys(configJson).length > 0 ? configJson : undefined,
       }).unwrap();
       showToast('Source connected', 'success');
+      setDefinitionId('');
       setBoardToken('');
       setSite('');
       setBoardName('');
@@ -77,6 +153,49 @@ export default function CareerSourcesPage() {
       showToast(getApiErrorMessage(error, 'Could not connect source'), 'error');
     }
   }
+
+  async function onImport() {
+    if (!descriptionText.trim()) {
+      showToast('Paste a job description first', 'error');
+      return;
+    }
+    try {
+      await importJob({
+        descriptionText: descriptionText.trim(),
+        title: importTitle.trim() || undefined,
+        companyName: importCompany.trim() || undefined,
+        sourceUrl: sourceUrl.trim() || undefined,
+        applyUrl: sourceUrl.trim() || undefined,
+      }).unwrap();
+      setDescriptionText('');
+      setImportTitle('');
+      setImportCompany('');
+      setSourceUrl('');
+      showToast('Job imported into your feed', 'success');
+    } catch (error) {
+      showToast(getApiErrorMessage(error, 'Import failed'), 'error');
+    }
+  }
+
+  const pulse = pulseQuery.data;
+  const aiActive = Boolean(pulse?.ai.active);
+  const syncInFlight = useMemo(
+    () =>
+      (syncRunsQuery.data ?? []).some((run) => isSyncInFlight(run.status)) ||
+      (sourcesQuery.data ?? []).some((source) =>
+        isSyncInFlight(source.latestSyncRun?.status),
+      ),
+    [sourcesQuery.data, syncRunsQuery.data],
+  );
+  const pulseLive = aiActive || syncInFlight;
+  const pulseFetching =
+    pulseQuery.isFetching ||
+    syncRunsQuery.isFetching ||
+    sourcesQuery.isFetching;
+
+  useEffect(() => {
+    setPulsePollMs(pulseLive ? PULSE_POLL_ACTIVE_MS : PULSE_POLL_IDLE_MS);
+  }, [pulseLive]);
 
   const loading =
     definitionsQuery.isLoading ||
@@ -90,13 +209,162 @@ export default function CareerSourcesPage() {
           <p className="text-xs font-semibold uppercase tracking-widest text-accent">
             Discovery
           </p>
-          <h1 className="mt-2 text-2xl font-bold text-foreground">
-            Sources & sync health
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Connect approved sources, trigger syncs, and inspect health /
-            discovered counts.
-          </p>
+          <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">
+                Sources & sync health
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+                Only your connected sources appear below. Add open boards here,
+                sync, then review eligible matches in Jobs.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={clearState.isLoading}
+              onClick={() => {
+                if (
+                  !window.confirm(
+                    'Clear matched jobs, applications, and sync history? Profile, resume, preferences, and source connections stay.',
+                  )
+                ) {
+                  return;
+                }
+                void (async () => {
+                  try {
+                    const result = await clearFeed().unwrap();
+                    showToast(
+                      `Cleared ${result.deletedMatches} matches — sync again to rebuild`,
+                      'success',
+                    );
+                    void sourcesQuery.refetch();
+                    void syncRunsQuery.refetch();
+                  } catch (error) {
+                    showToast(
+                      getApiErrorMessage(error, 'Could not clear job feed'),
+                      'error',
+                    );
+                  }
+                })();
+              }}
+              className="inline-flex shrink-0 items-center self-start rounded-xl border border-border px-3.5 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60"
+            >
+              {clearState.isLoading ? 'Clearing…' : 'Clear job feed'}
+            </button>
+          </div>
+
+          <div className="mt-4 space-y-2">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1">
+                  <span
+                    className={`size-1.5 rounded-full ${
+                      pulseFetching
+                        ? 'animate-pulse bg-sky-500'
+                        : pulseLive
+                          ? 'bg-sky-500'
+                          : 'bg-muted-foreground/50'
+                    }`}
+                  />
+                  Live · poll {Math.round(pulsePollMs / 1000)}s
+                  {pulseFetching ? ' · syncing' : ''}
+                </span>
+                {aiActive ? (
+                  <span className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-1 text-accent">
+                    {pulse?.ai.workLabel ?? 'AI Worker'}
+                  </span>
+                ) : null}
+                {syncInFlight ? (
+                  <span className="rounded-full border border-border bg-muted/60 px-2.5 py-1">
+                    Sync in flight
+                  </span>
+                ) : null}
+              </div>
+
+              <div
+                className={`flex items-start gap-3 rounded-2xl border px-4 py-3 ${
+                  aiActive
+                    ? 'border-accent/40 bg-accent/5'
+                    : 'border-border bg-muted/40'
+                }`}
+              >
+                <Bot
+                  className={`mt-0.5 size-4 shrink-0 ${
+                    aiActive
+                      ? 'animate-pulse text-accent'
+                      : 'text-muted-foreground'
+                  }`}
+                />
+                <div className="min-w-0 text-sm">
+                  {aiActive ? (
+                    <>
+                      <p className="font-medium text-foreground">
+                        {pulse?.ai.workLabel ?? 'AI Worker'} is working
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {[
+                          pulse?.ai.provider,
+                          pulse?.ai.model,
+                          pulse?.ai.startedAt
+                            ? `since ${new Date(pulse.ai.startedAt).toLocaleTimeString()}`
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ') || 'Calling model…'}
+                      </p>
+                    </>
+                  ) : pulse?.ai.lastWorkLabel ? (
+                    <>
+                      <p className="font-medium text-foreground">
+                        Last AI: {pulse.ai.lastWorkLabel}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {[
+                          pulse.ai.lastProvider,
+                          pulse.ai.lastModel,
+                          pulse.ai.lastCompletedAt
+                            ? `finished ${new Date(pulse.ai.lastCompletedAt).toLocaleTimeString()}`
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-muted-foreground">
+                      No AI worker active yet — sync or rematch to see Match
+                      Scorer / Application Writer here.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {pulse?.validation ? (
+                <div className="flex items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+                  <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0 text-sm">
+                    <p className="font-medium text-foreground">
+                      Feed validation gate
+                      {pulse.validation.sourceKey
+                        ? ` · ${pulse.validation.sourceKey}`
+                        : ''}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      fetched {pulse.validation.fetched} · accepted{' '}
+                      {pulse.validation.accepted} · rejected{' '}
+                      {pulse.validation.rejected}
+                      {pulse.validation.at
+                        ? ` · ${new Date(pulse.validation.at).toLocaleString()}`
+                        : ''}
+                    </p>
+                    {Object.keys(pulse.validation.reasons).length > 0 ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Rejected: {formatReasonCounts(pulse.validation.reasons)}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+            </div>
         </header>
 
         {loading ? (
@@ -115,106 +383,16 @@ export default function CareerSourcesPage() {
           />
         ) : (
           <>
-            <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
-              <h2 className="text-base font-semibold">Connect a source</h2>
-              <label className="block">
-                <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Definition
-                </span>
-                <select
-                  value={definitionId}
-                  onChange={(event) => setDefinitionId(event.target.value)}
-                  className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-accent"
-                >
-                  <option value="">Select…</option>
-                  {(definitionsQuery.data ?? []).map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name} ({item.key})
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {selected?.key === 'greenhouse' ? (
-                <Field
-                  label="Greenhouse board token"
-                  value={boardToken}
-                  onChange={setBoardToken}
-                />
-              ) : null}
-              {selected?.key === 'lever' ? (
-                <Field label="Lever site slug" value={site} onChange={setSite} />
-              ) : null}
-              {selected?.key === 'ashby' ? (
-                <Field
-                  label="Ashby board name"
-                  value={boardName}
-                  onChange={setBoardName}
-                />
-              ) : null}
-              {selected &&
-              ['greenhouse', 'lever', 'ashby'].includes(selected.key) ? (
-                <Field
-                  label="Company display name (optional)"
-                  value={companyName}
-                  onChange={setCompanyName}
-                />
-              ) : null}
-
-              {selected?.key === 'gmail_alerts' ? (
-                <div className="rounded-xl border border-border bg-muted/20 px-3 py-3 text-xs text-muted-foreground">
-                  Uses your connected Gmail (read + send scopes). Sync pulls
-                  recent job-alert emails into discovery.
-                  {!gmailQuery.data?.connected ? (
-                    <p className="mt-2 text-amber-600 dark:text-amber-400">
-                      Gmail is not connected.{' '}
-                      <Link
-                        href="/career/outreach"
-                        className="font-medium text-accent hover:underline"
-                      >
-                        Connect Gmail in Outreach
-                      </Link>{' '}
-                      first (includes read access for alerts).
-                    </p>
-                  ) : gmailQuery.data?.needsReconnectForAlerts ? (
-                    <p className="mt-2 text-amber-600 dark:text-amber-400">
-                      Gmail is connected for send only. Disconnect and Connect
-                      again in{' '}
-                      <Link
-                        href="/career/outreach"
-                        className="font-medium text-accent hover:underline"
-                      >
-                        Outreach
-                      </Link>{' '}
-                      to grant <span className="font-mono">gmail.readonly</span>.
-                    </p>
-                  ) : (
-                    <p className="mt-2 text-foreground">
-                      Ready — connected as {gmailQuery.data.connection?.email}.
-                    </p>
-                  )}
-                </div>
-              ) : null}
-
-              <button
-                type="button"
-                disabled={createState.isLoading}
-                onClick={() => void onCreate()}
-                className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
-              >
-                {createState.isLoading ? 'Connecting…' : 'Connect source'}
-              </button>
-            </section>
-
             <section className="space-y-3">
               <h2 className="text-base font-semibold">Your connections</h2>
-              {(sourcesQuery.data ?? []).length === 0 ? (
+              {connections.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No connections yet. Manual import still works from Jobs.
+                  No sources added yet. Connect an open board below or paste a
+                  single listing.
                 </p>
               ) : (
                 <ul className="space-y-3">
-                  {(sourcesQuery.data ?? []).map((source) => (
+                  {connections.map((source) => (
                     <li
                       key={source.id}
                       className="rounded-2xl border border-border bg-card p-4"
@@ -250,9 +428,12 @@ export default function CareerSourcesPage() {
                           disabled={syncState.isLoading || !source.enabled}
                           onClick={async () => {
                             try {
+                              setPulsePollMs(PULSE_POLL_ACTIVE_MS);
                               await syncSource(source.id).unwrap();
                               showToast('Sync enqueued', 'success');
                               void syncRunsQuery.refetch();
+                              void sourcesQuery.refetch();
+                              void pulseQuery.refetch();
                             } catch (error) {
                               showToast(
                                 getApiErrorMessage(error, 'Sync failed'),
@@ -269,6 +450,163 @@ export default function CareerSourcesPage() {
                   ))}
                 </ul>
               )}
+            </section>
+
+            <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
+              <div>
+                <h2 className="text-base font-semibold">Add a source</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Shows open connectors you have not added yet (no duplicate
+                  Gmail / board rows).
+                </p>
+              </div>
+              {availableDefinitions.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Every available connector is already connected.
+                </p>
+              ) : (
+                <>
+                  <label className="block">
+                    <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Definition
+                    </span>
+                    <Select
+                      fullWidth
+                      value={definitionId}
+                      onChange={setDefinitionId}
+                      options={[
+                        { value: '', label: 'Select…' },
+                        ...availableDefinitions.map((item) => ({
+                          value: item.id,
+                          label: `${item.name} (${item.key})`,
+                        })),
+                      ]}
+                    />
+                  </label>
+
+                  {selected?.key === 'greenhouse' ? (
+                    <Field
+                      label="Greenhouse board token"
+                      value={boardToken}
+                      onChange={setBoardToken}
+                    />
+                  ) : null}
+                  {selected?.key === 'lever' ? (
+                    <Field
+                      label="Lever site slug"
+                      value={site}
+                      onChange={setSite}
+                    />
+                  ) : null}
+                  {selected?.key === 'ashby' ? (
+                    <Field
+                      label="Ashby board name"
+                      value={boardName}
+                      onChange={setBoardName}
+                    />
+                  ) : null}
+                  {selected &&
+                  ['greenhouse', 'lever', 'ashby'].includes(selected.key) ? (
+                    <Field
+                      label="Company display name (optional)"
+                      value={companyName}
+                      onChange={setCompanyName}
+                    />
+                  ) : null}
+
+                  {selected?.key === 'gmail_alerts' ? (
+                    <div className="rounded-xl border border-border bg-muted/20 px-3 py-3 text-xs text-muted-foreground">
+                      Uses your connected Gmail (read + send scopes). Sync pulls
+                      recent job-alert emails into discovery.
+                      {!gmailQuery.data?.connected ? (
+                        <p className="mt-2 text-amber-600 dark:text-amber-400">
+                          Gmail is not connected.{' '}
+                          <Link
+                            href="/career/outreach"
+                            className="font-medium text-accent hover:underline"
+                          >
+                            Connect Gmail in Outreach
+                          </Link>{' '}
+                          first.
+                        </p>
+                      ) : gmailQuery.data?.needsReconnectForAlerts ? (
+                        <p className="mt-2 text-amber-600 dark:text-amber-400">
+                          Reconnect Gmail in Outreach to grant{' '}
+                          <span className="font-mono">gmail.readonly</span>.
+                        </p>
+                      ) : (
+                        <p className="mt-2 text-foreground">
+                          Ready — {gmailQuery.data.connection?.email}.
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    disabled={createState.isLoading || !definitionId}
+                    onClick={() => void onCreate()}
+                    className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
+                  >
+                    {createState.isLoading ? 'Connecting…' : 'Connect source'}
+                  </button>
+                </>
+              )}
+            </section>
+
+            <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
+              <div>
+                <h2 className="text-base font-semibold">Paste a listing</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  One-off JD import when a board is not connected yet. Matching
+                  still applies your India / remote rules.
+                </p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field
+                  label="Title (optional)"
+                  value={importTitle}
+                  onChange={setImportTitle}
+                  placeholder="Senior Backend Engineer"
+                />
+                <Field
+                  label="Company (optional)"
+                  value={importCompany}
+                  onChange={setImportCompany}
+                  placeholder="Acme"
+                />
+                <label className="block sm:col-span-2">
+                  <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Source / apply URL (optional)
+                  </span>
+                  <input
+                    value={sourceUrl}
+                    onChange={(event) => setSourceUrl(event.target.value)}
+                    placeholder="https://..."
+                    className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
+                  />
+                </label>
+              </div>
+              <label className="block">
+                <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Job description
+                </span>
+                <textarea
+                  rows={6}
+                  value={descriptionText}
+                  onChange={(event) => setDescriptionText(event.target.value)}
+                  className="w-full resize-y rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
+                  placeholder="Paste JD text here"
+                />
+              </label>
+              <button
+                type="button"
+                disabled={importState.isLoading}
+                onClick={() => void onImport()}
+                className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-60"
+              >
+                {importState.isLoading ? 'Importing…' : 'Import into Jobs'}
+              </button>
             </section>
 
             <section className="space-y-3">
@@ -309,10 +647,12 @@ function Field({
   label,
   value,
   onChange,
+  placeholder,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  placeholder?: string;
 }) {
   return (
     <label className="block">
@@ -322,7 +662,8 @@ function Field({
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-accent"
+        placeholder={placeholder}
+        className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
       />
     </label>
   );

@@ -24,6 +24,7 @@ export type JobSourceConnection = {
   lastErrorAt: string | null;
   lastError: string | null;
   discoveredCount: number;
+  sourceDefinitionId?: string;
   configJson?: Record<string, unknown> | null;
   sourceDefinition?: JobSourceDefinition;
   latestSyncRun?: {
@@ -34,6 +35,41 @@ export type JobSourceConnection = {
     error?: string | null;
     createdAt?: string;
   } | null;
+};
+
+export type DiscoveryInsights = {
+  eligibleMatchCount: number;
+  trendingRoles: Array<{ label: string; count: number }>;
+  trendingSkills: Array<{ label: string; count: number; onProfile: boolean }>;
+  skillGaps: Array<{ label: string; count: number; onProfile: boolean }>;
+  guidance: string;
+};
+
+export type DiscoveryAiPulse = {
+  active: boolean;
+  workKey: string | null;
+  workLabel: string | null;
+  provider: string | null;
+  model: string | null;
+  startedAt: string | null;
+  lastCompletedAt: string | null;
+  lastWorkLabel: string | null;
+  lastProvider: string | null;
+  lastModel: string | null;
+};
+
+export type DiscoveryValidationPulse = {
+  at: string;
+  sourceKey: string | null;
+  fetched: number;
+  accepted: number;
+  rejected: number;
+  reasons: Record<string, number>;
+} | null;
+
+export type DiscoveryPulse = {
+  ai: DiscoveryAiPulse;
+  validation: DiscoveryValidationPulse;
 };
 
 export type JobSyncRun = {
@@ -61,10 +97,17 @@ export type JobPosting = {
   remoteClass?: string | null;
   geoEligibility?: string | null;
   geoNotes?: string | null;
+  employmentType?: string | null;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  salaryCurrency?: string | null;
   status: string;
   applyUrl?: string | null;
   sourceUrl?: string | null;
   descriptionText?: string | null;
+  postedAt?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
   sources?: Array<{
     id: string;
     sourceUrl?: string | null;

@@ -27,17 +27,34 @@ export type LoginResponse = {
   accessToken?: string;
   refreshToken?: string;
   message?: string;
+  success?: boolean;
+  data?: LoginResponse | null;
 };
 
+function unwrapAuthPayload(response: LoginResponse): LoginResponse {
+  if (
+    response &&
+    typeof response === 'object' &&
+    response.data &&
+    typeof response.data === 'object'
+  ) {
+    return response.data;
+  }
+  return response;
+}
+
+function pickAccess(payload: LoginResponse) {
+  return payload.access ?? payload.access_token ?? payload.accessToken;
+}
+
+function pickRefresh(payload: LoginResponse) {
+  return payload.refresh ?? payload.refresh_token ?? payload.refreshToken;
+}
+
 export function extractAuthTokens(response: LoginResponse) {
-  const access =
-    response.access ??
-    response.access_token ??
-    response.accessToken;
-  const refresh =
-    response.refresh ??
-    response.refresh_token ??
-    response.refreshToken;
+  const payload = unwrapAuthPayload(response);
+  const access = pickAccess(payload);
+  const refresh = pickRefresh(payload);
 
   if (!access || !refresh) {
     throw new Error('Invalid login response. Tokens were not returned.');
@@ -50,15 +67,9 @@ export function extractRefreshTokens(
   response: LoginResponse,
   fallbackRefreshToken?: string,
 ) {
-  const access =
-    response.access ??
-    response.access_token ??
-    response.accessToken;
-  const refresh =
-    response.refresh ??
-    response.refresh_token ??
-    response.refreshToken ??
-    fallbackRefreshToken;
+  const payload = unwrapAuthPayload(response);
+  const access = pickAccess(payload);
+  const refresh = pickRefresh(payload) ?? fallbackRefreshToken;
 
   if (!access || !refresh) {
     throw new Error('Invalid refresh response. Tokens were not returned.');

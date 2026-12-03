@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
+import Select from '@/components/ui/Select';
 import {
   EMPLOYMENT_OPTIONS,
   LOCATION_OPTIONS,
@@ -161,17 +162,15 @@ export default function CareerPreferencesPage() {
               <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Currency
               </span>
-              <select
+              <Select
+                fullWidth
                 value={preferences.salaryCurrency}
-                onChange={(event) => setSalaryCurrency(event.target.value)}
-                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm font-medium text-foreground outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
-              >
-                {SALARY_CURRENCY_OPTIONS.map((currency) => (
-                  <option key={currency} value={currency}>
-                    {currency}
-                  </option>
-                ))}
-              </select>
+                onChange={setSalaryCurrency}
+                options={SALARY_CURRENCY_OPTIONS.map((currency) => ({
+                  value: currency,
+                  label: currency,
+                }))}
+              />
             </label>
           </div>
         </PreferenceCard>

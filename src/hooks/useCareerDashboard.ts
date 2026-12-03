@@ -8,6 +8,7 @@ import {
   useGetBackgroundTasksQuery,
   useGetGmailStatusQuery,
   useGetJobApplicationsQuery,
+  useGetJobInsightsQuery,
   useGetJobMatchesQuery,
   useGetJobSourcesQuery,
   useGetOutreachDraftsQuery,
@@ -61,7 +62,14 @@ export function useCareerDashboard() {
     RTK_QUERY_STABLE_CACHE,
   );
   const sourcesQuery = useGetJobSourcesQuery(undefined, RTK_QUERY_STABLE_CACHE);
-  const matchesQuery = useGetJobMatchesQuery(undefined, RTK_QUERY_STABLE_CACHE);
+  const matchesQuery = useGetJobMatchesQuery(
+    { limit: 100 },
+    RTK_QUERY_STABLE_CACHE,
+  );
+  const insightsQuery = useGetJobInsightsQuery(
+    undefined,
+    RTK_QUERY_STABLE_CACHE,
+  );
   const tasksQuery = useGetBackgroundTasksQuery(
     undefined,
     RTK_QUERY_STABLE_CACHE,
@@ -466,6 +474,7 @@ export function useCareerDashboard() {
     overviewQuery.isFetching ||
     sourcesQuery.isFetching ||
     matchesQuery.isFetching ||
+    insightsQuery.isFetching ||
     tasksQuery.isFetching ||
     outreachQuery.isFetching ||
     gmailQuery.isFetching ||
@@ -476,6 +485,7 @@ export function useCareerDashboard() {
     void overviewQuery.refetch();
     void sourcesQuery.refetch();
     void matchesQuery.refetch();
+    void insightsQuery.refetch();
     void tasksQuery.refetch();
     void outreachQuery.refetch();
     void gmailQuery.refetch();
@@ -490,6 +500,7 @@ export function useCareerDashboard() {
     modules,
     attention,
     topMatches,
+    insights: insightsQuery.data ?? null,
     pulse: {
       label: pulseLabel,
       liveCount,

@@ -19,6 +19,11 @@ import {
   type DashboardPipelineStage,
   type PipelineTone,
 } from '@/hooks/useCareerDashboard';
+import {
+  fitBadgeClass,
+  presentFit,
+  presentLocationLine,
+} from '@/lib/job-agent/jobPresentation';
 
 export default function CareerDashboardPage() {
   const {
@@ -28,6 +33,7 @@ export default function CareerDashboardPage() {
     modules,
     attention,
     topMatches,
+    insights,
     pulse,
     isLoading,
     isError,
@@ -178,6 +184,73 @@ export default function CareerDashboardPage() {
               </div>
             </section>
 
+            {insights &&
+            (insights.trendingRoles.length > 0 ||
+              insights.skillGaps.length > 0) ? (
+              <section className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-sm font-semibold text-foreground">
+                    Skill up from discovery
+                  </h2>
+                  <Link
+                    href="/career/resume"
+                    className="text-xs font-medium text-accent hover:underline"
+                  >
+                    Update resume
+                  </Link>
+                </div>
+                <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+                  <p className="text-sm text-muted-foreground">
+                    {insights.guidance}
+                  </p>
+                  {insights.trendingRoles.length > 0 ? (
+                    <div className="mt-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Trending roles in your eligible feed
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {insights.trendingRoles.map((role) => (
+                          <span
+                            key={role.label}
+                            className="rounded-lg border border-border bg-muted/40 px-2.5 py-1 text-xs text-foreground"
+                          >
+                            {role.label}
+                            <span className="ml-1.5 text-muted-foreground">
+                              {role.count}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                  {insights.skillGaps.length > 0 ? (
+                    <div className="mt-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        Skills to learn / add on CV
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {insights.skillGaps.map((skill) => (
+                          <span
+                            key={skill.label}
+                            className="rounded-lg border border-accent/25 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent"
+                          >
+                            {skill.label}
+                            <span className="ml-1.5 opacity-70">
+                              {skill.count} roles
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                      <p className="mt-3 text-xs text-muted-foreground">
+                        Add these to your resume, then Rematch or re-sync
+                        Discovery so the feed re-ranks to your updated profile.
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
+              </section>
+            ) : null}
+
             {topMatches.length > 0 ? (
               <section className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
@@ -192,31 +265,41 @@ export default function CareerDashboardPage() {
                   </Link>
                 </div>
                 <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
-                  {topMatches.map((match) => (
-                    <li key={match.id}>
-                      <Link
-                        href={`/career/jobs/${match.jobPosting.id}`}
-                        className="flex flex-col gap-1 px-4 py-3 transition hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between"
-                      >
-                        <div>
-                          <p className="text-sm font-semibold text-foreground">
-                            {match.jobPosting.title}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {match.jobPosting.companyName}
-                            {match.recommendation
-                              ? ` · ${match.recommendation}`
-                              : ''}
-                          </p>
-                        </div>
-                        <p className="text-sm font-semibold text-accent">
-                          {match.scoreTotal != null
-                            ? Math.round(match.scoreTotal)
-                            : '—'}
-                        </p>
-                      </Link>
-                    </li>
-                  ))}
+                  {topMatches.map((match) => {
+                    const fit = presentFit(
+                      match.recommendation,
+                      match.scoreTotal,
+                    );
+                    const location = presentLocationLine(match.jobPosting);
+                    return (
+                      <li key={match.id}>
+                        <Link
+                          href={`/career/jobs/${match.jobPosting.id}`}
+                          className="flex flex-col gap-2 px-4 py-3 transition hover:bg-muted/40 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-foreground">
+                              {match.jobPosting.title}
+                            </p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              {match.jobPosting.companyName}
+                              {location ? ` · ${location}` : ''}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <span
+                              className={`inline-flex rounded-lg border px-2 py-0.5 text-[11px] font-semibold ${fitBadgeClass(fit.bucket)}`}
+                            >
+                              {fit.shortLabel}
+                            </span>
+                            <span className="text-sm font-semibold text-accent">
+                              {fit.scoreLabel?.replace(' fit', '') ?? '—'}
+                            </span>
+                          </div>
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </ul>
               </section>
             ) : null}
