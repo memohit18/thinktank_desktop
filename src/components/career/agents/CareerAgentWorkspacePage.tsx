@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
 import { useToast } from '@/components/ui/Toast';
+import { useExclusiveAction } from '@/hooks/useExclusiveAction';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
   useCancelAgentExecutionMutation,
@@ -29,6 +30,7 @@ function isUnauthorizedError(error: unknown): boolean {
 
 export default function CareerAgentWorkspacePage() {
   const { showToast } = useToast();
+  const { isLocked, runExclusive } = useExclusiveAction({ cooldownMs: 500 });
   const defsQuery = useGetAgentDefinitionsQuery(undefined, RTK_QUERY_FRESH_CACHE);
   const execQuery = useGetAgentExecutionsQuery(undefined, RTK_QUERY_FRESH_CACHE);
   const [createExecution, createState] = useCreateAgentExecutionMutation();
@@ -77,6 +79,7 @@ export default function CareerAgentWorkspacePage() {
   };
 
   const busy =
+    isLocked ||
     createState.isLoading ||
     decideState.isLoading ||
     cancelState.isLoading ||
@@ -155,19 +158,24 @@ export default function CareerAgentWorkspacePage() {
           <button
             type="button"
             disabled={busy || instruction.trim().length < 8}
-            onClick={async () => {
-              try {
-                await createExecution({
-                  instruction: instruction.trim(),
-                  agentKeys: selected.length ? selected : undefined,
-                }).unwrap();
-                showToast('Execution planned — awaiting approval', 'success');
-              } catch (error) {
-                showToast(
-                  getApiErrorMessage(error, 'Could not create plan'),
-                  'error',
-                );
-              }
+            onClick={() => {
+              void runExclusive(async () => {
+                try {
+                  await createExecution({
+                    instruction: instruction.trim(),
+                    agentKeys: selected.length ? selected : undefined,
+                  }).unwrap();
+                  showToast(
+                    'Execution planned — awaiting approval',
+                    'success',
+                  );
+                } catch (error) {
+                  showToast(
+                    getApiErrorMessage(error, 'Could not create plan'),
+                    'error',
+                  );
+                }
+              });
             }}
             className="mt-5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
           >
@@ -259,22 +267,27 @@ export default function CareerAgentWorkspacePage() {
                             <button
                               type="button"
                               disabled={busy}
-                              onClick={async () => {
-                                try {
-                                  await decideApproval({
-                                    id: pendingApproval.id,
-                                    decision: 'approved',
-                                  }).unwrap();
-                                  showToast(
-                                    'Plan approved — LangGraph run queued',
-                                    'success',
-                                  );
-                                } catch (error) {
-                                  showToast(
-                                    getApiErrorMessage(error, 'Approve failed'),
-                                    'error',
-                                  );
-                                }
+                              onClick={() => {
+                                void runExclusive(async () => {
+                                  try {
+                                    await decideApproval({
+                                      id: pendingApproval.id,
+                                      decision: 'approved',
+                                    }).unwrap();
+                                    showToast(
+                                      'Plan approved — LangGraph run queued',
+                                      'success',
+                                    );
+                                  } catch (error) {
+                                    showToast(
+                                      getApiErrorMessage(
+                                        error,
+                                        'Approve failed',
+                                      ),
+                                      'error',
+                                    );
+                                  }
+                                });
                               }}
                               className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                             >
@@ -283,20 +296,26 @@ export default function CareerAgentWorkspacePage() {
                             <button
                               type="button"
                               disabled={busy}
-                              onClick={async () => {
-                                try {
-                                  await decideApproval({
-                                    id: pendingApproval.id,
-                                    decision: 'rejected',
-                                    reason: 'Rejected from Agent Workspace UI',
-                                  }).unwrap();
-                                  showToast('Plan rejected', 'success');
-                                } catch (error) {
-                                  showToast(
-                                    getApiErrorMessage(error, 'Reject failed'),
-                                    'error',
-                                  );
-                                }
+                              onClick={() => {
+                                void runExclusive(async () => {
+                                  try {
+                                    await decideApproval({
+                                      id: pendingApproval.id,
+                                      decision: 'rejected',
+                                      reason:
+                                        'Rejected from Agent Workspace UI',
+                                    }).unwrap();
+                                    showToast('Plan rejected', 'success');
+                                  } catch (error) {
+                                    showToast(
+                                      getApiErrorMessage(
+                                        error,
+                                        'Reject failed',
+                                      ),
+                                      'error',
+                                    );
+                                  }
+                                });
                               }}
                               className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                             >
@@ -308,16 +327,18 @@ export default function CareerAgentWorkspacePage() {
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={async () => {
-                              try {
-                                await runExecution(execution.id).unwrap();
-                                showToast('Agent run queued', 'success');
-                              } catch (error) {
-                                showToast(
-                                  getApiErrorMessage(error, 'Run failed'),
-                                  'error',
-                                );
-                              }
+                            onClick={() => {
+                              void runExclusive(async () => {
+                                try {
+                                  await runExecution(execution.id).unwrap();
+                                  showToast('Agent run queued', 'success');
+                                } catch (error) {
+                                  showToast(
+                                    getApiErrorMessage(error, 'Run failed'),
+                                    'error',
+                                  );
+                                }
+                              });
                             }}
                             className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                           >
@@ -328,16 +349,18 @@ export default function CareerAgentWorkspacePage() {
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={async () => {
-                              try {
-                                await resumeExecution(execution.id).unwrap();
-                                showToast('Agent resume queued', 'success');
-                              } catch (error) {
-                                showToast(
-                                  getApiErrorMessage(error, 'Resume failed'),
-                                  'error',
-                                );
-                              }
+                            onClick={() => {
+                              void runExclusive(async () => {
+                                try {
+                                  await resumeExecution(execution.id).unwrap();
+                                  showToast('Agent resume queued', 'success');
+                                } catch (error) {
+                                  showToast(
+                                    getApiErrorMessage(error, 'Resume failed'),
+                                    'error',
+                                  );
+                                }
+                              });
                             }}
                             className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                           >
@@ -348,16 +371,18 @@ export default function CareerAgentWorkspacePage() {
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={async () => {
-                              try {
-                                await cancelExecution(execution.id).unwrap();
-                                showToast('Execution cancelled', 'success');
-                              } catch (error) {
-                                showToast(
-                                  getApiErrorMessage(error, 'Cancel failed'),
-                                  'error',
-                                );
-                              }
+                            onClick={() => {
+                              void runExclusive(async () => {
+                                try {
+                                  await cancelExecution(execution.id).unwrap();
+                                  showToast('Execution cancelled', 'success');
+                                } catch (error) {
+                                  showToast(
+                                    getApiErrorMessage(error, 'Cancel failed'),
+                                    'error',
+                                  );
+                                }
+                              });
                             }}
                             className="rounded-xl border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60"
                           >

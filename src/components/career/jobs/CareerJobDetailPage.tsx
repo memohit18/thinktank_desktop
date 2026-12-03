@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
 import { useToast } from '@/components/ui/Toast';
+import { useExclusiveAction } from '@/hooks/useExclusiveAction';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import { htmlToPlainText } from '@/lib/job-agent/htmlToPlainText';
 import {
@@ -33,6 +34,7 @@ export default function CareerJobDetailPage({
   jobPostingId: string;
 }) {
   const { showToast } = useToast();
+  const { isLocked, runExclusive } = useExclusiveAction({ cooldownMs: 500 });
   const jobQuery = useGetJobMatchQuery(jobPostingId, RTK_QUERY_FRESH_CACHE);
   const intelQuery = useGetCompanyIntelByJobQuery(
     jobPostingId,
@@ -110,14 +112,19 @@ export default function CareerJobDetailPage({
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={matchState.isLoading}
-              onClick={async () => {
-                try {
-                  await matchSync(posting.id).unwrap();
-                  showToast('Match refreshed', 'success');
-                } catch (error) {
-                  showToast(getApiErrorMessage(error, 'Match failed'), 'error');
-                }
+              disabled={isLocked || matchState.isLoading}
+              onClick={() => {
+                void runExclusive(async () => {
+                  try {
+                    await matchSync(posting.id).unwrap();
+                    showToast('Match refreshed', 'success');
+                  } catch (error) {
+                    showToast(
+                      getApiErrorMessage(error, 'Match failed'),
+                      'error',
+                    );
+                  }
+                });
               }}
               className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
             >
@@ -126,20 +133,22 @@ export default function CareerJobDetailPage({
             {intel ? (
               <button
                 type="button"
-                disabled={refreshState.isLoading}
-                onClick={async () => {
-                  try {
-                    await refreshIntel({
-                      companyId: intel.id,
-                      jobPostingId: posting.id,
-                    }).unwrap();
-                    showToast('Intel refresh queued', 'success');
-                  } catch (error) {
-                    showToast(
-                      getApiErrorMessage(error, 'Intel refresh failed'),
-                      'error',
-                    );
-                  }
+                disabled={isLocked || refreshState.isLoading}
+                onClick={() => {
+                  void runExclusive(async () => {
+                    try {
+                      await refreshIntel({
+                        companyId: intel.id,
+                        jobPostingId: posting.id,
+                      }).unwrap();
+                      showToast('Intel refresh queued', 'success');
+                    } catch (error) {
+                      showToast(
+                        getApiErrorMessage(error, 'Intel refresh failed'),
+                        'error',
+                      );
+                    }
+                  });
                 }}
                 className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
               >
@@ -148,17 +157,24 @@ export default function CareerJobDetailPage({
             ) : null}
             <button
               type="button"
-              disabled={applicationState.isLoading}
-              onClick={async () => {
-                try {
-                  await createApplication({ jobPostingId: posting.id }).unwrap();
-                  showToast('Application created — open Applications to prepare', 'success');
-                } catch (error) {
-                  showToast(
-                    getApiErrorMessage(error, 'Application create failed'),
-                    'error',
-                  );
-                }
+              disabled={isLocked || applicationState.isLoading}
+              onClick={() => {
+                void runExclusive(async () => {
+                  try {
+                    await createApplication({
+                      jobPostingId: posting.id,
+                    }).unwrap();
+                    showToast(
+                      'Application created — open Applications to prepare',
+                      'success',
+                    );
+                  } catch (error) {
+                    showToast(
+                      getApiErrorMessage(error, 'Application create failed'),
+                      'error',
+                    );
+                  }
+                });
               }}
               className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
             >
@@ -292,22 +308,24 @@ export default function CareerJobDetailPage({
                         </div>
                         <button
                           type="button"
-                          disabled={draftState.isLoading}
-                          onClick={async () => {
-                            try {
-                              await createDraft({
-                                jobPostingId: posting.id,
-                                companyId: intel.id,
-                                contactId: contact.id,
-                                kind: 'job_specific',
-                              }).unwrap();
-                              showToast('Outreach draft created', 'success');
-                            } catch (error) {
-                              showToast(
-                                getApiErrorMessage(error, 'Draft failed'),
-                                'error',
-                              );
-                            }
+                          disabled={isLocked || draftState.isLoading}
+                          onClick={() => {
+                            void runExclusive(async () => {
+                              try {
+                                await createDraft({
+                                  jobPostingId: posting.id,
+                                  companyId: intel.id,
+                                  contactId: contact.id,
+                                  kind: 'job_specific',
+                                }).unwrap();
+                                showToast('Outreach draft created', 'success');
+                              } catch (error) {
+                                showToast(
+                                  getApiErrorMessage(error, 'Draft failed'),
+                                  'error',
+                                );
+                              }
+                            });
                           }}
                           className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-60"
                         >

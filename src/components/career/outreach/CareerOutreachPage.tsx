@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
 import { useToast } from '@/components/ui/Toast';
+import { useExclusiveAction } from '@/hooks/useExclusiveAction';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
   useApproveOutreachSendMutation,
@@ -22,6 +23,7 @@ import { RTK_QUERY_FRESH_CACHE } from '@/lib/services/rtkQueryDefaults';
 
 export default function CareerOutreachPage() {
   const { showToast } = useToast();
+  const { isLocked, runExclusive } = useExclusiveAction({ cooldownMs: 500 });
   const searchParams = useSearchParams();
   const draftsQuery = useGetOutreachDraftsQuery(undefined, RTK_QUERY_FRESH_CACHE);
   const gmailQuery = useGetGmailStatusQuery(undefined, RTK_QUERY_FRESH_CACHE);
@@ -106,20 +108,22 @@ export default function CareerOutreachPage() {
               {gmail?.connected && gmail.needsReconnectForAlerts ? (
                 <button
                   type="button"
-                  disabled={connectState.isLoading}
-                  onClick={async () => {
-                    try {
-                      const result = await connectGmail().unwrap();
-                      window.location.assign(result.authUrl);
-                    } catch (error) {
-                      showToast(
-                        getApiErrorMessage(
-                          error,
-                          'Could not start Gmail reconnect',
-                        ),
-                        'error',
-                      );
-                    }
+                  disabled={isLocked || connectState.isLoading}
+                  onClick={() => {
+                    void runExclusive(async () => {
+                      try {
+                        const result = await connectGmail().unwrap();
+                        window.location.assign(result.authUrl);
+                      } catch (error) {
+                        showToast(
+                          getApiErrorMessage(
+                            error,
+                            'Could not start Gmail reconnect',
+                          ),
+                          'error',
+                        );
+                      }
+                    });
                   }}
                   className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                 >
@@ -132,19 +136,25 @@ export default function CareerOutreachPage() {
                 <button
                   type="button"
                   disabled={
+                    isLocked ||
                     connectState.isLoading ||
                     (gmail ? !gmail.configured : gmailQuery.isLoading)
                   }
-                  onClick={async () => {
-                    try {
-                      const result = await connectGmail().unwrap();
-                      window.location.assign(result.authUrl);
-                    } catch (error) {
-                      showToast(
-                        getApiErrorMessage(error, 'Could not start Gmail connect'),
-                        'error',
-                      );
-                    }
+                  onClick={() => {
+                    void runExclusive(async () => {
+                      try {
+                        const result = await connectGmail().unwrap();
+                        window.location.assign(result.authUrl);
+                      } catch (error) {
+                        showToast(
+                          getApiErrorMessage(
+                            error,
+                            'Could not start Gmail connect',
+                          ),
+                          'error',
+                        );
+                      }
+                    });
                   }}
                   className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                 >
@@ -154,22 +164,24 @@ export default function CareerOutreachPage() {
                 <>
                   <button
                     type="button"
-                    disabled={testState.isLoading}
-                    onClick={async () => {
-                      try {
-                        const result = await testGmailSend({
-                          to: 'mohit2010sm@gmail.com',
-                        }).unwrap();
-                        showToast(
-                          `Test sent From ${result.from} → ${result.to}`,
-                          'success',
-                        );
-                      } catch (error) {
-                        showToast(
-                          getApiErrorMessage(error, 'Test send failed'),
-                          'error',
-                        );
-                      }
+                    disabled={isLocked || testState.isLoading}
+                    onClick={() => {
+                      void runExclusive(async () => {
+                        try {
+                          const result = await testGmailSend({
+                            to: 'mohit2010sm@gmail.com',
+                          }).unwrap();
+                          showToast(
+                            `Test sent From ${result.from} → ${result.to}`,
+                            'success',
+                          );
+                        } catch (error) {
+                          showToast(
+                            getApiErrorMessage(error, 'Test send failed'),
+                            'error',
+                          );
+                        }
+                      });
                     }}
                     className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                   >
@@ -179,17 +191,19 @@ export default function CareerOutreachPage() {
                   </button>
                   <button
                     type="button"
-                    disabled={disconnectState.isLoading}
-                    onClick={async () => {
-                      try {
-                        await disconnectGmail().unwrap();
-                        showToast('Gmail disconnected', 'success');
-                      } catch (error) {
-                        showToast(
-                          getApiErrorMessage(error, 'Disconnect failed'),
-                          'error',
-                        );
-                      }
+                    disabled={isLocked || disconnectState.isLoading}
+                    onClick={() => {
+                      void runExclusive(async () => {
+                        try {
+                          await disconnectGmail().unwrap();
+                          showToast('Gmail disconnected', 'success');
+                        } catch (error) {
+                          showToast(
+                            getApiErrorMessage(error, 'Disconnect failed'),
+                            'error',
+                          );
+                        }
+                      });
                     }}
                     className="rounded-xl border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60"
                   >
@@ -265,17 +279,19 @@ export default function CareerOutreachPage() {
                       {draft.status === 'draft' || draft.status === 'failed' ? (
                         <button
                           type="button"
-                          disabled={requestState.isLoading}
-                          onClick={async () => {
-                            try {
-                              await requestApproval(draft.id).unwrap();
-                              showToast('Awaiting your approval', 'success');
-                            } catch (error) {
-                              showToast(
-                                getApiErrorMessage(error, 'Request failed'),
-                                'error',
-                              );
-                            }
+                          disabled={isLocked || requestState.isLoading}
+                          onClick={() => {
+                            void runExclusive(async () => {
+                              try {
+                                await requestApproval(draft.id).unwrap();
+                                showToast('Awaiting your approval', 'success');
+                              } catch (error) {
+                                showToast(
+                                  getApiErrorMessage(error, 'Request failed'),
+                                  'error',
+                                );
+                              }
+                            });
                           }}
                           className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                         >
@@ -285,24 +301,26 @@ export default function CareerOutreachPage() {
                       {draft.status === 'awaiting_approval' ? (
                         <button
                           type="button"
-                          disabled={approveState.isLoading}
-                          onClick={async () => {
-                            try {
-                              const result = await approveSend(
-                                draft.id,
-                              ).unwrap();
-                              showToast(
-                                result.sendDeferred
-                                  ? 'Approved — connect Gmail to send as you'
-                                  : `Sent from ${result.emailFrom || 'your Gmail'}`,
-                                'success',
-                              );
-                            } catch (error) {
-                              showToast(
-                                getApiErrorMessage(error, 'Approve failed'),
-                                'error',
-                              );
-                            }
+                          disabled={isLocked || approveState.isLoading}
+                          onClick={() => {
+                            void runExclusive(async () => {
+                              try {
+                                const result = await approveSend(
+                                  draft.id,
+                                ).unwrap();
+                                showToast(
+                                  result.sendDeferred
+                                    ? 'Approved — connect Gmail to send as you'
+                                    : `Sent from ${result.emailFrom || 'your Gmail'}`,
+                                  'success',
+                                );
+                              } catch (error) {
+                                showToast(
+                                  getApiErrorMessage(error, 'Approve failed'),
+                                  'error',
+                                );
+                              }
+                            });
                           }}
                           className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                         >
@@ -312,17 +330,22 @@ export default function CareerOutreachPage() {
                       {canCancel ? (
                         <button
                           type="button"
-                          disabled={cancelState.isLoading}
-                          onClick={async () => {
-                            try {
-                              await cancelDraft(draft.id).unwrap();
-                              showToast('Outreach draft cancelled', 'success');
-                            } catch (error) {
-                              showToast(
-                                getApiErrorMessage(error, 'Cancel failed'),
-                                'error',
-                              );
-                            }
+                          disabled={isLocked || cancelState.isLoading}
+                          onClick={() => {
+                            void runExclusive(async () => {
+                              try {
+                                await cancelDraft(draft.id).unwrap();
+                                showToast(
+                                  'Outreach draft cancelled',
+                                  'success',
+                                );
+                              } catch (error) {
+                                showToast(
+                                  getApiErrorMessage(error, 'Cancel failed'),
+                                  'error',
+                                );
+                              }
+                            });
                           }}
                           className="rounded-xl border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60"
                         >
@@ -357,25 +380,34 @@ export default function CareerOutreachPage() {
                       </label>
                       <button
                         type="button"
-                        disabled={reviseState.isLoading || !feedback.trim()}
-                        onClick={async () => {
-                          try {
-                            await reviseDraft({
-                              id: draft.id,
-                              feedback: feedback.trim(),
-                            }).unwrap();
-                            setFeedbackById((prev) => ({
-                              ...prev,
-                              [draft.id]: '',
-                            }));
-                            setOpenFeedbackId(null);
-                            showToast('Draft revised from your feedback', 'success');
-                          } catch (error) {
-                            showToast(
-                              getApiErrorMessage(error, 'Revision failed'),
-                              'error',
-                            );
-                          }
+                        disabled={
+                          isLocked ||
+                          reviseState.isLoading ||
+                          !feedback.trim()
+                        }
+                        onClick={() => {
+                          void runExclusive(async () => {
+                            try {
+                              await reviseDraft({
+                                id: draft.id,
+                                feedback: feedback.trim(),
+                              }).unwrap();
+                              setFeedbackById((prev) => ({
+                                ...prev,
+                                [draft.id]: '',
+                              }));
+                              setOpenFeedbackId(null);
+                              showToast(
+                                'Draft revised from your feedback',
+                                'success',
+                              );
+                            } catch (error) {
+                              showToast(
+                                getApiErrorMessage(error, 'Revision failed'),
+                                'error',
+                              );
+                            }
+                          });
                         }}
                         className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                       >

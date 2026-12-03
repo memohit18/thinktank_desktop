@@ -7,6 +7,7 @@ import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
 import Select from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
+import { useExclusiveAction } from '@/hooks/useExclusiveAction';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
   useClearJobFeedMutation,
@@ -39,6 +40,7 @@ function isSyncInFlight(status?: string | null) {
 
 export default function CareerSourcesPage() {
   const { showToast } = useToast();
+  const { isLocked, runExclusive } = useExclusiveAction({ cooldownMs: 500 });
   const [pulsePollMs, setPulsePollMs] = useState(PULSE_POLL_ACTIVE_MS);
   const definitionsQuery = useGetJobSourceDefinitionsQuery(
     undefined,
@@ -118,63 +120,70 @@ export default function CareerSourcesPage() {
   );
 
   async function onCreate() {
-    if (!definitionId) {
-      showToast('Pick a source definition', 'error');
-      return;
-    }
+    await runExclusive(async () => {
+      if (!definitionId) {
+        showToast('Pick a source definition', 'error');
+        return;
+      }
 
-    const configJson: Record<string, unknown> = {};
-    if (selected?.key === 'greenhouse' && boardToken.trim()) {
-      configJson.boardToken = boardToken.trim();
-      if (companyName.trim()) configJson.companyName = companyName.trim();
-    }
-    if (selected?.key === 'lever' && site.trim()) {
-      configJson.site = site.trim();
-      if (companyName.trim()) configJson.companyName = companyName.trim();
-    }
-    if (selected?.key === 'ashby' && boardName.trim()) {
-      configJson.boardName = boardName.trim();
-      if (companyName.trim()) configJson.companyName = companyName.trim();
-    }
+      const configJson: Record<string, unknown> = {};
+      if (selected?.key === 'greenhouse' && boardToken.trim()) {
+        configJson.boardToken = boardToken.trim();
+        if (companyName.trim()) configJson.companyName = companyName.trim();
+      }
+      if (selected?.key === 'lever' && site.trim()) {
+        configJson.site = site.trim();
+        if (companyName.trim()) configJson.companyName = companyName.trim();
+      }
+      if (selected?.key === 'ashby' && boardName.trim()) {
+        configJson.boardName = boardName.trim();
+        if (companyName.trim()) configJson.companyName = companyName.trim();
+      }
 
-    try {
-      await createSource({
-        sourceDefinitionId: definitionId,
-        configJson:
-          Object.keys(configJson).length > 0 ? configJson : undefined,
-      }).unwrap();
-      showToast('Source connected', 'success');
-      setDefinitionId('');
-      setBoardToken('');
-      setSite('');
-      setBoardName('');
-      setCompanyName('');
-    } catch (error) {
-      showToast(getApiErrorMessage(error, 'Could not connect source'), 'error');
-    }
+      try {
+        await createSource({
+          sourceDefinitionId: definitionId,
+          configJson:
+            Object.keys(configJson).length > 0 ? configJson : undefined,
+        }).unwrap();
+        showToast('Source connected', 'success');
+        setDefinitionId('');
+        setBoardToken('');
+        setSite('');
+        setBoardName('');
+        setCompanyName('');
+      } catch (error) {
+        showToast(
+          getApiErrorMessage(error, 'Could not connect source'),
+          'error',
+        );
+      }
+    });
   }
 
   async function onImport() {
-    if (!descriptionText.trim()) {
-      showToast('Paste a job description first', 'error');
-      return;
-    }
-    try {
-      await importJob({
-        descriptionText: descriptionText.trim(),
-        title: importTitle.trim() || undefined,
-        companyName: importCompany.trim() || undefined,
-        sourceUrl: sourceUrl.trim() || undefined,
-        applyUrl: sourceUrl.trim() || undefined,
-      }).unwrap();
-      setDescriptionText('');
-      setImportTitle('');
-      setImportCompany('');
-      setSourceUrl('');
-      showToast('Job imported into your feed', 'success');
-    } catch (error) {
-      showToast(getApiErrorMessage(error, 'Import failed'), 'error');
-    }
+    await runExclusive(async () => {
+      if (!descriptionText.trim()) {
+        showToast('Paste a job description first', 'error');
+        return;
+      }
+      try {
+        await importJob({
+          descriptionText: descriptionText.trim(),
+          title: importTitle.trim() || undefined,
+          companyName: importCompany.trim() || undefined,
+          sourceUrl: sourceUrl.trim() || undefined,
+          applyUrl: sourceUrl.trim() || undefined,
+        }).unwrap();
+        setDescriptionText('');
+        setImportTitle('');
+        setImportCompany('');
+        setSourceUrl('');
+        showToast('Job imported into your feed', 'success');
+      } catch (error) {
+        showToast(getApiErrorMessage(error, 'Import failed'), 'error');
+      }
+    });
   }
 
   const pulse = pulseQuery.data;
@@ -221,7 +230,7 @@ export default function CareerSourcesPage() {
             </div>
             <button
               type="button"
-              disabled={clearState.isLoading}
+              disabled={isLocked || clearState.isLoading}
               onClick={() => {
                 if (
                   !window.confirm(
@@ -230,7 +239,7 @@ export default function CareerSourcesPage() {
                 ) {
                   return;
                 }
-                void (async () => {
+                void runExclusive(async () => {
                   try {
                     const result = await clearFeed().unwrap();
                     showToast(
@@ -245,7 +254,7 @@ export default function CareerSourcesPage() {
                       'error',
                     );
                   }
-                })();
+                });
               }}
               className="inline-flex shrink-0 items-center self-start rounded-xl border border-border px-3.5 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60"
             >
@@ -425,25 +434,29 @@ export default function CareerSourcesPage() {
                         </div>
                         <button
                           type="button"
-                          disabled={syncState.isLoading || !source.enabled}
-                          onClick={async () => {
-                            try {
-                              setPulsePollMs(PULSE_POLL_ACTIVE_MS);
-                              await syncSource(source.id).unwrap();
-                              showToast('Sync enqueued', 'success');
-                              void syncRunsQuery.refetch();
-                              void sourcesQuery.refetch();
-                              void pulseQuery.refetch();
-                            } catch (error) {
-                              showToast(
-                                getApiErrorMessage(error, 'Sync failed'),
-                                'error',
-                              );
-                            }
+                          disabled={
+                            isLocked || syncState.isLoading || !source.enabled
+                          }
+                          onClick={() => {
+                            void runExclusive(async () => {
+                              try {
+                                setPulsePollMs(PULSE_POLL_ACTIVE_MS);
+                                await syncSource(source.id).unwrap();
+                                showToast('Sync enqueued', 'success');
+                                void syncRunsQuery.refetch();
+                                void sourcesQuery.refetch();
+                                void pulseQuery.refetch();
+                              } catch (error) {
+                                showToast(
+                                  getApiErrorMessage(error, 'Sync failed'),
+                                  'error',
+                                );
+                              }
+                            });
                           }}
                           className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                         >
-                          Sync now
+                          {syncState.isLoading ? 'Syncing…' : 'Sync now'}
                         </button>
                       </div>
                     </li>
@@ -544,7 +557,9 @@ export default function CareerSourcesPage() {
 
                   <button
                     type="button"
-                    disabled={createState.isLoading || !definitionId}
+                    disabled={
+                      isLocked || createState.isLoading || !definitionId
+                    }
                     onClick={() => void onCreate()}
                     className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                   >
@@ -601,7 +616,7 @@ export default function CareerSourcesPage() {
               </label>
               <button
                 type="button"
-                disabled={importState.isLoading}
+                disabled={isLocked || importState.isLoading}
                 onClick={() => void onImport()}
                 className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-60"
               >

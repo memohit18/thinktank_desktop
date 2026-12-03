@@ -26,6 +26,7 @@ import {
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
 import { useToast } from '@/components/ui/Toast';
+import { useExclusiveAction } from '@/hooks/useExclusiveAction';
 import type { BackgroundTask } from '@/lib/job-agent/types';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
@@ -42,6 +43,7 @@ const POLL_IDLE_MS = 8000;
 
 export default function CareerTasksPage() {
   const { showToast } = useToast();
+  const { isLocked, runExclusive } = useExclusiveAction({ cooldownMs: 500 });
   const [pollingInterval, setPollingInterval] = useState(POLL_LIVE_MS);
   const tasksQuery = useGetBackgroundTasksQuery(undefined, {
     ...RTK_QUERY_FRESH_CACHE,
@@ -153,17 +155,19 @@ export default function CareerTasksPage() {
             </button>
             <button
               type="button"
-              disabled={maintainState.isLoading}
-              onClick={async () => {
-                try {
-                  await enqueueMaintain({ reason: 'manual-ui' }).unwrap();
-                  showToast('Enqueued at rear', 'success');
-                } catch (error) {
-                  showToast(
-                    getApiErrorMessage(error, 'Could not enqueue maintain'),
-                    'error',
-                  );
-                }
+              disabled={isLocked || maintainState.isLoading}
+              onClick={() => {
+                void runExclusive(async () => {
+                  try {
+                    await enqueueMaintain({ reason: 'manual-ui' }).unwrap();
+                    showToast('Enqueued at rear', 'success');
+                  } catch (error) {
+                    showToast(
+                      getApiErrorMessage(error, 'Could not enqueue maintain'),
+                      'error',
+                    );
+                  }
+                });
               }}
               className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
             >
@@ -238,6 +242,8 @@ export default function CareerTasksPage() {
                 addComment={addComment}
                 resolveTask={resolveTask}
                 showToast={showToast}
+                isLocked={isLocked}
+                runExclusive={runExclusive}
               />
             ) : (
               <div className="rounded-2xl border border-dashed border-border bg-card/40 px-6 py-10 text-center">
@@ -483,6 +489,8 @@ function TaskInspector({
   addComment,
   resolveTask,
   showToast,
+  isLocked,
+  runExclusive,
 }: {
   task: BackgroundTask;
   draft: string;
@@ -494,6 +502,8 @@ function TaskInspector({
   addComment: ReturnType<typeof useAddBackgroundTaskCommentMutation>[0];
   resolveTask: ReturnType<typeof useResolveBackgroundTaskMutation>[0];
   showToast: (message: string, type: 'success' | 'error') => void;
+  isLocked: boolean;
+  runExclusive: <T,>(action: () => Promise<T> | T) => Promise<T | undefined>;
 }) {
   const mapping = task.errorMap;
   const resolution = task.resolutionStatus ?? 'open';
@@ -533,17 +543,19 @@ function TaskInspector({
           {inFlight ? (
             <button
               type="button"
-              disabled={cancelState.isLoading}
-              onClick={async () => {
-                try {
-                  await cancelTask(task.id).unwrap();
-                  showToast('Task cancelled', 'success');
-                } catch (error) {
-                  showToast(
-                    getApiErrorMessage(error, 'Cancel failed'),
-                    'error',
-                  );
-                }
+              disabled={isLocked || cancelState.isLoading}
+              onClick={() => {
+                void runExclusive(async () => {
+                  try {
+                    await cancelTask(task.id).unwrap();
+                    showToast('Task cancelled', 'success');
+                  } catch (error) {
+                    showToast(
+                      getApiErrorMessage(error, 'Cancel failed'),
+                      'error',
+                    );
+                  }
+                });
               }}
               className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
             >
@@ -629,21 +641,28 @@ function TaskInspector({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  disabled={commentState.isLoading || !draft.trim()}
-                  onClick={async () => {
-                    try {
-                      await addComment({
-                        id: task.id,
-                        message: draft.trim(),
-                      }).unwrap();
-                      setDraftById((prev) => ({ ...prev, [task.id]: '' }));
-                      showToast('Comment saved to activity log', 'success');
-                    } catch (error) {
-                      showToast(
-                        getApiErrorMessage(error, 'Comment failed'),
-                        'error',
-                      );
-                    }
+                  disabled={
+                    isLocked || commentState.isLoading || !draft.trim()
+                  }
+                  onClick={() => {
+                    void runExclusive(async () => {
+                      try {
+                        await addComment({
+                          id: task.id,
+                          message: draft.trim(),
+                        }).unwrap();
+                        setDraftById((prev) => ({ ...prev, [task.id]: '' }));
+                        showToast(
+                          'Comment saved to activity log',
+                          'success',
+                        );
+                      } catch (error) {
+                        showToast(
+                          getApiErrorMessage(error, 'Comment failed'),
+                          'error',
+                        );
+                      }
+                    });
                   }}
                   className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                 >
@@ -651,34 +670,38 @@ function TaskInspector({
                 </button>
                 <button
                   type="button"
-                  disabled={resolveState.isLoading}
-                  onClick={() =>
-                    void handleResolve(
-                      task,
-                      'acknowledged',
-                      draft,
-                      setDraftById,
-                      resolveTask,
-                      showToast,
-                    )
-                  }
+                  disabled={isLocked || resolveState.isLoading}
+                  onClick={() => {
+                    void runExclusive(() =>
+                      handleResolve(
+                        task,
+                        'acknowledged',
+                        draft,
+                        setDraftById,
+                        resolveTask,
+                        showToast,
+                      ),
+                    );
+                  }}
                   className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                 >
                   Acknowledge
                 </button>
                 <button
                   type="button"
-                  disabled={resolveState.isLoading}
-                  onClick={() =>
-                    void handleResolve(
-                      task,
-                      'resolved',
-                      draft,
-                      setDraftById,
-                      resolveTask,
-                      showToast,
-                    )
-                  }
+                  disabled={isLocked || resolveState.isLoading}
+                  onClick={() => {
+                    void runExclusive(() =>
+                      handleResolve(
+                        task,
+                        'resolved',
+                        draft,
+                        setDraftById,
+                        resolveTask,
+                        showToast,
+                      ),
+                    );
+                  }}
                   className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                 >
                   Mark resolved

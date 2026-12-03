@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
 import { useToast } from '@/components/ui/Toast';
+import { useExclusiveAction } from '@/hooks/useExclusiveAction';
 import type { JobApplication } from '@/lib/job-agent/types';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
@@ -18,6 +19,7 @@ import { RTK_QUERY_FRESH_CACHE } from '@/lib/services/rtkQueryDefaults';
 
 export default function CareerApplicationsPage() {
   const { showToast } = useToast();
+  const { isLocked, runExclusive } = useExclusiveAction({ cooldownMs: 500 });
   const appsQuery = useGetJobApplicationsQuery(undefined, RTK_QUERY_FRESH_CACHE);
   const [prepareSync, prepareState] = usePrepareJobApplicationSyncMutation();
   const [requestApproval, requestState] =
@@ -26,6 +28,12 @@ export default function CareerApplicationsPage() {
   const [markSubmitted, submitState] = useMarkJobApplicationSubmittedMutation();
 
   const items = appsQuery.data ?? [];
+  const busy =
+    isLocked ||
+    prepareState.isLoading ||
+    requestState.isLoading ||
+    approveState.isLoading ||
+    submitState.isLoading;
 
   return (
     <CareerModuleShell activeNav="applications">
@@ -63,61 +71,64 @@ export default function CareerApplicationsPage() {
               <ApplicationCard
                 key={app.id}
                 app={app}
-                busy={
-                  prepareState.isLoading ||
-                  requestState.isLoading ||
-                  approveState.isLoading ||
-                  submitState.isLoading
-                }
-                onPrepare={async () => {
-                  try {
-                    await prepareSync(app.id).unwrap();
-                    showToast('Application prepared', 'success');
-                  } catch (error) {
-                    showToast(
-                      getApiErrorMessage(error, 'Prepare failed'),
-                      'error',
-                    );
-                  }
+                busy={busy}
+                onPrepare={() => {
+                  void runExclusive(async () => {
+                    try {
+                      await prepareSync(app.id).unwrap();
+                      showToast('Application prepared', 'success');
+                    } catch (error) {
+                      showToast(
+                        getApiErrorMessage(error, 'Prepare failed'),
+                        'error',
+                      );
+                    }
+                  });
                 }}
-                onRequestApproval={async () => {
-                  try {
-                    await requestApproval(app.id).unwrap();
-                    showToast('Awaiting your approval', 'success');
-                  } catch (error) {
-                    showToast(
-                      getApiErrorMessage(error, 'Approval request failed'),
-                      'error',
-                    );
-                  }
+                onRequestApproval={() => {
+                  void runExclusive(async () => {
+                    try {
+                      await requestApproval(app.id).unwrap();
+                      showToast('Awaiting your approval', 'success');
+                    } catch (error) {
+                      showToast(
+                        getApiErrorMessage(error, 'Approval request failed'),
+                        'error',
+                      );
+                    }
+                  });
                 }}
-                onApprove={async () => {
-                  try {
-                    await approveApp(app.id).unwrap();
-                    showToast(
-                      'Approved — submit externally, then mark submitted',
-                      'success',
-                    );
-                  } catch (error) {
-                    showToast(
-                      getApiErrorMessage(error, 'Approve failed'),
-                      'error',
-                    );
-                  }
+                onApprove={() => {
+                  void runExclusive(async () => {
+                    try {
+                      await approveApp(app.id).unwrap();
+                      showToast(
+                        'Approved — submit externally, then mark submitted',
+                        'success',
+                      );
+                    } catch (error) {
+                      showToast(
+                        getApiErrorMessage(error, 'Approve failed'),
+                        'error',
+                      );
+                    }
+                  });
                 }}
-                onMarkSubmitted={async () => {
-                  try {
-                    await markSubmitted({
-                      id: app.id,
-                      note: 'Confirmed external submission from Career UI',
-                    }).unwrap();
-                    showToast('Marked submitted', 'success');
-                  } catch (error) {
-                    showToast(
-                      getApiErrorMessage(error, 'Mark submitted failed'),
-                      'error',
-                    );
-                  }
+                onMarkSubmitted={() => {
+                  void runExclusive(async () => {
+                    try {
+                      await markSubmitted({
+                        id: app.id,
+                        note: 'Confirmed external submission from Career UI',
+                      }).unwrap();
+                      showToast('Marked submitted', 'success');
+                    } catch (error) {
+                      showToast(
+                        getApiErrorMessage(error, 'Mark submitted failed'),
+                        'error',
+                      );
+                    }
+                  });
                 }}
               />
             ))}
@@ -138,10 +149,10 @@ function ApplicationCard({
 }: {
   app: JobApplication;
   busy: boolean;
-  onPrepare: () => Promise<void>;
-  onRequestApproval: () => Promise<void>;
-  onApprove: () => Promise<void>;
-  onMarkSubmitted: () => Promise<void>;
+  onPrepare: () => void;
+  onRequestApproval: () => void;
+  onApprove: () => void;
+  onMarkSubmitted: () => void;
 }) {
   const title = app.jobPosting?.title ?? 'Application';
   const company = app.jobPosting?.companyName ?? 'Company';
