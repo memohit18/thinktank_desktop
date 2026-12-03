@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { ArrowRight, Leaf, Sparkles, UtensilsCrossed } from 'lucide-react';
 import GenerateButton from '@/components/fitness/transformation/GenerateButton';
@@ -84,7 +85,7 @@ export default function DietGenerateView({
         <p className="mt-1 text-sm text-muted-foreground">
           Generate a plan to unlock your weekly meals, nutrition summary, and grocery preview.
         </p>
-        <button
+        <Button variant="none"
           type="button"
           onClick={onGenerate}
           disabled={isGenerating}
@@ -92,7 +93,7 @@ export default function DietGenerateView({
         >
           Start generation
           <ArrowRight className="size-4" />
-        </button>
+        </Button>
       </section>
     </div>
   );

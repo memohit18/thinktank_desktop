@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import type { SubmissionTestCaseResult } from '@/lib/code/submissionTypes';
@@ -92,7 +93,7 @@ export default function QuestionTestResultsPanel({
               const isActive = activeIndex === index;
 
               return (
-                <button
+                <Button variant="none"
                   key={testCase.index}
                   type="button"
                   onClick={() => setActiveIndex(index)}
@@ -119,7 +120,7 @@ export default function QuestionTestResultsPanel({
                       Sample
                     </span>
                   ) : null}
-                </button>
+                </Button>
               );
             })}
           </div>

@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { FormTextarea, StepSection } from '@/components/fitness/setup/FormFields';
 import { ALLERGY_QUICK_TAGS } from '@/lib/fitness/stepMeta';
@@ -43,7 +44,7 @@ export default function AllergyStep({ form, error }: AllergyStepProps) {
         </p>
         <div className="flex flex-wrap gap-2">
           {ALLERGY_QUICK_TAGS.map((tag) => (
-            <button
+            <Button variant="none"
               key={tag}
               type="button"
               onClick={() =>
@@ -54,7 +55,7 @@ export default function AllergyStep({ form, error }: AllergyStepProps) {
               className="rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-accent hover:bg-accent/10 hover:text-accent"
             >
               {tag}
-            </button>
+            </Button>
           ))}
         </div>
       </div>

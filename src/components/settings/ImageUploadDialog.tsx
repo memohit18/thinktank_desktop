@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Upload, X } from 'lucide-react';
@@ -207,7 +208,7 @@ export default function ImageUploadDialog({
     <div
       className={`fixed inset-0 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4 ${overlayClassName}`}
     >
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Close upload dialog"
         className="absolute inset-0 cursor-default"
@@ -230,14 +231,14 @@ export default function ImageUploadDialog({
               {formatImageBytes(IMAGE_UPLOAD_MAX_BYTES)}).
             </p>
           </div>
-          <button
+          <Button variant="none"
             type="button"
             disabled={busy}
             onClick={onClose}
             className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"
           >
             <X className="size-4" />
-          </button>
+          </Button>
         </div>
 
         <div className="space-y-4">
@@ -247,7 +248,7 @@ export default function ImageUploadDialog({
             </p>
             <div className="flex flex-wrap gap-2">
               {PRESET_TYPES.map((value) => (
-                <button
+                <Button variant="none"
                   key={value}
                   type="button"
                   disabled={busy}
@@ -259,9 +260,9 @@ export default function ImageUploadDialog({
                   }`}
                 >
                   {value}
-                </button>
+                </Button>
               ))}
-              <button
+              <Button variant="none"
                 type="button"
                 disabled={busy}
                 onClick={() => setPreset('custom')}
@@ -272,7 +273,7 @@ export default function ImageUploadDialog({
                 }`}
               >
                 custom
-              </button>
+              </Button>
             </div>
             {preset === 'custom' ? (
               <input
@@ -366,22 +367,22 @@ export default function ImageUploadDialog({
           ) : null}
 
           <div className="flex justify-end gap-2">
-            <button
+            <Button variant="none"
               type="button"
               disabled={busy}
               onClick={onClose}
               className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button variant="none"
               type="button"
               disabled={busy || !file}
               onClick={() => void handleSubmit()}
               className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-50 dark:text-black"
             >
               {busy ? 'Working…' : 'Convert & upload'}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

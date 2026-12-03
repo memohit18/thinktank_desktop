@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useState } from 'react';
 import { Loader2, Plus, X } from 'lucide-react';
@@ -83,14 +84,14 @@ export default function FoodFormModal({
             <h2 className="text-lg font-semibold text-foreground">{title}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{description}</p>
           </div>
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label="Close"
           >
             <X className="size-4" />
-          </button>
+          </Button>
         </div>
 
         <FoodFormFields
@@ -105,15 +106,15 @@ export default function FoodFormModal({
         />
 
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
             className="rounded-xl border border-border px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-50"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button variant="none"
             type="button"
             onClick={() => void handleSubmit()}
             disabled={isSubmitting}
@@ -125,7 +126,7 @@ export default function FoodFormModal({
               <Plus className="size-4" />
             )}
             {submitLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

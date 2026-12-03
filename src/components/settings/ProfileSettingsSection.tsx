@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Camera, Pencil } from 'lucide-react';
@@ -280,7 +281,7 @@ export default function ProfileSettingsSection() {
                 size={64}
               />
               {isEditing ? (
-                <button
+                <Button variant="none"
                   type="button"
                   onClick={() => setPickerOpen(true)}
                   disabled={saveBusy}
@@ -288,7 +289,7 @@ export default function ProfileSettingsSection() {
                   aria-label="Change profile photo"
                 >
                   <Camera className="size-5" />
-                </button>
+                </Button>
               ) : null}
             </div>
             <div>
@@ -299,19 +300,19 @@ export default function ProfileSettingsSection() {
                 {sourceProfile.email}
               </p>
               {isEditing ? (
-                <button
+                <Button variant="none"
                   type="button"
                   onClick={() => setPickerOpen(true)}
                   className="mt-1 text-xs font-semibold text-accent hover:underline"
                 >
                   Change photo
-                </button>
+                </Button>
               ) : null}
             </div>
           </div>
 
           {!isEditing ? (
-            <button
+            <Button variant="none"
               type="button"
               onClick={() => setIsEditing(true)}
               disabled={isLoading}
@@ -319,7 +320,7 @@ export default function ProfileSettingsSection() {
             >
               <Pencil className="size-3.5" />
               Edit
-            </button>
+            </Button>
           ) : null}
         </div>
 
@@ -477,21 +478,21 @@ export default function ProfileSettingsSection() {
 
         {isEditing ? (
           <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border px-5 py-4 sm:px-6">
-            <button
+            <Button variant="none"
               type="button"
               onClick={handleCancelEdit}
               disabled={saveBusy}
               className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button variant="none"
               type="submit"
               disabled={!isDirty || saveBusy}
               className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 dark:text-black"
             >
               {saveBusy ? 'Saving...' : 'Save changes'}
-            </button>
+            </Button>
           </div>
         ) : null}
       </form>

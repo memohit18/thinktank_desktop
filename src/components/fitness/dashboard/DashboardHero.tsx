@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { RefreshCw } from 'lucide-react';
 import ScoreRing from '@/components/fitness/dashboard/ScoreRing';
@@ -57,7 +58,7 @@ export default function DashboardHero({
             sublabel={score != null ? 'Daily execution' : 'No score yet'}
           />
           {onRefresh ? (
-            <button
+            <Button variant="none"
               type="button"
               onClick={onRefresh}
               disabled={isRefreshing}
@@ -67,7 +68,7 @@ export default function DashboardHero({
               <RefreshCw
                 className={`size-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
               />
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>

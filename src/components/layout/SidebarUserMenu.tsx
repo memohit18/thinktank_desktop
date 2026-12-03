@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -88,7 +89,7 @@ export default function SidebarUserMenu({ collapsed = false }: SidebarUserMenuPr
           ) : null}
         </Link>
 
-        <button
+        <Button variant="none" debounce={false}
           type="button"
           onClick={handleSignOut}
           title="Logout"
@@ -109,7 +110,7 @@ export default function SidebarUserMenu({ collapsed = false }: SidebarUserMenuPr
               Logout
             </span>
           ) : null}
-        </button>
+        </Button>
       </div>
     </div>
   );

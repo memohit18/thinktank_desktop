@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import { AlertCircle, Plus, RefreshCw } from 'lucide-react';
@@ -123,14 +124,14 @@ export default function GoalStep({
           <p className="mt-1 text-xs text-muted-foreground">
             Could not reach `GET /api/fitness/goals`. Check your connection and try again.
           </p>
-          <button
+          <Button variant="none"
             type="button"
             onClick={onRetry}
             className="mt-4 inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted"
           >
             <RefreshCw className="size-4" />
             Retry
-          </button>
+          </Button>
         </div>
       </StepSection>
     );
@@ -140,14 +141,14 @@ export default function GoalStep({
     <StepSection>
       {isAdmin ? (
         <div className="mb-4 flex justify-end">
-          <button
+          <Button variant="none"
             type="button"
             onClick={() => setCreateOpen(true)}
             className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground transition hover:bg-muted"
           >
             <Plus className="size-4" />
             Add goal
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -162,23 +163,23 @@ export default function GoalStep({
               : 'The goals API returned an empty list. Please try again.'}
           </p>
           {isAdmin ? (
-            <button
+            <Button variant="none"
               type="button"
               onClick={() => setCreateOpen(true)}
               className="mt-4 inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground dark:text-black"
             >
               <Plus className="size-4" />
               Add goal
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button variant="none"
               type="button"
               onClick={onRetry}
               className="mt-4 inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted"
             >
               <RefreshCw className="size-4" />
               Retry
-            </button>
+            </Button>
           )}
         </div>
       ) : (

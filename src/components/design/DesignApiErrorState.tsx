@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { AlertCircle, RefreshCw } from 'lucide-react';
 
@@ -21,7 +22,7 @@ export default function DesignApiErrorState({
       <h2 className="mt-4 text-xl font-bold text-foreground">{title}</h2>
       <p className="mt-2 max-w-md text-sm text-muted-foreground">{message}</p>
       {onRetry ? (
-        <button
+        <Button variant="none"
           type="button"
           onClick={onRetry}
           disabled={isRetrying}
@@ -29,7 +30,7 @@ export default function DesignApiErrorState({
         >
           <RefreshCw className={`size-4 ${isRetrying ? 'animate-spin' : ''}`} />
           Retry
-        </button>
+        </Button>
       ) : null}
     </section>
   );

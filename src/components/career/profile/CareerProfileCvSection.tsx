@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useRef, useState } from 'react';
 import {
@@ -50,7 +51,7 @@ export default function CareerProfileCvSection() {
             storage only — profile images and other uploads are left alone.
           </p>
         </div>
-        <button
+        <Button variant="none"
           type="button"
           disabled={isUploading}
           onClick={() => fileInputRef.current?.click()}
@@ -68,7 +69,7 @@ export default function CareerProfileCvSection() {
             : resumes.length > 0
               ? 'Update CV'
               : 'Upload CV'}
-        </button>
+        </Button>
         <input
           ref={fileInputRef}
           type="file"
@@ -90,13 +91,13 @@ export default function CareerProfileCvSection() {
       ) : isError ? (
         <div className="rounded-2xl border border-border bg-card px-4 py-5 text-sm text-muted-foreground">
           Could not load your CV.{' '}
-          <button
+          <Button variant="none"
             type="button"
             onClick={() => void refetch()}
             className="font-semibold text-accent hover:underline"
           >
             Retry
-          </button>
+          </Button>
         </div>
       ) : resumes.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-card/60 px-5 py-10 text-center">
@@ -193,29 +194,29 @@ function CvCard({
             ) : null}
           </div>
           {resume.fileUrl ? (
-            <button
+            <Button variant="none"
               type="button"
               onClick={onView}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
             >
               <Eye className="size-3.5" />
               View PDF
-            </button>
+            </Button>
           ) : null}
         </div>
 
         <div className="flex flex-wrap gap-2">
           {!resume.isDefault ? (
-            <button
+            <Button variant="none"
               type="button"
               disabled={disabled}
               onClick={onSetDefault}
               className="rounded-xl border border-border bg-background px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-60"
             >
               Set default
-            </button>
+            </Button>
           ) : null}
-          <button
+          <Button variant="none"
             type="button"
             disabled={disabled}
             onClick={onDelete}
@@ -223,7 +224,7 @@ function CvCard({
           >
             <Trash2 className="size-3.5" />
             Remove
-          </button>
+          </Button>
         </div>
       </div>
     </article>

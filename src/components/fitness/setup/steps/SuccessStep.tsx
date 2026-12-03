@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { ArrowRight, CheckCircle2, Dumbbell, UtensilsCrossed } from 'lucide-react';
 import { useGetFitnessPlansQuery } from '@/lib/services/fitnessApi';
@@ -69,14 +70,14 @@ export default function SuccessStep({ onContinue }: SuccessStepProps) {
         </p>
       ) : null}
 
-      <button
+      <Button variant="none"
         type="button"
         onClick={onContinue}
         className="mt-8 inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground shadow-[0_0_24px_var(--neon-glow)] transition-opacity hover:opacity-90 dark:text-black"
       >
         View My Dashboard
         <ArrowRight className="size-4" />
-      </button>
+      </Button>
 
       <p className="mt-4 text-xs text-muted-foreground">
         You can adjust these settings anytime in your profile.

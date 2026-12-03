@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { Droplets } from 'lucide-react';
 import CompletionRing from '@/components/fitness/execution/CompletionRing';
@@ -34,7 +35,7 @@ export default function HydrationWidget({
         </div>
         <div className="flex gap-1.5">
           {QUICK_ADDS.map((amount) => (
-            <button
+            <Button variant="none"
               key={amount}
               type="button"
               disabled={isLogging}
@@ -42,7 +43,7 @@ export default function HydrationWidget({
               className="flex-1 rounded-lg border border-border bg-muted/40 px-2 py-1.5 text-[11px] font-semibold text-foreground hover:bg-muted disabled:opacity-50"
             >
               +{amount}ml
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -65,7 +66,7 @@ export default function HydrationWidget({
         />
         <div className="flex flex-1 flex-col gap-2">
           {QUICK_ADDS.map((amount) => (
-            <button
+            <Button variant="none"
               key={amount}
               type="button"
               disabled={isLogging}
@@ -73,7 +74,7 @@ export default function HydrationWidget({
               className="rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-50"
             >
               +{amount}ml
-            </button>
+            </Button>
           ))}
         </div>
       </div>

@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import GoogleSignInButtonWithOAuth from '@/components/GoogleSignInButtonWithOAuth';
 
@@ -21,7 +22,7 @@ export default function GoogleSignInButton({
 
   if (!clientId) {
     return (
-      <button
+      <Button variant="none"
         type="button"
         disabled
         title="Add NEXT_PUBLIC_GOOGLE_CLIENT_ID to .env"
@@ -29,7 +30,7 @@ export default function GoogleSignInButton({
       >
         <GoogleIcon />
         {label}
-      </button>
+      </Button>
     );
   }
 

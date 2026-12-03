@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { ShoppingBasket } from 'lucide-react';
 import type { DietGroceryPreview } from '@/lib/fitness/diet/types';
@@ -61,13 +62,13 @@ export default function GroceryPreview({
       ) : null}
 
       {onGenerateList ? (
-        <button
+        <Button variant="none"
           type="button"
           onClick={onGenerateList}
           className="mt-4 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
         >
           Generate Grocery List
-        </button>
+        </Button>
       ) : null}
     </section>
   );

@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { memo } from 'react';
 import type { FoodCategory } from '@/lib/fitness/food/types';
@@ -28,7 +29,7 @@ function CategoryTabs({
           const isActive = activeCategoryId === category.id;
 
           return (
-            <button
+            <Button variant="none" debounce={false}
               key={category.id}
               type="button"
               onClick={() => onChange(category.id)}
@@ -50,7 +51,7 @@ function CategoryTabs({
                   {category.count}
                 </span>
               ) : null}
-            </button>
+            </Button>
           );
         })}
       </div>

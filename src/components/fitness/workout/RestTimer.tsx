@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 type RestTimerProps = {
   secondsLeft: number;
@@ -22,13 +23,13 @@ export default function RestTimer({ secondsLeft, onSkip }: RestTimerProps) {
         </p>
       </div>
       {onSkip ? (
-        <button
+        <Button variant="none"
           type="button"
           onClick={onSkip}
           className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted"
         >
           Skip Rest
-        </button>
+        </Button>
       ) : null}
     </div>
   );

@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { Loader2, X } from 'lucide-react';
 import type { MealHistoryItem } from '@/lib/fitness/meals/types';
@@ -41,7 +42,7 @@ export default function HistoryDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm">
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Close history drawer backdrop"
         className="absolute inset-0"
@@ -57,14 +58,14 @@ export default function HistoryDrawer({
               Activate a previous meal plan
             </p>
           </div>
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label="Close"
           >
             <X className="size-4" />
-          </button>
+          </Button>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
@@ -128,7 +129,7 @@ export default function HistoryDrawer({
                       </div>
                     </div>
                     {!isActive && onActivate ? (
-                      <button
+                      <Button variant="none"
                         type="button"
                         disabled={isActivating}
                         onClick={() => onActivate(item.id)}
@@ -138,7 +139,7 @@ export default function HistoryDrawer({
                           <Loader2 className="size-3.5 animate-spin" />
                         ) : null}
                         Activate
-                      </button>
+                      </Button>
                     ) : null}
                   </li>
                 );

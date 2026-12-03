@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
@@ -56,7 +57,7 @@ export default function ComponentPalette({ onAdd }: ComponentPaletteProps) {
 
                   return (
                     <li key={item.type}>
-                      <button
+                      <Button variant="none"
                         type="button"
                         aria-expanded={isExpanded}
                         onClick={() =>
@@ -88,7 +89,7 @@ export default function ComponentPalette({ onAdd }: ComponentPaletteProps) {
                           }`}
                           aria-hidden
                         />
-                      </button>
+                      </Button>
 
                       {isExpanded ? (
                         <ul className="mt-1.5 space-y-1 border-l border-border ml-3 pl-2">
@@ -96,7 +97,7 @@ export default function ComponentPalette({ onAdd }: ComponentPaletteProps) {
                             const accent = resource.accent ?? item.accent;
                             return (
                               <li key={resource.id}>
-                                <button
+                                <Button variant="none"
                                   type="button"
                                   onClick={() => onAdd({ item, resource })}
                                   className="flex w-full items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-left transition-colors hover:border-border hover:bg-background"
@@ -116,7 +117,7 @@ export default function ComponentPalette({ onAdd }: ComponentPaletteProps) {
                                       {resource.description}
                                     </span>
                                   </span>
-                                </button>
+                                </Button>
                               </li>
                             );
                           })}

@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useMemo, useState } from 'react';
 import type { CodeQuestion } from '@/lib/code/questions';
@@ -235,39 +236,39 @@ export default function RoadmapCreateForm({
                   </p>
                   <DifficultyBadge difficulty={question.difficulty} />
                 </div>
-                <button
+                <Button variant="none"
                   type="button"
                   onClick={() => addQuestion(question)}
                   className="shrink-0 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
                 >
                   Add
-                </button>
+                </Button>
               </div>
             ))}
           </div>
 
           {pickerTotalPages > 1 ? (
             <div className="flex items-center justify-between border-t border-border px-4 py-2 text-xs text-muted-foreground">
-              <button
+              <Button variant="none"
                 type="button"
                 disabled={pickerPage <= 1}
                 onClick={() => setPickerPage((page) => page - 1)}
                 className="rounded border border-border px-2 py-1 disabled:opacity-50"
               >
                 Prev
-              </button>
+              </Button>
               <span>
                 Page {pickerPage} / {pickerTotalPages}
                 {isFetching ? ' · Updating...' : ''}
               </span>
-              <button
+              <Button variant="none"
                 type="button"
                 disabled={pickerPage >= pickerTotalPages}
                 onClick={() => setPickerPage((page) => page + 1)}
                 className="rounded border border-border px-2 py-1 disabled:opacity-50"
               >
                 Next
-              </button>
+              </Button>
             </div>
           ) : null}
         </section>
@@ -314,13 +315,13 @@ export default function RoadmapCreateForm({
                   </p>
                   <DifficultyBadge difficulty={question.difficulty} />
                 </div>
-                <button
+                <Button variant="none"
                   type="button"
                   onClick={() => removeQuestion(question.questionId)}
                   className="shrink-0 text-xs font-medium text-red-500 hover:text-red-400"
                 >
                   Remove
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -339,21 +340,21 @@ export default function RoadmapCreateForm({
       ) : null}
 
       <div className="flex items-center justify-end gap-3 border-t border-border pt-4">
-        <button
+        <Button variant="none"
           type="button"
           onClick={onCancel}
           className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
         >
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button variant="none"
           type="button"
           onClick={() => void handleCreate()}
           disabled={isCreating}
           className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 dark:text-black"
         >
           {isCreating ? 'Creating...' : 'Create roadmap'}
-        </button>
+        </Button>
       </div>
     </div>
   );

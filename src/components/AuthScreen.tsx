@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
@@ -286,12 +287,12 @@ export default function AuthScreen() {
               label="Password"
               htmlFor="password"
               action={
-                <button
+                <Button variant="none"
                   type="button"
                   className="text-sm font-medium text-accent hover:underline"
                 >
                   Forgot password?
-                </button>
+                </Button>
               }
             >
               <div className="relative">
@@ -306,18 +307,18 @@ export default function AuthScreen() {
                   placeholder="••••••••"
                   className={`${inputClassName} pr-10`}
                 />
-                <button
+                <Button variant="none"
                   type="button"
                   onClick={() => setShowPassword((value) => !value)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-                </button>
+                </Button>
               </div>
             </AuthField>
 
-            <button
+            <Button variant="primary" size="lg"
               type="submit"
               disabled={isBusy}
               aria-busy={isBusy}
@@ -325,7 +326,7 @@ export default function AuthScreen() {
             >
               {isBusy ? 'Signing in...' : 'Sign In'}
               {!isBusy ? <ArrowIcon /> : null}
-            </button>
+            </Button>
           </form>
         ) : (
           <form onSubmit={(event) => void handleSignupSubmit(event)} className="space-y-5">
@@ -377,13 +378,13 @@ export default function AuthScreen() {
                   placeholder="Create a password"
                   className={`${inputClassName} pr-10`}
                 />
-                <button
+                <Button variant="none"
                   type="button"
                   onClick={() => setShowPassword((value) => !value)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground hover:text-foreground"
                 >
                   {showPassword ? 'Hide' : 'Show'}
-                </button>
+                </Button>
               </div>
             </AuthField>
 
@@ -401,7 +402,7 @@ export default function AuthScreen() {
               />
             </AuthField>
 
-            <button
+            <Button variant="primary" size="lg"
               type="submit"
               disabled={isBusy}
               aria-busy={isBusy}
@@ -409,7 +410,7 @@ export default function AuthScreen() {
             >
               {isBusy ? 'Creating account...' : 'Create Account'}
               {!isBusy ? <ArrowIcon /> : null}
-            </button>
+            </Button>
           </form>
         )}
 

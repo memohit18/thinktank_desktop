@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useState } from 'react';
 import { Loader2, Save, Trash2, X } from 'lucide-react';
@@ -105,7 +106,7 @@ export default function EditFoodModal({
               remove it.
             </p>
           </div>
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             disabled={busy}
@@ -113,7 +114,7 @@ export default function EditFoodModal({
             aria-label="Close"
           >
             <X className="size-4" />
-          </button>
+          </Button>
         </div>
 
         <FoodFormFields
@@ -130,16 +131,16 @@ export default function EditFoodModal({
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-3">
-            <button
+            <Button variant="none"
               type="button"
               onClick={() => void handleSubmit(true)}
               disabled={busy}
               className="text-xs font-semibold text-red-500 transition-colors hover:text-red-400 disabled:opacity-50"
             >
               Remove category
-            </button>
+            </Button>
             {onDelete ? (
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={() => setConfirmDelete(true)}
                 disabled={busy}
@@ -147,20 +148,20 @@ export default function EditFoodModal({
               >
                 <Trash2 className="size-3.5" />
                 Delete food
-              </button>
+              </Button>
             ) : null}
           </div>
 
           <div className="flex flex-col-reverse gap-3 sm:flex-row">
-            <button
+            <Button variant="none"
               type="button"
               onClick={onClose}
               disabled={busy}
               className="rounded-xl border border-border px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-50"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button variant="none"
               type="button"
               onClick={() => void handleSubmit(false)}
               disabled={busy}
@@ -172,14 +173,14 @@ export default function EditFoodModal({
                 <Save className="size-4" />
               )}
               Save changes
-            </button>
+            </Button>
           </div>
         </div>
       </div>
 
       {confirmDelete ? (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-          <button
+          <Button variant="none"
             type="button"
             aria-label="Close delete confirmation"
             className="absolute inset-0 cursor-default"
@@ -206,15 +207,15 @@ export default function EditFoodModal({
               This action cannot be undone.
             </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button
+              <Button variant="none"
                 type="button"
                 disabled={busy}
                 onClick={() => setConfirmDelete(false)}
                 className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button variant="none"
                 type="button"
                 disabled={busy}
                 onClick={() => void handleDelete()}
@@ -222,7 +223,7 @@ export default function EditFoodModal({
               >
                 <Trash2 className="size-3.5" />
                 {isDeleting ? 'Deleting…' : 'Delete'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

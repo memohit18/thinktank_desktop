@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -244,14 +245,14 @@ export default function CodingChallengesPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <button
+          <Button variant="none"
             type="button"
             onClick={() => setShowBulkUpload(true)}
             className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
           >
             Bulk Upload
-          </button>
-          <button
+          </Button>
+          <Button variant="none"
             type="button"
             onClick={() => setShowFilters((value) => !value)}
             className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
@@ -261,14 +262,14 @@ export default function CodingChallengesPage() {
             {hasActiveFilters
               ? ` (${selectedTags.length + (category !== 'all' ? 1 : 0) + (difficulty !== 'all' ? 1 : 0) + (progressStatus !== 'all' ? 1 : 0)})`
               : ''}
-          </button>
-          <button
+          </Button>
+          <Button variant="none"
             type="button"
             onClick={handlePickRandom}
             className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 dark:text-black"
           >
             Pick Random
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -305,13 +306,13 @@ export default function CodingChallengesPage() {
               options={difficultyOptions}
             />
             {hasActiveFilters ? (
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={handleClearFilters}
                 className="rounded-xl border border-border px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 Clear filters
-              </button>
+              </Button>
             ) : null}
           </div>
 
@@ -324,7 +325,7 @@ export default function CodingChallengesPage() {
                 {filters.tags.map((tag) => {
                   const isSelected = selectedTags.includes(tag);
                   return (
-                    <button
+                    <Button variant="none"
                       key={tag}
                       type="button"
                       onClick={() => handleToggleTag(tag)}
@@ -335,7 +336,7 @@ export default function CodingChallengesPage() {
                       }`}
                     >
                       {tag}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -359,14 +360,14 @@ export default function CodingChallengesPage() {
                 placeholder="Filter by title..."
                 className="w-full min-w-0 max-w-sm rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-accent sm:min-w-[220px]"
               />
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={() => setShowRoadmapModal(true)}
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
                 <RefreshIcon className="size-4" />
                 Update Roadmap
-              </button>
+              </Button>
             </div>
             <p className="text-sm text-muted-foreground">
               Showing {questions.length} of {totalItems} entries

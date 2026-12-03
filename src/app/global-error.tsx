@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect } from 'react';
 
@@ -21,13 +22,13 @@ export default function GlobalError({
           <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
             An unexpected error occurred. Please try again.
           </p>
-          <button
+          <Button variant="none"
             type="button"
             onClick={reset}
             className="mt-6 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:opacity-90 dark:bg-zinc-50 dark:text-zinc-900"
           >
             Try again
-          </button>
+          </Button>
         </div>
       </body>
     </html>

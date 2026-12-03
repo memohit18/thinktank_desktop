@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import { Check, Copy, Trash2 } from 'lucide-react';
@@ -54,7 +55,7 @@ export default function MessageBubble({ message, onDelete }: MessageBubbleProps)
 
       {isAssistant && message.content && !message.pending ? (
         <div className="flex items-center gap-1 opacity-0 transition group-hover:opacity-100">
-          <button
+          <Button variant="none"
             type="button"
             onClick={() => void copy()}
             className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -70,16 +71,16 @@ export default function MessageBubble({ message, onDelete }: MessageBubbleProps)
                 Copy
               </>
             )}
-          </button>
+          </Button>
           {onDelete ? (
-            <button
+            <Button variant="none"
               type="button"
               onClick={onDelete}
               className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <Trash2 className="size-3" />
               Delete
-            </button>
+            </Button>
           ) : null}
           {message.contextVersion ? (
             <span className="px-1 text-[10px] text-muted-foreground">

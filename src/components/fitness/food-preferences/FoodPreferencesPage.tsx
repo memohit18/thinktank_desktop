@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -312,7 +313,7 @@ export default function FoodPreferencesPage() {
         <p className="text-xs text-muted-foreground">
           Save both sections to continue to your transformation plan.
         </p>
-        <button
+        <Button variant="none"
           type="button"
           onClick={() => void handleSave()}
           disabled={isSaving || isNutritionSaving}
@@ -324,7 +325,7 @@ export default function FoodPreferencesPage() {
             <Save className="size-4" />
           )}
           Save &amp; Continue
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -440,23 +441,23 @@ export default function FoodPreferencesPage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={() => setIsCreateCustomOpen(true)}
                 className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
               >
                 <Plus className="size-4" />
                 Add custom food
-              </button>
+              </Button>
               {isAdmin ? (
-                <button
+                <Button variant="none"
                   type="button"
                   onClick={() => setIsCreateCatalogOpen(true)}
                   className="inline-flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent transition-colors hover:bg-accent/15"
                 >
                   <Plus className="size-4" />
                   Add catalog food
-                </button>
+                </Button>
               ) : null}
             </div>
           </div>
@@ -480,22 +481,22 @@ export default function FoodPreferencesPage() {
                 Page {meta?.page ?? 1} of {meta?.totalPages ?? 1}
               </p>
               <div className="flex items-center gap-2">
-                <button
+                <Button variant="none"
                   type="button"
                   onClick={() => setPage((current) => Math.max(1, current - 1))}
                   disabled={!canGoPrevious || isFoodsFetching}
                   className="rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Previous
-                </button>
-                <button
+                </Button>
+                <Button variant="none"
                   type="button"
                   onClick={() => setPage((current) => current + 1)}
                   disabled={!canGoNext || isFoodsFetching}
                   className="rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Next
-                </button>
+                </Button>
               </div>
             </div>
           ) : null}

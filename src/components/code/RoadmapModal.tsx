@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useState } from 'react';
 import type { Roadmap } from '@/lib/code/roadmapTypes';
@@ -76,7 +77,7 @@ export default function RoadmapModal({ open, onClose }: RoadmapModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Close roadmap dialog"
         className="absolute inset-0 bg-black/60"
@@ -91,13 +92,13 @@ export default function RoadmapModal({ open, onClose }: RoadmapModalProps) {
                 View, activate, or create a question roadmap for your track.
               </p>
             </div>
-            <button
+            <Button variant="none"
               type="button"
               onClick={onClose}
               className="rounded-lg border border-border px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               Close
-            </button>
+            </Button>
           </div>
 
           <div className="mt-4 flex gap-1 border-b border-border">
@@ -158,7 +159,7 @@ export default function RoadmapModal({ open, onClose }: RoadmapModalProps) {
                       </p>
                     </div>
                     {!roadmap.isActive ? (
-                      <button
+                      <Button variant="none"
                         type="button"
                         onClick={() => void handleActivate(roadmap)}
                         disabled={activatingId === roadmap.roadmapId}
@@ -167,7 +168,7 @@ export default function RoadmapModal({ open, onClose }: RoadmapModalProps) {
                         {activatingId === roadmap.roadmapId
                           ? 'Activating...'
                           : 'Activate'}
-                      </button>
+                      </Button>
                     ) : null}
                   </div>
                 </div>
@@ -196,7 +197,7 @@ function TabButton({
   children: React.ReactNode;
 }) {
   return (
-    <button
+    <Button variant="none"
       type="button"
       onClick={onClick}
       className={`border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
@@ -206,6 +207,6 @@ function TabButton({
       }`}
     >
       {children}
-    </button>
+    </Button>
   );
 }

@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
@@ -100,14 +101,14 @@ export default function CareerPreferencesPage() {
               to skip.
             </p>
           </div>
-          <button
+          <Button variant="none"
             type="button"
             disabled={isSaving}
             onClick={() => void save()}
             className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground shadow-[0_0_20px_var(--neon-glow)] transition-opacity hover:opacity-90 disabled:opacity-60 dark:text-black"
           >
             {isSaving ? 'Saving…' : 'Save preferences'}
-          </button>
+          </Button>
         </header>
 
         <PreferenceCard title="Preferred Roles">
@@ -333,7 +334,7 @@ function SelectableChip({
   onClick: () => void;
 }) {
   return (
-    <button
+    <Button variant="none"
       type="button"
       onClick={onClick}
       className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition-all ${
@@ -344,7 +345,7 @@ function SelectableChip({
     >
       {selected ? <Check className="size-3.5" /> : null}
       {label}
-    </button>
+    </Button>
   );
 }
 
@@ -407,20 +408,20 @@ function CompanyList({
           placeholder="Company name"
           className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
         />
-        <button
+        <Button variant="none"
           type="button"
           onClick={onAdd}
           className="rounded-xl border border-border px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
         >
           Add
-        </button>
+        </Button>
       </div>
       <div className="flex flex-wrap gap-2">
         {companies.length === 0 ? (
           <p className="text-xs text-muted-foreground">None added yet</p>
         ) : (
           companies.map((company) => (
-            <button
+            <Button variant="none"
               key={company}
               type="button"
               onClick={() => onRemove(company)}
@@ -428,7 +429,7 @@ function CompanyList({
               title="Remove"
             >
               {company} ×
-            </button>
+            </Button>
           ))
         )}
       </div>

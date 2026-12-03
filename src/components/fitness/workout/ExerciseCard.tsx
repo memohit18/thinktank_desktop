@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useState } from 'react';
 import { Check, ChevronDown, SkipForward } from 'lucide-react';
@@ -62,7 +63,7 @@ export default function ExerciseCard({
           />
         </div>
       ) : null}
-      <button
+      <Button variant="none"
         type="button"
         onClick={onToggle}
         className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left"
@@ -94,7 +95,7 @@ export default function ExerciseCard({
             }`}
           />
         </div>
-      </button>
+      </Button>
 
       {expanded ? (
         <div className="space-y-3 border-t border-border px-4 py-3">
@@ -107,7 +108,7 @@ export default function ExerciseCard({
                 onLogSet={onLogSet}
               />
               <div className="grid grid-cols-2 gap-2">
-                <button
+                <Button variant="none"
                   type="button"
                   disabled={disabled || isCompleting}
                   onClick={() => void onComplete()}
@@ -115,8 +116,8 @@ export default function ExerciseCard({
                 >
                   <Check className="size-3.5" />
                   Complete Exercise
-                </button>
-                <button
+                </Button>
+                <Button variant="none"
                   type="button"
                   disabled={disabled || isCompleting}
                   onClick={() => void onSkip()}
@@ -124,7 +125,7 @@ export default function ExerciseCard({
                 >
                   <SkipForward className="size-3.5" />
                   Skip
-                </button>
+                </Button>
               </div>
             </>
           ) : (

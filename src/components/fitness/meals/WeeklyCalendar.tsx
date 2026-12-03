@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import {
   MEAL_DAY_FULL_LABELS,
@@ -54,7 +55,7 @@ export default function WeeklyCalendar({
           const isToday = entry.day === highlightDay;
 
           return (
-            <button
+            <Button variant="none" debounce={false}
               key={entry.day}
               type="button"
               onClick={() => onSelectDay?.(entry.day)}
@@ -75,7 +76,7 @@ export default function WeeklyCalendar({
                   Today
                 </span>
               ) : null}
-            </button>
+            </Button>
           );
         })}
       </div>

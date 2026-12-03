@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import type { DesignEdge, DesignKind, DesignNode } from '@/lib/design/types';
 
@@ -36,7 +37,7 @@ export default function PropertiesPanel({
           </p>
           <div className="grid grid-cols-2 gap-1.5">
             {(['HLD', 'LLD'] as const).map((value) => (
-              <button
+              <Button variant="none"
                 key={value}
                 type="button"
                 onClick={() => onChangeKind(value)}
@@ -47,7 +48,7 @@ export default function PropertiesPanel({
                 }`}
               >
                 {value}
-              </button>
+              </Button>
             ))}
           </div>
         </section>
@@ -69,13 +70,13 @@ export default function PropertiesPanel({
         ) : null}
 
         {hasSelection ? (
-          <button
+          <Button variant="none"
             type="button"
             onClick={onDeleteSelection}
             className="w-full rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-500/15"
           >
             Delete selection
-          </button>
+          </Button>
         ) : null}
       </div>
     </aside>

@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { Plus, RefreshCw } from 'lucide-react';
 import type {
@@ -100,7 +101,7 @@ export default function ProgressHero({
 
           <div className="flex flex-wrap gap-2">
             {onRefresh ? (
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={onRefresh}
                 disabled={isRefreshing}
@@ -110,17 +111,17 @@ export default function ProgressHero({
                   className={`size-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
                 />
                 Refresh
-              </button>
+              </Button>
             ) : null}
             {onAddProgress ? (
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={onAddProgress}
                 className="inline-flex items-center gap-2 rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-accent-foreground shadow-[0_0_16px_var(--neon-glow)] transition-opacity hover:opacity-90 dark:text-black"
               >
                 <Plus className="size-3.5" />
                 Add Progress
-              </button>
+              </Button>
             ) : null}
           </div>
         </div>

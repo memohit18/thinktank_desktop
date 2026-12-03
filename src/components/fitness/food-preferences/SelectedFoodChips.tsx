@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { X } from 'lucide-react';
 import type { Food } from '@/lib/fitness/food/types';
@@ -36,14 +37,14 @@ export default function SelectedFoodChips({
             className="inline-flex items-center gap-1.5 rounded-full border border-accent/20 bg-accent/10 px-3 py-1.5 text-xs font-medium text-foreground"
           >
             {food?.name ?? foodId}
-            <button
+            <Button variant="none" debounce={false}
               type="button"
               aria-label={`Remove ${food?.name ?? foodId}`}
               onClick={() => onRemove(foodId)}
               className="rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-accent/20 hover:text-foreground"
             >
               <X className="size-3" />
-            </button>
+            </Button>
           </span>
         );
       })}

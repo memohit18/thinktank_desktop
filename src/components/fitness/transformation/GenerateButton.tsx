@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { Loader2, Sparkles } from 'lucide-react';
 
@@ -14,7 +15,7 @@ export default function GenerateButton({
   onClick,
 }: GenerateButtonProps) {
   return (
-    <button
+    <Button variant="none"
       type="button"
       onClick={onClick}
       disabled={isLoading}
@@ -22,6 +23,6 @@ export default function GenerateButton({
     >
       {isLoading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
       {label}
-    </button>
+    </Button>
   );
 }

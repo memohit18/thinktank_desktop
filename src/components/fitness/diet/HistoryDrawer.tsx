@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { Loader2, Trash2, X } from 'lucide-react';
 import { formatGoalLabel } from '@/lib/fitness/diet/dietResponse';
@@ -31,7 +32,7 @@ export default function HistoryDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm">
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Close history drawer backdrop"
         className="absolute inset-0"
@@ -45,14 +46,14 @@ export default function HistoryDrawer({
               Activate a previous version or remove archived plans
             </p>
           </div>
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label="Close"
           >
             <X className="size-4" />
-          </button>
+          </Button>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
@@ -106,7 +107,7 @@ export default function HistoryDrawer({
 
                     <div className="mt-3 flex flex-wrap gap-2">
                       {!isActive && onActivate ? (
-                        <button
+                        <Button variant="none"
                           type="button"
                           disabled={isActivating}
                           onClick={() => onActivate(item.id)}
@@ -116,10 +117,10 @@ export default function HistoryDrawer({
                             <Loader2 className="size-3 animate-spin" />
                           ) : null}
                           Activate
-                        </button>
+                        </Button>
                       ) : null}
                       {onDelete ? (
-                        <button
+                        <Button variant="none"
                           type="button"
                           disabled={isDeleting}
                           onClick={() => onDelete(item.id)}
@@ -131,7 +132,7 @@ export default function HistoryDrawer({
                             <Trash2 className="size-3" />
                           )}
                           Delete
-                        </button>
+                        </Button>
                       ) : null}
                     </div>
                   </li>

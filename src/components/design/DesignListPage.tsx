@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -96,7 +97,7 @@ export default function DesignListPage() {
             </p>
           </div>
 
-          <button
+          <Button variant="none"
             type="button"
             onClick={handleCreate}
             disabled={isLoading && data === undefined}
@@ -104,7 +105,7 @@ export default function DesignListPage() {
           >
             <Plus className="size-4" />
             Create design
-          </button>
+          </Button>
         </header>
 
         {actionError ? (
@@ -136,14 +137,14 @@ export default function DesignListPage() {
               Create your first whiteboard to map services, data stores, and
               request flow.
             </p>
-            <button
+            <Button variant="none"
               type="button"
               onClick={handleCreate}
               className="mt-5 inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted"
             >
               <Plus className="size-4" />
               Create design
-            </button>
+            </Button>
           </section>
         ) : (
           <ul
@@ -179,7 +180,7 @@ export default function DesignListPage() {
                         </p>
                       </div>
 
-                      <button
+                      <Button variant="none"
                         type="button"
                         onClick={() => void handleDelete(item.id, item.name)}
                         disabled={deleting}
@@ -187,7 +188,7 @@ export default function DesignListPage() {
                         className="rounded-lg p-2 text-muted-foreground opacity-70 transition-opacity hover:bg-muted hover:text-red-500 group-hover:opacity-100 disabled:opacity-40"
                       >
                         <Trash2 className="size-4" />
-                      </button>
+                      </Button>
                     </div>
 
                     <div className="mt-4 flex flex-1 items-end">

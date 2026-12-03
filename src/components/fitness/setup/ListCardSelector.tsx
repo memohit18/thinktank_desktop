@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import type { LucideIcon } from 'lucide-react';
 import { Check } from 'lucide-react';
@@ -30,7 +31,7 @@ export default function ListCardSelector<T extends string>({
         const Icon = option.icon;
 
         return (
-          <button
+          <Button variant="none" debounce={false}
             key={option.value}
             type="button"
             onClick={() => onChange(option.value)}
@@ -76,7 +77,7 @@ export default function ListCardSelector<T extends string>({
             >
               <Check className="size-3.5" />
             </span>
-          </button>
+          </Button>
         );
       })}
       {error ? <p className="text-xs text-red-500">{error}</p> : null}

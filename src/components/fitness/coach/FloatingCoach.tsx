@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { MessageCircle } from 'lucide-react';
 import ChatDrawer from '@/components/fitness/coach/ChatDrawer';
@@ -10,14 +11,14 @@ export default function FloatingCoach() {
   return (
     <>
       {!chat.isOpen ? (
-        <button
+        <Button variant="none"
           type="button"
           onClick={chat.open}
           className="fixed bottom-6 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-accent px-4 py-3 text-sm font-semibold text-accent-foreground shadow-[0_0_24px_var(--neon-glow)] transition-opacity hover:opacity-90 dark:text-black"
         >
           <MessageCircle className="size-4" />
           Ask AI
-        </button>
+        </Button>
       ) : null}
 
       <ChatDrawer

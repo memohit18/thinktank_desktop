@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { Loader2, RefreshCw, Sparkles } from 'lucide-react';
 import { formatMetricValue } from '@/lib/fitness/formatMetric';
@@ -78,7 +79,7 @@ export default function TransformationHero({
           </p>
         </div>
 
-        <button
+        <Button variant="none"
           type="button"
           onClick={onRegenerate}
           disabled={isRegenerating || disableRegenerate}
@@ -90,7 +91,7 @@ export default function TransformationHero({
             <RefreshCw className="size-4" />
           )}
           Regenerate Plan
-        </button>
+        </Button>
       </div>
 
       <div className="relative mt-6 inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/10 px-3 py-1 text-xs font-medium text-accent">

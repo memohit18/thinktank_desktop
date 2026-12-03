@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import CodeEditor from '@/components/code/CodeEditor';
@@ -387,13 +388,13 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
                 {formatLikes(question.likes)}
               </span>
             ) : null}
-            <button
+            <Button variant="none"
               type="button"
               aria-label="Bookmark"
               className="inline-flex items-center text-muted-foreground transition-colors hover:text-accent"
             >
               <BookmarkIcon className="size-4" />
-            </button>
+            </Button>
           </div>
 
           <p className="mt-4 whitespace-pre-line text-[13px] leading-6 text-foreground/90 lg:text-sm lg:leading-7">
@@ -536,7 +537,7 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
                 <span className="font-medium">solution.py</span>
               </div>
               <div className="flex items-center gap-1">
-                <button
+                <Button variant="none"
                   type="button"
                   aria-label="Reset to starter code"
                   onClick={handleResetCode}
@@ -544,22 +545,22 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
                   title="Reset"
                 >
                   <ResetIcon className="size-4" />
-                </button>
-                <button
+                </Button>
+                <Button variant="none"
                   type="button"
                   aria-label="Editor settings"
                   className="flex size-8 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-white/10 hover:text-neutral-200"
                 >
                   <SettingsIcon className="size-4" />
-                </button>
-                <button
+                </Button>
+                <Button variant="none"
                   type="button"
                   aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
                   onClick={toggleFullscreen}
                   className="flex size-8 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-white/10 hover:text-neutral-200"
                 >
                   <FullscreenIcon className="size-4" />
-                </button>
+                </Button>
               </div>
             </div>
             <div className="min-h-0 flex-1 bg-[#1e1e1e]">
@@ -578,13 +579,13 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
             <div className="border-b border-border px-3 py-2 lg:px-3.5 lg:py-2.5">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-[13px] font-semibold text-foreground">Testcases</p>
-                <button
+                <Button variant="none"
                   type="button"
                   disabled
                   className="text-xs font-medium text-muted-foreground"
                 >
                   + Add
-                </button>
+                </Button>
               </div>
               {question.judging?.comparisonNote ? (
                 <p className="mt-1.5 text-[11px] text-muted-foreground">
@@ -609,7 +610,7 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
                   const isActive = activeCaseIndex === index;
 
                   return (
-                    <button
+                    <Button variant="none"
                       key={testCase.id}
                       type="button"
                       onClick={() => setActiveCaseIndex(index)}
@@ -631,7 +632,7 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
                         }`}
                       />
                       Case {index + 1}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -799,7 +800,7 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
 
               <div className="mt-2.5 shrink-0 space-y-2 border-t border-border/70 pt-2.5">
                 <div className="grid grid-cols-2 gap-2">
-                  <button
+                  <Button variant="none"
                     type="button"
                     onClick={handleRunCode}
                     disabled={isRunning || !isRuntimeReady}
@@ -811,8 +812,8 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
                       : isRuntimeReady
                         ? 'Run'
                         : 'Loading...'}
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="none"
                     type="button"
                     onClick={handleSubmit}
                     disabled={isRunning || !isRuntimeReady}
@@ -820,7 +821,7 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
                   >
                     <SubmitIcon className="size-4" />
                     Submit
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -843,7 +844,7 @@ function PanelTab({
   children: ReactNode;
 }) {
   return (
-    <button
+    <Button variant="none"
       type="button"
       onClick={onClick}
       aria-disabled={locked}
@@ -857,7 +858,7 @@ function PanelTab({
     >
       {children}
       {locked ? <LockIcon className="size-3.5 opacity-70" /> : null}
-    </button>
+    </Button>
   );
 }
 

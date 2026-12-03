@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect } from 'react';
 import { ExternalLink, X } from 'lucide-react';
@@ -37,7 +38,7 @@ export default function CvPreviewDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Close CV preview"
         className="absolute inset-0 bg-black/50 backdrop-blur-[1px]"
@@ -67,14 +68,14 @@ export default function CvPreviewDialog({
               Open tab
               <ExternalLink className="size-3.5" />
             </a>
-            <button
+            <Button variant="none"
               type="button"
               onClick={onClose}
               aria-label="Close"
               className="inline-flex size-9 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <X className="size-4" />
-            </button>
+            </Button>
           </div>
         </header>
 

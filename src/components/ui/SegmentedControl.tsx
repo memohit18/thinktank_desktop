@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 type SegmentedOption<T extends string> = {
   value: T;
@@ -28,7 +29,9 @@ export default function SegmentedControl<T extends string>({
           const isActive = value !== undefined && value === option.value;
 
           return (
-            <button
+            <Button
+              variant="none"
+              debounce={false}
               key={option.value}
               type="button"
               disabled={disabled}
@@ -51,7 +54,7 @@ export default function SegmentedControl<T extends string>({
                   {option.hint}
                 </p>
               ) : null}
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -67,7 +70,9 @@ export default function SegmentedControl<T extends string>({
         const isActive = value !== undefined && value === option.value;
 
         return (
-          <button
+          <Button
+            variant="none"
+            debounce={false}
             key={option.value}
             type="button"
             disabled={disabled}
@@ -79,7 +84,7 @@ export default function SegmentedControl<T extends string>({
             } ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
           >
             {option.label}
-          </button>
+          </Button>
         );
       })}
     </div>

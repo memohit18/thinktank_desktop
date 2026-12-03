@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import {
@@ -93,7 +94,7 @@ export default function MealExecutionCard({
             {meal.status}
           </span>
           {isDone && onUndo ? (
-            <button
+            <Button variant="none"
               type="button"
               disabled={isActing}
               onClick={() => void onUndo(meal.id)}
@@ -101,7 +102,7 @@ export default function MealExecutionCard({
             >
               <Undo2 className="size-3" />
               Undo
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>
@@ -157,7 +158,7 @@ export default function MealExecutionCard({
           {!isDone ? (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {onLogPortion ? (
-                <button
+                <Button variant="none"
                   type="button"
                   disabled={isActing}
                   onClick={() => void onLogPortion(meal.id, portion)}
@@ -169,20 +170,20 @@ export default function MealExecutionCard({
                     : portion === 0.5
                       ? 'Half'
                       : `Ate ${Math.round(portion * 100)}%`}
-                </button>
+                </Button>
               ) : null}
               {onHalf ? (
-                <button
+                <Button variant="none"
                   type="button"
                   disabled={isActing}
                   onClick={() => void onHalf(meal.id)}
                   className="inline-flex items-center justify-center rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50"
                 >
                   Half Portion
-                </button>
+                </Button>
               ) : null}
               {onSkip ? (
-                <button
+                <Button variant="none"
                   type="button"
                   disabled={isActing}
                   onClick={() => void onSkip(meal.id)}
@@ -190,10 +191,10 @@ export default function MealExecutionCard({
                 >
                   <SkipForward className="size-3.5" />
                   Skipped
-                </button>
+                </Button>
               ) : null}
               {onReplace && meal.canSwap !== false ? (
-                <button
+                <Button variant="none"
                   type="button"
                   disabled={isActing}
                   onClick={() => onReplace(meal.id)}
@@ -201,19 +202,19 @@ export default function MealExecutionCard({
                 >
                   <Replace className="size-3.5" />
                   Replace
-                </button>
+                </Button>
               ) : null}
               {onCustomFood && meal.canSwap !== false ? (
-                <button
+                <Button variant="none"
                   type="button"
                   disabled={isActing}
                   onClick={() => onCustomFood(meal.id)}
                   className="inline-flex items-center justify-center rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50"
                 >
                   Custom Food
-                </button>
+                </Button>
               ) : null}
-              <button
+              <Button variant="none"
                 type="button"
                 disabled={isActing}
                 onClick={() => setNotesOpen(true)}
@@ -221,7 +222,7 @@ export default function MealExecutionCard({
               >
                 <NotebookPen className="size-3.5" />
                 Add Note
-              </button>
+              </Button>
             </div>
           ) : null}
         </div>

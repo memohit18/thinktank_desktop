@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import type { ImageVariantFormat, UserImage } from '@/lib/images/types';
@@ -78,7 +79,7 @@ export function ImageLightbox({ image, onClose }: ImageLightboxProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Close image preview"
         className="absolute inset-0 cursor-default"
@@ -94,13 +95,13 @@ export function ImageLightbox({ image, onClose }: ImageLightboxProps) {
               {large.width}×{large.height}
             </p>
           </div>
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
           >
             Close
-          </button>
+          </Button>
         </div>
         <div className="max-h-[calc(90vh-4rem)] overflow-auto bg-muted/20 p-3">
           <ProgressiveImage

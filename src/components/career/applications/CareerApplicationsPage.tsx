@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
@@ -184,34 +185,34 @@ function ApplicationCard({
           {app.status === 'draft' ||
           app.status === 'prepared' ||
           app.status === 'failed' ? (
-            <button
+            <Button variant="none"
               type="button"
               disabled={busy}
               onClick={() => void onPrepare()}
               className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
             >
               Prepare
-            </button>
+            </Button>
           ) : null}
           {app.status === 'prepared' ? (
-            <button
+            <Button variant="none"
               type="button"
               disabled={busy}
               onClick={() => void onRequestApproval()}
               className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
             >
               Request approval
-            </button>
+            </Button>
           ) : null}
           {app.status === 'awaiting_approval' ? (
-            <button
+            <Button variant="none"
               type="button"
               disabled={busy}
               onClick={() => void onApprove()}
               className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
             >
               Approve
-            </button>
+            </Button>
           ) : null}
           {app.status === 'approved' ? (
             <>
@@ -225,14 +226,14 @@ function ApplicationCard({
                   Open apply URL
                 </a>
               ) : null}
-              <button
+              <Button variant="none"
                 type="button"
                 disabled={busy}
                 onClick={() => void onMarkSubmitted()}
                 className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
               >
                 Mark submitted
-              </button>
+              </Button>
             </>
           ) : null}
         </div>

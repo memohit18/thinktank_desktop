@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2, Search, X } from 'lucide-react';
@@ -147,7 +148,7 @@ export default function AddEatenMealDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 backdrop-blur-sm sm:items-center">
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Close add eaten meal dialog"
         className="absolute inset-0"
@@ -163,14 +164,14 @@ export default function AddEatenMealDialog({
               Amount is saved and used to calculate calories.
             </p>
           </div>
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label="Close"
           >
             <X className="size-4" />
-          </button>
+          </Button>
         </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
@@ -182,7 +183,7 @@ export default function AddEatenMealDialog({
               {MEAL_TYPE_ORDER.map((type) => {
                 const active = mealType === type;
                 return (
-                  <button
+                  <Button variant="none"
                     key={type}
                     type="button"
                     onClick={() => setMealType(type)}
@@ -193,7 +194,7 @@ export default function AddEatenMealDialog({
                     }`}
                   >
                     {MEAL_TYPE_LABELS[type]}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -224,13 +225,13 @@ export default function AddEatenMealDialog({
                   <p className="text-sm text-muted-foreground">
                     Could not load foods.
                   </p>
-                  <button
+                  <Button variant="none"
                     type="button"
                     onClick={() => void refetch()}
                     className="text-xs font-semibold text-accent hover:underline"
                   >
                     Retry
-                  </button>
+                  </Button>
                 </div>
               ) : foods.length === 0 ? (
                 <div className="flex min-h-24 items-center justify-center text-sm text-muted-foreground">
@@ -242,7 +243,7 @@ export default function AddEatenMealDialog({
                     const isSelected = selectedFood?.id === food.id;
                     return (
                       <li key={food.id}>
-                        <button
+                        <Button variant="none"
                           type="button"
                           onClick={() => {
                             setSelectedFood(food);
@@ -272,7 +273,7 @@ export default function AddEatenMealDialog({
                               Selected
                             </span>
                           ) : null}
-                        </button>
+                        </Button>
                       </li>
                     );
                   })}
@@ -281,7 +282,7 @@ export default function AddEatenMealDialog({
             </div>
           ) : null}
 
-          <button
+          <Button variant="none"
             type="button"
             onClick={() => {
               setCustomOpen((value) => !value);
@@ -290,7 +291,7 @@ export default function AddEatenMealDialog({
             className="text-xs font-semibold text-accent hover:underline"
           >
             {customOpen ? 'Use a listed food' : 'Can’t find it? Add the food'}
-          </button>
+          </Button>
 
           {customOpen ? (
             <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
@@ -363,21 +364,21 @@ export default function AddEatenMealDialog({
         </div>
 
         <div className="flex gap-2 border-t border-border px-5 py-4">
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="flex-1 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button variant="none"
             type="button"
             disabled={saving}
             onClick={() => void handleSave()}
             className="flex-1 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground shadow-[0_0_16px_var(--neon-glow)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 dark:text-black"
           >
             {saving ? 'Saving…' : 'Save meal'}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

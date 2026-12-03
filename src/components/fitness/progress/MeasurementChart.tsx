@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useMemo, useState } from 'react';
 import TrendChart from '@/components/fitness/progress/TrendChart';
@@ -48,7 +49,7 @@ export default function MeasurementChart({
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         {MEASUREMENT_OPTIONS.map((item) => (
-          <button
+          <Button variant="none"
             key={item.key}
             type="button"
             onClick={() => setSelected(item.key)}
@@ -59,7 +60,7 @@ export default function MeasurementChart({
             }`}
           >
             {item.label}
-          </button>
+          </Button>
         ))}
       </div>
       <TrendChart

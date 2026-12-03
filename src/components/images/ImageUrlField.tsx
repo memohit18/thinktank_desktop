@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import { Camera, ImageIcon, X } from 'lucide-react';
@@ -71,7 +72,7 @@ export default function ImageUrlField({
             {value ? value : 'No image selected'}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button
+            <Button variant="none"
               type="button"
               disabled={disabled}
               onClick={() => setPickerOpen(true)}
@@ -79,9 +80,9 @@ export default function ImageUrlField({
             >
               <Camera className="size-3.5" />
               {value ? changeLabel : chooseLabel}
-            </button>
+            </Button>
             {value ? (
-              <button
+              <Button variant="none"
                 type="button"
                 disabled={disabled}
                 onClick={() => onChange(null)}
@@ -89,7 +90,7 @@ export default function ImageUrlField({
               >
                 <X className="size-3.5" />
                 Remove
-              </button>
+              </Button>
             ) : null}
           </div>
         </div>

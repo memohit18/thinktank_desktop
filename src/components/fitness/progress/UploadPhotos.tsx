@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import { Loader2, Upload } from 'lucide-react';
@@ -55,7 +56,7 @@ export default function UploadPhotos({
         ))}
       </div>
 
-      <button
+      <Button variant="none"
         type="button"
         disabled={isUploading || (!front && !side && !back)}
         onClick={() => {
@@ -75,7 +76,7 @@ export default function UploadPhotos({
           <Upload className="size-4" />
         )}
         Save photo set
-      </button>
+      </Button>
     </section>
   );
 }

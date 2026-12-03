@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { Trash2 } from 'lucide-react';
 import type { ProgressPhotoSet } from '@/lib/fitness/progress/types';
@@ -43,7 +44,7 @@ export default function PhotoTimeline({
                   : 'border-border bg-card'
               }`}
             >
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={() => onSelect?.(set)}
                 className="flex w-full gap-3 text-left"
@@ -84,9 +85,9 @@ export default function PhotoTimeline({
                     </p>
                   ) : null}
                 </div>
-              </button>
+              </Button>
               {onDelete ? (
-                <button
+                <Button variant="none"
                   type="button"
                   disabled={isDeleting}
                   onClick={() => onDelete(set.id)}
@@ -94,7 +95,7 @@ export default function PhotoTimeline({
                 >
                   <Trash2 className="size-3.5" />
                   Delete set
-                </button>
+                </Button>
               ) : null}
             </div>
           );

@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState, type ReactNode } from 'react';
 import { Ban, Check, Heart, Pencil, Trash2, UtensilsCrossed } from 'lucide-react';
@@ -62,7 +63,7 @@ export default function FoodCard({
           {canEdit ? (
             <div className="flex items-center gap-1.5">
               {onEdit ? (
-                <button
+                <Button variant="none"
                   type="button"
                   onClick={onEdit}
                   disabled={isDeleting}
@@ -70,10 +71,10 @@ export default function FoodCard({
                   aria-label={`Edit ${food.name}`}
                 >
                   <Pencil className="size-3.5" />
-                </button>
+                </Button>
               ) : null}
               {onDelete ? (
-                <button
+                <Button variant="none"
                   type="button"
                   onClick={() => setConfirmOpen(true)}
                   disabled={isDeleting}
@@ -81,7 +82,7 @@ export default function FoodCard({
                   aria-label={`Delete ${food.name}`}
                 >
                   <Trash2 className="size-3.5" />
-                </button>
+                </Button>
               ) : null}
             </div>
           ) : null}
@@ -131,7 +132,7 @@ export default function FoodCard({
 
       {confirmOpen ? (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-          <button
+          <Button variant="none"
             type="button"
             aria-label="Close delete confirmation"
             className="absolute inset-0 cursor-default"
@@ -158,15 +159,15 @@ export default function FoodCard({
               This action cannot be undone.
             </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button
+              <Button variant="none"
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setConfirmOpen(false)}
                 className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button variant="none"
                 type="button"
                 disabled={isDeleting}
                 onClick={() => void handleConfirmDelete()}
@@ -174,7 +175,7 @@ export default function FoodCard({
               >
                 <Trash2 className="size-3.5" />
                 {isDeleting ? 'Deleting…' : 'Delete'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -195,7 +196,7 @@ function ActionButton({
   icon: ReactNode;
 }) {
   return (
-    <button
+    <Button variant="none"
       type="button"
       aria-label={label}
       title={label}
@@ -207,6 +208,6 @@ function ActionButton({
       }`}
     >
       {icon}
-    </button>
+    </Button>
   );
 }

@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Leaf, Loader2 } from 'lucide-react';
@@ -49,13 +50,13 @@ export default function GenerationLoader({
         <p className="mt-2 max-w-md text-sm text-muted-foreground">
           Your personalized 7-day culinary roadmap is generated.
         </p>
-        <button
+        <Button variant="none"
           type="button"
           onClick={onViewPlan}
           className="mt-8 inline-flex items-center justify-center rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground shadow-[0_0_24px_var(--neon-glow)] transition-opacity hover:opacity-90 dark:text-black"
         >
           View My Diet Plan
-        </button>
+        </Button>
       </section>
     );
   }

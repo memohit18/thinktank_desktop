@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useRef, useState } from 'react';
 import { Eraser, Send, Sparkles, X } from 'lucide-react';
@@ -57,7 +58,7 @@ export default function ChatDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-stretch sm:justify-end">
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Close AI coach"
         className="absolute inset-0 cursor-default"
@@ -84,7 +85,7 @@ export default function ChatDrawer({
           </div>
           <div className="flex items-center gap-1.5">
             {onClear ? (
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={() => void onClear()}
                 disabled={isSending || (messages.length === 0 && history.length === 0)}
@@ -92,15 +93,15 @@ export default function ChatDrawer({
               >
                 <Eraser className="size-3.5" />
                 Clear
-              </button>
+              </Button>
             ) : null}
-            <button
+            <Button variant="none"
               type="button"
               onClick={onClose}
               className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted"
             >
               <X className="size-4" />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -118,7 +119,7 @@ export default function ChatDrawer({
                   Recent history
                 </p>
                 {history.slice(0, 5).map((item) => (
-                  <button
+                  <Button variant="none"
                     key={item.id}
                     type="button"
                     disabled={isSending}
@@ -131,7 +132,7 @@ export default function ChatDrawer({
                     <p className="mt-0.5 line-clamp-2 text-[11px] text-muted-foreground">
                       {item.answer}
                     </p>
-                  </button>
+                  </Button>
                 ))}
               </div>
             ) : null}
@@ -170,7 +171,7 @@ export default function ChatDrawer({
               disabled={isSending}
               className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none ring-accent focus:ring-2 disabled:opacity-60"
             />
-            <button
+            <Button variant="none"
               type="button"
               disabled={isSending || !draft.trim()}
               onClick={() => void submit()}
@@ -178,7 +179,7 @@ export default function ChatDrawer({
               aria-label="Send message"
             >
               <Send className="size-4" />
-            </button>
+            </Button>
           </div>
         </div>
       </div>

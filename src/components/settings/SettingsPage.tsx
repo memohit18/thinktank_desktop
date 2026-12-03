@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useRef } from 'react';
 import {
@@ -106,7 +107,7 @@ export default function SettingsPage() {
                   const isActive = activeSection === item.id;
 
                   return (
-                    <button
+                    <Button variant="none" debounce={false}
                       key={item.id}
                       type="button"
                       onClick={() => scrollToSection(item.id)}
@@ -118,7 +119,7 @@ export default function SettingsPage() {
                     >
                       <Icon className="size-4 shrink-0" />
                       {item.label}
-                    </button>
+                    </Button>
                   );
                 })}
               </nav>

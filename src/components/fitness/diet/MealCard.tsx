@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { UtensilsCrossed } from 'lucide-react';
 import { DIET_MEAL_LABELS } from '@/lib/fitness/diet/constants';
@@ -54,13 +55,13 @@ export default function MealCard({ meal, onReplace }: MealCardProps) {
             </span>
           ) : null}
           {onReplace ? (
-            <button
+            <Button variant="none"
               type="button"
               onClick={() => onReplace(meal.id)}
               className="text-xs font-semibold text-accent transition-opacity hover:opacity-80"
             >
               Replace
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>

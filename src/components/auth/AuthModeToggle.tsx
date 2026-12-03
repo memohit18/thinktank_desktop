@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 type AuthModeToggleProps = {
   mode: 'login' | 'signup';
@@ -19,7 +20,9 @@ export default function AuthModeToggle({
         disabled ? 'pointer-events-none opacity-60' : ''
       }`}
     >
-      <button
+      <Button
+        variant="none"
+        debounce={false}
         type="button"
         onClick={() => onChange('login')}
         disabled={disabled}
@@ -31,8 +34,10 @@ export default function AuthModeToggle({
         }`}
       >
         Login
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="none"
+        debounce={false}
         type="button"
         onClick={() => onChange('signup')}
         disabled={disabled}
@@ -44,7 +49,7 @@ export default function AuthModeToggle({
         }`}
       >
         Sign Up
-      </button>
+      </Button>
     </div>
   );
 }

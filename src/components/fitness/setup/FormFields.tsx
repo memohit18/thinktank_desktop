@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import type { InputHTMLAttributes } from 'react';
 
@@ -144,7 +145,7 @@ export function GenderSegment({
           const isSelected = value === option.value;
 
           return (
-            <button
+            <Button variant="none"
               key={option.value}
               type="button"
               onClick={() => onChange(option.value)}
@@ -155,7 +156,7 @@ export function GenderSegment({
               }`}
             >
               {option.label}
-            </button>
+            </Button>
           );
         })}
       </div>

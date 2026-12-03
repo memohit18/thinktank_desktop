@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
@@ -32,7 +33,7 @@ export default function FinishWorkoutDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Close finish dialog"
         className="absolute inset-0 cursor-default"
@@ -48,13 +49,13 @@ export default function FinishWorkoutDialog({
               Session duration about {durationMinutes} min.
             </p>
           </div>
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted"
           >
             <X className="size-4" />
-          </button>
+          </Button>
         </div>
 
         {remainingRequired > 0 ? (
@@ -78,21 +79,21 @@ export default function FinishWorkoutDialog({
         )}
 
         <div className="flex justify-end gap-2">
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button variant="none"
             type="button"
             disabled={isSubmitting || blocked}
             onClick={() => void onConfirm(force)}
             className="rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-accent-foreground disabled:opacity-50 dark:text-black"
           >
             {isSubmitting ? 'Finishing…' : 'Finish Workout'}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

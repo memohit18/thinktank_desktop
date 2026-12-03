@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 type PortionSelectorProps = {
   value: number;
@@ -23,7 +24,7 @@ export default function PortionSelector({
       {PORTIONS.map((portion) => {
         const active = value === portion.value;
         return (
-          <button
+          <Button variant="none"
             key={portion.value}
             type="button"
             disabled={disabled}
@@ -35,7 +36,7 @@ export default function PortionSelector({
             }`}
           >
             {portion.label}
-          </button>
+          </Button>
         );
       })}
     </div>

@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { Loader2 } from 'lucide-react';
 
@@ -14,7 +15,7 @@ export default function SkipButton({
   onClick,
 }: SkipButtonProps) {
   return (
-    <button
+    <Button variant="none"
       type="button"
       disabled={disabled || isLoading}
       onClick={onClick}
@@ -22,6 +23,6 @@ export default function SkipButton({
     >
       {isLoading ? <Loader2 className="size-3.5 animate-spin" /> : null}
       Skip
-    </button>
+    </Button>
   );
 }

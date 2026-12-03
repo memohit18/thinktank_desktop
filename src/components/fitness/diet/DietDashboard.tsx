@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -250,27 +251,27 @@ export default function DietDashboard({
                 Quick actions
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button
+                <Button variant="none"
                   type="button"
                   onClick={onOpenHistory}
                   className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
                 >
                   History
-                </button>
-                <button
+                </Button>
+                <Button variant="none"
                   type="button"
                   onClick={() => router.push('/fitness/meals')}
                   className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
                 >
                   Log meals
-                </button>
-                <button
+                </Button>
+                <Button variant="none"
                   type="button"
                   onClick={() => router.push('/fitness/transformation')}
                   className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
                 >
                   Check-in
-                </button>
+                </Button>
               </div>
             </div>
           ) : null}
@@ -278,7 +279,7 @@ export default function DietDashboard({
       </div>
 
       <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
-        <button
+        <Button variant="none"
           type="button"
           onClick={() =>
             showToast('Diet plan is already saved as your active plan.')
@@ -287,15 +288,15 @@ export default function DietDashboard({
         >
           <Save className="size-4" />
           Save Plan
-        </button>
-        <button
+        </Button>
+        <Button variant="none"
           type="button"
           onClick={() => router.push('/fitness/transformation')}
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground shadow-[0_0_24px_var(--neon-glow)] transition-opacity hover:opacity-90 dark:text-black"
         >
           Continue
           <ArrowRight className="size-4" />
-        </button>
+        </Button>
       </div>
 
       <HistoryDrawer

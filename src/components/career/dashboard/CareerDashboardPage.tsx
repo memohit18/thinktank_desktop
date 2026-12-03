@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -103,7 +104,7 @@ export default function CareerDashboardPage() {
                     </PulseChip>
                   </div>
                 </div>
-                <button
+                <Button variant="none"
                   type="button"
                   onClick={() => refetch()}
                   disabled={isFetching}
@@ -113,7 +114,7 @@ export default function CareerDashboardPage() {
                     className={`size-3.5 ${isFetching ? 'animate-spin' : ''}`}
                   />
                   Refresh
-                </button>
+                </Button>
               </div>
             </section>
 

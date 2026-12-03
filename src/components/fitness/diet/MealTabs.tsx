@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import {
   DIET_DAY_LABELS,
@@ -24,7 +25,7 @@ export default function MealTabs({
         const isAvailable = availableDays.includes(day);
 
         return (
-          <button
+          <Button variant="none" debounce={false}
             key={day}
             type="button"
             disabled={!isAvailable}
@@ -38,7 +39,7 @@ export default function MealTabs({
             }`}
           >
             {DIET_DAY_LABELS[day]}
-          </button>
+          </Button>
         );
       })}
     </div>

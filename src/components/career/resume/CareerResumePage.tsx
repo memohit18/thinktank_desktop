@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useRef, useState } from 'react';
 import { Eye, Loader2, Star, Trash2, Upload } from 'lucide-react';
@@ -87,7 +88,7 @@ export default function CareerResumePage() {
                 className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
               />
             </label>
-            <button
+            <Button variant="none"
               type="button"
               disabled={isUploading}
               onClick={() => fileInputRef.current?.click()}
@@ -105,7 +106,7 @@ export default function CareerResumePage() {
                 : resumes.length > 0
                   ? 'Update CV'
                   : 'Upload CV'}
-            </button>
+            </Button>
             <input
               ref={fileInputRef}
               type="file"
@@ -198,29 +199,29 @@ function ResumeRow({
             </span>
           </div>
           {resume.fileUrl ? (
-            <button
+            <Button variant="none"
               type="button"
               onClick={onView}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
             >
               <Eye className="size-3.5" />
               View PDF
-            </button>
+            </Button>
           ) : null}
         </div>
 
         <div className="flex flex-wrap gap-2">
           {!resume.isDefault ? (
-            <button
+            <Button variant="none"
               type="button"
               disabled={disabled}
               onClick={onSetDefault}
               className="rounded-xl border border-border bg-background px-3.5 py-2 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-60"
             >
               Set Default
-            </button>
+            </Button>
           ) : null}
-          <button
+          <Button variant="none"
             type="button"
             disabled={disabled}
             onClick={onDelete}
@@ -228,7 +229,7 @@ function ResumeRow({
           >
             <Trash2 className="size-3.5" />
             Delete
-          </button>
+          </Button>
         </div>
       </div>
     </article>

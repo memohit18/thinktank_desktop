@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { History, RefreshCw } from 'lucide-react';
 import { formatMealGoalLabel } from '@/lib/fitness/meals/mealResponse';
@@ -85,17 +86,17 @@ export default function MealHero({
 
           <div className="flex flex-wrap gap-2">
             {onOpenHistory ? (
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={onOpenHistory}
                 className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
               >
                 <History className="size-3.5" />
                 History
-              </button>
+              </Button>
             ) : null}
             {onRefresh ? (
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={onRefresh}
                 disabled={isRefreshing}
@@ -105,17 +106,17 @@ export default function MealHero({
                   className={`size-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
                 />
                 Refresh
-              </button>
+              </Button>
             ) : null}
             {onGenerate ? (
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={onGenerate}
                 disabled={isGenerating}
                 className="inline-flex items-center gap-2 rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-accent-foreground shadow-[0_0_16px_var(--neon-glow)] transition-opacity hover:opacity-90 disabled:opacity-60 dark:text-black"
               >
                 {isGenerating ? 'Generating…' : 'Generate Plan'}
-              </button>
+              </Button>
             ) : null}
           </div>
         </div>

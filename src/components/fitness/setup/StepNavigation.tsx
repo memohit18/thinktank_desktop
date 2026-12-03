@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 
@@ -27,20 +28,20 @@ export default function StepNavigation({
     <div className="shrink-0 border-t border-border bg-card/80 px-4 py-4 backdrop-blur sm:px-8">
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
         {showPrevious ? (
-          <button
+          <Button variant="none"
             type="button"
             onClick={onPrevious}
             className="inline-flex min-w-[7.5rem] items-center justify-center gap-2 rounded-xl border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
           >
             <ArrowLeft className="size-4" />
             {previousLabel}
-          </button>
+          </Button>
         ) : (
           <div className="min-w-[7.5rem]" />
         )}
 
         {showNext ? (
-          <button
+          <Button variant="none"
             type="button"
             onClick={onNext}
             disabled={isNextDisabled || isSubmitting}
@@ -57,7 +58,7 @@ export default function StepNavigation({
                 <ArrowRight className="size-4" />
               </>
             )}
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>

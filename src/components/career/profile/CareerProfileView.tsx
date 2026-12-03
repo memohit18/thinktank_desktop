@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { Pencil } from 'lucide-react';
 import ReviewCard from '@/components/career/ReviewCard';
@@ -48,14 +49,14 @@ export default function CareerProfileView({
           ) : null}
         </div>
 
-        <button
+        <Button variant="none"
           type="button"
           onClick={onEdit}
           className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground shadow-[0_0_20px_var(--neon-glow)] transition-opacity hover:opacity-90 dark:text-black"
         >
           <Pencil className="size-4" />
           Edit profile
-        </button>
+        </Button>
       </header>
 
       <section className="space-y-6">

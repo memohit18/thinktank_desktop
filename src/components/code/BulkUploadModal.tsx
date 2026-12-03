@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useState } from 'react';
 import {
@@ -90,7 +91,7 @@ export default function BulkUploadModal({ open, onClose }: BulkUploadModalProps)
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Close bulk upload"
         className="absolute inset-0 bg-black/60"
@@ -105,31 +106,31 @@ export default function BulkUploadModal({ open, onClose }: BulkUploadModalProps)
               and optional <code className="rounded bg-muted px-1 py-0.5 text-xs">testcases</code>.
             </p>
           </div>
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="rounded-lg border border-border px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             Close
-          </button>
+          </Button>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4">
           <div className="mb-3 flex flex-wrap gap-2">
-            <button
+            <Button variant="none"
               type="button"
               onClick={handleLoadExample}
               className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
               Load example
-            </button>
-            <button
+            </Button>
+            <Button variant="none"
               type="button"
               onClick={handleFormatJson}
               className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
               Format JSON
-            </button>
+            </Button>
           </div>
 
           <textarea
@@ -163,21 +164,21 @@ export default function BulkUploadModal({ open, onClose }: BulkUploadModalProps)
         </div>
 
         <div className="flex items-center justify-end gap-3 border-t border-border px-5 py-4">
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button variant="none"
             type="button"
             onClick={handleUpload}
             disabled={isLoading}
             className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 dark:text-black"
           >
             {isLoading ? 'Uploading...' : 'Upload'}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

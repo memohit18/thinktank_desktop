@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -67,15 +68,15 @@ export default function FitnessProfileView({
             <Sparkles className="size-4 text-accent" />
             View transformation
           </Link>
-          <button
+          <Button variant="none"
             type="button"
             onClick={onEdit}
             className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground shadow-[0_0_20px_var(--neon-glow)] transition-opacity hover:opacity-90 dark:text-black"
           >
             <Pencil className="size-4" />
             Edit profile
-          </button>
-          <button
+          </Button>
+          <Button variant="none"
             type="button"
             disabled={isDeleting}
             onClick={() => setConfirmingDelete(true)}
@@ -83,7 +84,7 @@ export default function FitnessProfileView({
           >
             <Trash2 className="size-4" />
             Delete fitness profile
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -93,22 +94,22 @@ export default function FitnessProfileView({
             Delete this fitness profile? Meals, progress, and other data from it are removed. Your workout plan and completed sessions stay. You can set it up again afterward.
           </p>
           <div className="flex gap-2">
-            <button
+            <Button variant="none"
               type="button"
               disabled={isDeleting}
               onClick={() => setConfirmingDelete(false)}
               className="rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground disabled:opacity-60"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button variant="none"
               type="button"
               disabled={isDeleting}
               onClick={() => void onDelete()}
               className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
             >
               {isDeleting ? 'Deleting…' : 'Delete'}
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}

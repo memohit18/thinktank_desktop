@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import MacroCard from '@/components/fitness/diet/MacroCard';
 import type {
@@ -108,7 +109,7 @@ export default function NutritionSummary({
             {onAddHydration ? (
               <div className="mt-2 flex flex-wrap gap-2">
                 {quickAdds.map((amount) => (
-                  <button
+                  <Button variant="none"
                     key={amount}
                     type="button"
                     disabled={isUpdatingHydration}
@@ -116,7 +117,7 @@ export default function NutritionSummary({
                     className="text-xs font-semibold text-accent hover:underline disabled:opacity-60"
                   >
                     +{amount} ml
-                  </button>
+                  </Button>
                 ))}
               </div>
             ) : null}

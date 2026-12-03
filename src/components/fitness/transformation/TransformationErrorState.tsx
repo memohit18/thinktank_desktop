@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { AlertCircle, RefreshCw } from 'lucide-react';
 
@@ -21,7 +22,7 @@ export default function TransformationErrorState({
         The active transformation API did not respond. Check your connection and
         try again.
       </p>
-      <button
+      <Button variant="none"
         type="button"
         onClick={onRetry}
         disabled={isFetching}
@@ -29,7 +30,7 @@ export default function TransformationErrorState({
       >
         <RefreshCw className={`size-4 ${isFetching ? 'animate-spin' : ''}`} />
         Retry
-      </button>
+      </Button>
     </section>
   );
 }

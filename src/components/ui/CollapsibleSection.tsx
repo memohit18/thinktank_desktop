@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useId, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
@@ -37,7 +38,7 @@ export default function CollapsibleSection({
 
   return (
     <section className={className}>
-      <button
+      <Button variant="none" debounce={false}
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
@@ -53,7 +54,7 @@ export default function CollapsibleSection({
           }`}
           aria-hidden
         />
-      </button>
+      </Button>
 
       {open ? (
         <div id={panelId} className={contentClassName || 'mt-2'}>

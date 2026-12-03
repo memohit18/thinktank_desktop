@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, Upload, X } from 'lucide-react';
@@ -121,7 +122,7 @@ export default function ImageLibraryPicker({
   }
 
   const uploadTile = (
-    <button
+    <Button variant="none"
       type="button"
       onClick={() => setUploadOpen(true)}
       disabled={isUploading}
@@ -129,14 +130,14 @@ export default function ImageLibraryPicker({
     >
       <Upload className="size-4" />
       <span className="text-[10px] font-semibold">Upload</span>
-    </button>
+    </Button>
   );
 
   return (
     <div
       className={`fixed inset-0 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4 ${overlayClassName}`}
     >
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Close image picker"
         className="absolute inset-0 cursor-default"
@@ -151,14 +152,14 @@ export default function ImageLibraryPicker({
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="min-w-0 flex-1">
             {draftImage ? (
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={() => setDraftImage(null)}
                 className="mb-1 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
               >
                 <ArrowLeft className="size-3" />
                 Back to images
-              </button>
+              </Button>
             ) : null}
             <h3 className="text-sm font-semibold text-foreground">
               {draftImage ? sizeStepTitle : title}
@@ -169,7 +170,7 @@ export default function ImageLibraryPicker({
           </div>
           <div className="flex items-center gap-2">
             {!draftImage ? (
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={() => setUploadOpen(true)}
                 disabled={isUploading}
@@ -177,15 +178,15 @@ export default function ImageLibraryPicker({
               >
                 <Upload className="size-3" />
                 Upload
-              </button>
+              </Button>
             ) : null}
-            <button
+            <Button variant="none"
               type="button"
               onClick={handleClose}
               className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted"
             >
               <X className="size-4" />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -200,7 +201,7 @@ export default function ImageLibraryPicker({
                     draftSize === size || selectedImageUrl === url;
 
                   return (
-                    <button
+                    <Button variant="none"
                       key={size}
                       type="button"
                       onClick={() => setDraftSize(size)}
@@ -231,17 +232,17 @@ export default function ImageLibraryPicker({
                           <Check className="size-3.5" />
                         </span>
                       ) : null}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={handleConfirmSize}
                 className="w-full rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground dark:text-black"
               >
                 {confirmLabel(draftSize)}
-              </button>
+              </Button>
             </div>
           ) : isLoading ? (
             <div className="grid grid-cols-4 gap-2">
@@ -255,13 +256,13 @@ export default function ImageLibraryPicker({
           ) : isError ? (
             <div className="rounded-xl border border-dashed border-border bg-muted/20 px-4 py-10 text-center">
               <p className="text-sm text-foreground">Could not load images</p>
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={() => void refetch()}
                 className="mt-3 text-xs font-semibold text-accent hover:underline"
               >
                 Retry
-              </button>
+              </Button>
             </div>
           ) : images.length === 0 ? (
             <div className="space-y-3">
@@ -281,7 +282,7 @@ export default function ImageLibraryPicker({
                 const isSelected = selectedImageId === image.id;
 
                 return (
-                  <button
+                  <Button variant="none"
                     key={image.id}
                     type="button"
                     onClick={() => {
@@ -311,7 +312,7 @@ export default function ImageLibraryPicker({
                         <Check className="size-3" />
                       </span>
                     ) : null}
-                  </button>
+                  </Button>
                 );
               })}
             </div>

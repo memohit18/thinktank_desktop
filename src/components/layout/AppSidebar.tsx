@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -128,20 +129,20 @@ export default function AppSidebar() {
         </Link>
 
         {isMobileNav ? (
-          <button
+          <Button variant="none" debounce={false}
             type="button"
             aria-label="Close navigation"
             onClick={closeMobile}
             className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-sidebar-text transition-colors hover:bg-sidebar-hover-bg hover:text-sidebar-hover-fg"
           >
             <X className="size-4" />
-          </button>
+          </Button>
         ) : null}
       </div>
 
       <div className={`shrink-0 ${collapsed ? 'px-2 pb-3' : 'px-3 pb-4'}`}>
         {collapsed ? (
-          <button
+          <Button variant="none" debounce={false}
             type="button"
             title="Quick jump (⌘K)"
             onClick={() => {
@@ -151,7 +152,7 @@ export default function AppSidebar() {
             className="flex w-full items-center justify-center rounded-2xl border border-sidebar-border bg-panel-elevated/60 py-2.5 text-sidebar-text transition-colors hover:bg-sidebar-hover-bg hover:text-sidebar-hover-fg"
           >
             <Search className="size-4" />
-          </button>
+          </Button>
         ) : (
           <label className="relative block">
             <span className="sr-only">Quick jump</span>

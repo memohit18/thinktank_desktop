@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useMemo, useState } from 'react';
 import { useGetDailyActivityQuery } from '@/lib/services/userProgressApi';
@@ -94,7 +95,7 @@ export default function DailyActivityCalendar({
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <button
+          <Button variant="none" debounce={false}
             type="button"
             onClick={() => setMonthKey((current) => shiftMonthKey(current, -1))}
             aria-label="Previous month"
@@ -103,8 +104,8 @@ export default function DailyActivityCalendar({
             }`}
           >
             <ChevronLeftIcon className={isDashboard ? 'size-4' : 'size-3.5'} />
-          </button>
-          <button
+          </Button>
+          <Button variant="none" debounce={false}
             type="button"
             onClick={() => setMonthKey(formatMonthKey(new Date()))}
             className={`rounded-lg border border-border font-semibold text-foreground transition-colors hover:bg-muted ${
@@ -114,8 +115,8 @@ export default function DailyActivityCalendar({
             }`}
           >
             Today
-          </button>
-          <button
+          </Button>
+          <Button variant="none" debounce={false}
             type="button"
             onClick={() => setMonthKey((current) => shiftMonthKey(current, 1))}
             aria-label="Next month"
@@ -124,7 +125,7 @@ export default function DailyActivityCalendar({
             }`}
           >
             <ChevronRightIcon className={isDashboard ? 'size-4' : 'size-3.5'} />
-          </button>
+          </Button>
         </div>
       </div>
 

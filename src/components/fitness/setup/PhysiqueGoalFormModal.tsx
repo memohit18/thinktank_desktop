@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { FormEvent, useEffect, useState } from 'react';
 import { Loader2, Save, X } from 'lucide-react';
@@ -111,7 +112,7 @@ export default function PhysiqueGoalFormModal({
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Close goal dialog"
         className="absolute inset-0 cursor-default"
@@ -128,14 +129,14 @@ export default function PhysiqueGoalFormModal({
             <h2 className="text-lg font-semibold text-foreground">{title}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{description}</p>
           </div>
-          <button
+          <Button variant="none"
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
             className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-muted disabled:opacity-50"
           >
             <X className="size-4" />
-          </button>
+          </Button>
         </div>
 
         <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
@@ -219,15 +220,15 @@ export default function PhysiqueGoalFormModal({
           {error ? <p className="text-xs text-red-500">{error}</p> : null}
 
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <button
+            <Button variant="none"
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
               className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button variant="none"
               type="submit"
               disabled={isSubmitting}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground disabled:opacity-50 dark:text-black"
@@ -238,7 +239,7 @@ export default function PhysiqueGoalFormModal({
                 <Save className="size-4" />
               )}
               {isImageOnly ? 'Save image' : 'Create goal'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { FITNESS_SETUP_STEPS } from '@/lib/fitness/constants';
 import type { FitnessSetupStepId } from '@/lib/fitness/types';
@@ -25,7 +26,7 @@ export default function FitnessStepper({
 
         return (
           <li key={step.id} className="flex items-center gap-2">
-            <button
+            <Button variant="none" debounce={false}
               type="button"
               disabled={!isClickable}
               onClick={() => onStepClick?.(step.id)}
@@ -47,7 +48,7 @@ export default function FitnessStepper({
                 {index + 1}
               </span>
               <span className="hidden sm:inline">{step.shortLabel}</span>
-            </button>
+            </Button>
             {index < FITNESS_SETUP_STEPS.length - 1 ? (
               <span
                 aria-hidden

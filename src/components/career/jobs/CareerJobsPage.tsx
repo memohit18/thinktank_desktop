@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -121,7 +122,7 @@ export default function CareerJobsPage() {
                 const active = filter === item.id;
                 const count = counts[item.id];
                 return (
-                  <button
+                  <Button variant="none"
                     key={item.id}
                     type="button"
                     onClick={() => setFilter(item.id)}
@@ -133,7 +134,7 @@ export default function CareerJobsPage() {
                   >
                     {item.label}
                     <span className="ml-1.5 opacity-70">{count}</span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -203,7 +204,7 @@ export default function CareerJobsPage() {
               </ul>
               {canLoadMore ? (
                 <div className="flex justify-center pt-2">
-                  <button
+                  <Button variant="none"
                     type="button"
                     disabled={jobsQuery.isFetching}
                     onClick={() => {
@@ -215,7 +216,7 @@ export default function CareerJobsPage() {
                     {jobsQuery.isFetching
                       ? 'Loading…'
                       : `Load more (${items.length} of ${total})`}
-                  </button>
+                  </Button>
                 </div>
               ) : null}
             </>

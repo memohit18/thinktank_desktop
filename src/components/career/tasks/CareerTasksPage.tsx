@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import Link from 'next/link';
 import {
@@ -142,7 +143,7 @@ export default function CareerTasksPage() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2 self-start">
-            <button
+            <Button variant="none"
               type="button"
               onClick={() => void tasksQuery.refetch()}
               disabled={tasksQuery.isFetching}
@@ -152,8 +153,8 @@ export default function CareerTasksPage() {
                 className={`size-3.5 ${tasksQuery.isFetching ? 'animate-spin' : ''}`}
               />
               Refresh
-            </button>
-            <button
+            </Button>
+            <Button variant="none"
               type="button"
               disabled={isLocked || maintainState.isLoading}
               onClick={() => {
@@ -173,7 +174,7 @@ export default function CareerTasksPage() {
             >
               <ArrowRight className="size-3.5" />
               {maintainState.isLoading ? 'Enqueueing…' : 'Enqueue maintain'}
-            </button>
+            </Button>
           </div>
         </header>
 
@@ -317,7 +318,7 @@ function QueueBoard({
                     key={task.id}
                     className="flex shrink-0 items-center gap-3"
                   >
-                    <button
+                    <Button variant="none"
                       type="button"
                       onClick={() => onSelect(task.id)}
                       className={`relative box-border flex h-[124px] w-[168px] shrink-0 flex-col gap-2 overflow-hidden rounded-xl border px-3 py-3 text-left transition ${
@@ -372,7 +373,7 @@ function QueueBoard({
                       <p className="truncate font-mono text-[10px] text-muted-foreground">
                         {task.queueName}
                       </p>
-                    </button>
+                    </Button>
                     {index < queue.length - 1 ? (
                       <span
                         className="flex w-4 shrink-0 items-center justify-center text-base text-muted-foreground"
@@ -441,7 +442,7 @@ function ProcessedRail({
           const failed = task.status === 'failed';
           const TypeIcon = typeIcon(task.type);
           return (
-            <button
+            <Button variant="none"
               key={task.id}
               type="button"
               onClick={() => onSelect(task.id)}
@@ -469,7 +470,7 @@ function ProcessedRail({
               <span className="truncate font-mono text-[10px] text-muted-foreground">
                 {formatWhen(task.updatedAt)}
               </span>
-            </button>
+            </Button>
           );
         })}
         </div>
@@ -541,7 +542,7 @@ function TaskInspector({
         </div>
         <div className="flex flex-wrap gap-2">
           {inFlight ? (
-            <button
+            <Button variant="none"
               type="button"
               disabled={isLocked || cancelState.isLoading}
               onClick={() => {
@@ -560,7 +561,7 @@ function TaskInspector({
               className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
             >
               Cancel
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>
@@ -639,7 +640,7 @@ function TaskInspector({
                 className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-accent"
               />
               <div className="flex flex-wrap gap-2">
-                <button
+                <Button variant="none"
                   type="button"
                   disabled={
                     isLocked || commentState.isLoading || !draft.trim()
@@ -667,8 +668,8 @@ function TaskInspector({
                   className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                 >
                   Add comment
-                </button>
-                <button
+                </Button>
+                <Button variant="none"
                   type="button"
                   disabled={isLocked || resolveState.isLoading}
                   onClick={() => {
@@ -686,8 +687,8 @@ function TaskInspector({
                   className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                 >
                   Acknowledge
-                </button>
-                <button
+                </Button>
+                <Button variant="none"
                   type="button"
                   disabled={isLocked || resolveState.isLoading}
                   onClick={() => {
@@ -705,7 +706,7 @@ function TaskInspector({
                   className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                 >
                   Mark resolved
-                </button>
+                </Button>
               </div>
             </>
           ) : null}

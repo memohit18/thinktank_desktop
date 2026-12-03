@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { usePathname } from 'next/navigation';
 import AppSidebar from '@/components/layout/AppSidebar';
@@ -46,7 +47,7 @@ export default function ProtectedShell({
       } ${sidebarPad}`}
     >
       {mobileOpen ? (
-        <button
+        <Button variant="none" debounce={false}
           type="button"
           aria-label="Close navigation"
           className="fixed inset-0 z-40 bg-black/40 lg:hidden"

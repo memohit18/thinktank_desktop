@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import type { UserProgressStatus } from '@/lib/code/userProgressTypes';
 
@@ -101,7 +102,7 @@ export default function ProgressOverview({
               : selectedStatus === chip.status;
 
           return (
-            <button
+            <Button variant="none"
               key={chip.status}
               type="button"
               onClick={() => onStatusChange(chip.status)}
@@ -119,7 +120,7 @@ export default function ProgressOverview({
               >
                 {count}
               </span>
-            </button>
+            </Button>
           );
         })}
       </div>

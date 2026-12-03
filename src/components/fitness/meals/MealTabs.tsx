@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import {
   MEAL_TYPE_LABELS,
@@ -27,7 +28,7 @@ export default function MealTabs({
         const count = counts?.[type];
 
         return (
-          <button
+          <Button variant="none" debounce={false}
             key={type}
             type="button"
             onClick={() => onChange(type)}
@@ -41,7 +42,7 @@ export default function MealTabs({
             {typeof count === 'number' ? (
               <span className="text-[10px] opacity-80">{count}</span>
             ) : null}
-          </button>
+          </Button>
         );
       })}
     </div>

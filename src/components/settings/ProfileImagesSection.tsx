@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import { ImageIcon, RefreshCw, Trash2, Upload } from 'lucide-react';
@@ -55,7 +56,7 @@ export default function ProfileImagesSection() {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
+            <Button variant="none"
               type="button"
               onClick={() => void refetch()}
               disabled={isFetching || busy}
@@ -65,8 +66,8 @@ export default function ProfileImagesSection() {
                 className={`size-4 ${isFetching ? 'animate-spin' : ''}`}
               />
               Refresh
-            </button>
-            <button
+            </Button>
+            <Button variant="none"
               type="button"
               onClick={() => setUploadOpen(true)}
               disabled={busy}
@@ -74,7 +75,7 @@ export default function ProfileImagesSection() {
             >
               <Upload className="size-4" />
               Upload
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -93,16 +94,16 @@ export default function ProfileImagesSection() {
               <p className="text-sm font-semibold text-foreground">
                 Could not load images
               </p>
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={() => void refetch()}
                 className="mt-4 rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted"
               >
                 Retry
-              </button>
+              </Button>
             </div>
           ) : images.length === 0 ? (
-            <button
+            <Button variant="none"
               type="button"
               onClick={() => setUploadOpen(true)}
               className="flex w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-muted/20 px-6 py-12 text-center transition-colors hover:bg-muted/40"
@@ -118,7 +119,7 @@ export default function ProfileImagesSection() {
                   Upload a profile image to get started.
                 </p>
               </div>
-            </button>
+            </Button>
           ) : (
             <>
               <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
@@ -129,7 +130,7 @@ export default function ProfileImagesSection() {
                       key={image.id}
                       className="group relative w-28 shrink-0 overflow-hidden rounded-xl border border-border bg-muted/20 transition hover:border-accent/50 sm:w-32"
                     >
-                      <button
+                      <Button variant="none"
                         type="button"
                         onClick={() => setSelected(image)}
                         className="block w-full text-left"
@@ -152,9 +153,9 @@ export default function ProfileImagesSection() {
                               : ''}
                           </p>
                         </div>
-                      </button>
+                      </Button>
 
-                      <button
+                      <Button variant="none"
                         type="button"
                         disabled={busy}
                         onClick={(event) => {
@@ -165,7 +166,7 @@ export default function ProfileImagesSection() {
                         aria-label={`Delete ${image.originalFileName}`}
                       >
                         <Trash2 className="size-3.5" />
-                      </button>
+                      </Button>
                     </div>
                   );
                 })}
@@ -200,7 +201,7 @@ export default function ProfileImagesSection() {
 
       {pendingDelete ? (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-          <button
+          <Button variant="none"
             type="button"
             aria-label="Close delete confirmation"
             className="absolute inset-0 cursor-default"
@@ -229,15 +230,15 @@ export default function ProfileImagesSection() {
               . This action cannot be undone.
             </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button
+              <Button variant="none"
                 type="button"
                 disabled={busy}
                 onClick={() => setPendingDelete(null)}
                 className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button variant="none"
                 type="button"
                 disabled={busy}
                 onClick={() => void handleConfirmDelete()}
@@ -245,7 +246,7 @@ export default function ProfileImagesSection() {
               >
                 <Trash2 className="size-3.5" />
                 {isDeleting ? 'Deleting…' : 'Delete'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

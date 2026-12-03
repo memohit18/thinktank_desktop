@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
@@ -135,7 +136,7 @@ export default function CareerAgentWorkspacePage() {
                 {definitions.map((def) => {
                   const active = selected.includes(def.key);
                   return (
-                    <button
+                    <Button variant="none"
                       key={def.key}
                       type="button"
                       onClick={() => toggleAgent(def.key)}
@@ -148,14 +149,14 @@ export default function CareerAgentWorkspacePage() {
                     >
                       <span className="block font-semibold">{def.name}</span>
                       <span className="mt-0.5 block opacity-80">{def.key}</span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
             )}
           </div>
 
-          <button
+          <Button variant="none"
             type="button"
             disabled={busy || instruction.trim().length < 8}
             onClick={() => {
@@ -180,7 +181,7 @@ export default function CareerAgentWorkspacePage() {
             className="mt-5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
           >
             {createState.isLoading ? 'Planning…' : 'Create plan'}
-          </button>
+          </Button>
         </section>
 
         <section className="space-y-4">
@@ -198,13 +199,13 @@ export default function CareerAgentWorkspacePage() {
           {hasExecutionData && execQuery.isError && !sessionExpired ? (
             <p className="rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
               Couldn’t refresh just now — showing the last loaded executions.{' '}
-              <button
+              <Button variant="none"
                 type="button"
                 className="font-medium text-foreground underline-offset-2 hover:underline"
                 onClick={() => void execQuery.refetch()}
               >
                 Retry
-              </button>
+              </Button>
             </p>
           ) : null}
           {execQuery.isLoading && !hasExecutionData ? (
@@ -264,7 +265,7 @@ export default function CareerAgentWorkspacePage() {
                       <div className="flex flex-wrap gap-2">
                         {pendingApproval ? (
                           <>
-                            <button
+                            <Button variant="none"
                               type="button"
                               disabled={busy}
                               onClick={() => {
@@ -292,8 +293,8 @@ export default function CareerAgentWorkspacePage() {
                               className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                             >
                               Approve & run
-                            </button>
-                            <button
+                            </Button>
+                            <Button variant="none"
                               type="button"
                               disabled={busy}
                               onClick={() => {
@@ -320,11 +321,11 @@ export default function CareerAgentWorkspacePage() {
                               className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                             >
                               Reject
-                            </button>
+                            </Button>
                           </>
                         ) : null}
                         {canRun ? (
-                          <button
+                          <Button variant="none"
                             type="button"
                             disabled={busy}
                             onClick={() => {
@@ -343,10 +344,10 @@ export default function CareerAgentWorkspacePage() {
                             className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                           >
                             Run
-                          </button>
+                          </Button>
                         ) : null}
                         {canResume ? (
-                          <button
+                          <Button variant="none"
                             type="button"
                             disabled={busy}
                             onClick={() => {
@@ -365,10 +366,10 @@ export default function CareerAgentWorkspacePage() {
                             className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                           >
                             Resume
-                          </button>
+                          </Button>
                         ) : null}
                         {canCancel ? (
-                          <button
+                          <Button variant="none"
                             type="button"
                             disabled={busy}
                             onClick={() => {
@@ -387,7 +388,7 @@ export default function CareerAgentWorkspacePage() {
                             className="rounded-xl border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60"
                           >
                             Cancel
-                          </button>
+                          </Button>
                         ) : null}
                       </div>
                     </div>

@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { Droplets } from 'lucide-react';
 import CompletionRing from '@/components/fitness/execution/CompletionRing';
@@ -44,7 +45,7 @@ export default function WaterTracker({
           </p>
           <div className="flex flex-wrap gap-1">
             {QUICK_ADDS.map((amount) => (
-              <button
+              <Button variant="none"
                 key={amount}
                 type="button"
                 disabled={isLogging}
@@ -52,7 +53,7 @@ export default function WaterTracker({
                 className="rounded-md border border-border bg-muted/40 px-2 py-1 text-[10px] font-semibold text-foreground transition hover:bg-muted disabled:opacity-50"
               >
                 +{amount}ml
-              </button>
+              </Button>
             ))}
           </div>
         </div>

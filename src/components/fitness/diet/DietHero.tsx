@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { Download, History } from 'lucide-react';
 import { formatGoalLabel } from '@/lib/fitness/diet/dietResponse';
@@ -88,26 +89,26 @@ export default function DietHero({
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button
+            <Button variant="none"
               type="button"
               onClick={onOpenHistory}
               className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
             >
               <History className="size-3.5" />
               History
-            </button>
+            </Button>
             <RegenerateButton
               isLoading={isRegenerating}
               onClick={onRegenerate}
             />
-            <button
+            <Button variant="none"
               type="button"
               onClick={onDownloadPdf}
               className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
             >
               <Download className="size-3.5" />
               PDF
-            </button>
+            </Button>
           </div>
         </div>
 

@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { Pencil } from 'lucide-react';
 
@@ -21,14 +22,14 @@ export default function ReviewCard({ title, value, onEdit }: ReviewCardProps) {
           </p>
         </div>
         {onEdit ? (
-          <button
+          <Button variant="none"
             type="button"
             onClick={onEdit}
             className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Pencil className="size-3.5" />
             Edit
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>

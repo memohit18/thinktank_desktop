@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
@@ -28,7 +29,7 @@ export default function MealNotesDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Close notes dialog"
         className="absolute inset-0 cursor-default"
@@ -44,13 +45,13 @@ export default function MealNotesDialog({
                 : 'Optional note for this meal'}
             </p>
           </div>
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted"
           >
             <X className="size-4" />
-          </button>
+          </Button>
         </div>
 
         <textarea
@@ -62,21 +63,21 @@ export default function MealNotesDialog({
         />
 
         <div className="mt-4 flex justify-end gap-2">
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button variant="none"
             type="button"
             disabled={isSubmitting}
             onClick={() => onSave(notes.trim())}
             className="rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
           >
             {isSubmitting ? 'Saving…' : 'Save & Mark Ate'}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

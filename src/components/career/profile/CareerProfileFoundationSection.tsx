@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
@@ -208,7 +209,7 @@ function SkillBlock({
           <p className="text-sm text-muted-foreground">No skills yet</p>
         ) : (
           items.map((item) => (
-            <button
+            <Button variant="none"
               key={item.id}
               type="button"
               disabled={deleteState.isLoading}
@@ -229,7 +230,7 @@ function SkillBlock({
             >
               {item.name}
               {item.proficiency ? ` · ${item.proficiency}` : ''} ×
-            </button>
+            </Button>
           ))
         )}
       </div>
@@ -450,7 +451,7 @@ function AddButton({
   onClick: () => void;
 }) {
   return (
-    <button
+    <Button variant="none"
       type="button"
       disabled={disabled}
       onClick={onClick}
@@ -458,7 +459,7 @@ function AddButton({
     >
       <Plus className="size-4" />
       Add
-    </button>
+    </Button>
   );
 }
 
@@ -470,7 +471,7 @@ function IconDelete({
   onClick: () => void;
 }) {
   return (
-    <button
+    <Button variant="none"
       type="button"
       disabled={disabled}
       onClick={onClick}
@@ -478,7 +479,7 @@ function IconDelete({
       aria-label="Delete"
     >
       <Trash2 className="size-4" />
-    </button>
+    </Button>
   );
 }
 

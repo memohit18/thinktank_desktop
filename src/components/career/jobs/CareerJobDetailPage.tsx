@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
@@ -110,7 +111,7 @@ export default function CareerJobDetailPage({
             {salary ? ` · ${salary}` : ''}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button
+            <Button variant="none"
               type="button"
               disabled={isLocked || matchState.isLoading}
               onClick={() => {
@@ -129,9 +130,9 @@ export default function CareerJobDetailPage({
               className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
             >
               Rematch
-            </button>
+            </Button>
             {intel ? (
-              <button
+              <Button variant="none"
                 type="button"
                 disabled={isLocked || refreshState.isLoading}
                 onClick={() => {
@@ -153,9 +154,9 @@ export default function CareerJobDetailPage({
                 className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
               >
                 Refresh company intel
-              </button>
+              </Button>
             ) : null}
-            <button
+            <Button variant="none"
               type="button"
               disabled={isLocked || applicationState.isLoading}
               onClick={() => {
@@ -179,7 +180,7 @@ export default function CareerJobDetailPage({
               className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
             >
               Prepare application
-            </button>
+            </Button>
             <Link
               href="/career/applications"
               className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
@@ -306,7 +307,7 @@ export default function CareerJobDetailPage({
                             {contact.verificationStatus}
                           </p>
                         </div>
-                        <button
+                        <Button variant="none"
                           type="button"
                           disabled={isLocked || draftState.isLoading}
                           onClick={() => {
@@ -330,7 +331,7 @@ export default function CareerJobDetailPage({
                           className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-60"
                         >
                           Draft outreach
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>

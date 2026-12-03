@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import Link from 'next/link';
 import {
@@ -137,7 +138,7 @@ export default function JobMatchCard({
             </a>
           ) : null}
           {onRematch ? (
-            <button
+            <Button variant="none" debounce={false}
               type="button"
               disabled={rematching}
               onClick={onRematch}
@@ -147,7 +148,7 @@ export default function JobMatchCard({
                 className={`size-3.5 ${rematching ? 'animate-spin' : ''}`}
               />
               Rematch
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>

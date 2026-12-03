@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useMemo, useState } from 'react';
 import type { ProgressPhotoSet } from '@/lib/fitness/progress/types';
@@ -46,7 +47,7 @@ export default function PhotoComparison({ photos }: PhotoComparisonProps) {
         </div>
         <div className="flex gap-2">
           {(['front', 'side', 'back'] as const).map((item) => (
-            <button
+            <Button variant="none"
               key={item}
               type="button"
               onClick={() => {
@@ -60,7 +61,7 @@ export default function PhotoComparison({ photos }: PhotoComparisonProps) {
               }`}
             >
               {item}
-            </button>
+            </Button>
           ))}
         </div>
       </div>

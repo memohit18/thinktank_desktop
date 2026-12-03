@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import { Loader2, X } from 'lucide-react';
@@ -58,7 +59,7 @@ export default function ProgressEntryDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 backdrop-blur-sm sm:items-center">
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Close progress entry dialog"
         className="absolute inset-0"
@@ -74,14 +75,14 @@ export default function ProgressEntryDialog({
               One entry per day — today&apos;s log will be upserted.
             </p>
           </div>
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label="Close"
           >
             <X className="size-4" />
-          </button>
+          </Button>
         </div>
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
@@ -110,14 +111,14 @@ export default function ProgressEntryDialog({
         </div>
 
         <div className="flex gap-2 border-t border-border px-5 py-4">
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="flex-1 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button variant="none"
             type="button"
             disabled={isSaving}
             onClick={() => {
@@ -146,7 +147,7 @@ export default function ProgressEntryDialog({
           >
             {isSaving ? <Loader2 className="size-4 animate-spin" /> : null}
             Save
-          </button>
+          </Button>
         </div>
       </div>
     </div>

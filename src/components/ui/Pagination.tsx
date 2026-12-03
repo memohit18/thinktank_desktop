@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 type PaginationProps = {
   currentPage: number;
@@ -67,7 +68,7 @@ function PageButton({
   onClick: () => void;
 }) {
   return (
-    <button
+    <Button variant="none"
       type="button"
       disabled={disabled}
       onClick={onClick}
@@ -78,7 +79,7 @@ function PageButton({
       }`}
     >
       {label}
-    </button>
+    </Button>
   );
 }
 

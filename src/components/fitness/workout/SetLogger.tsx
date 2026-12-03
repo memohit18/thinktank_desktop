@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import RepInput from '@/components/fitness/workout/RepInput';
@@ -95,7 +96,7 @@ export default function SetLogger({
         </div>
       )}
 
-      <button
+      <Button variant="none"
         type="button"
         disabled={disabled || isSubmitting || !reps}
         onClick={() =>
@@ -111,7 +112,7 @@ export default function SetLogger({
           : durationBased
             ? `Log ${reps || '—'} min`
             : `Complete Set ${nextSet}`}
-      </button>
+      </Button>
     </div>
   );
 }

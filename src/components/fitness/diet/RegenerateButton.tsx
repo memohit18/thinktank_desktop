@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { Loader2, RefreshCw } from 'lucide-react';
 
@@ -14,7 +15,7 @@ export default function RegenerateButton({
   disabled = false,
 }: RegenerateButtonProps) {
   return (
-    <button
+    <Button variant="none"
       type="button"
       onClick={onClick}
       disabled={disabled || isLoading}
@@ -26,6 +27,6 @@ export default function RegenerateButton({
         <RefreshCw className="size-3.5" />
       )}
       Regenerate
-    </button>
+    </Button>
   );
 }

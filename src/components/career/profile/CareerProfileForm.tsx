@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import type { InputHTMLAttributes } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
@@ -169,21 +170,21 @@ export default function CareerProfileForm({
 
       <div className="flex flex-wrap gap-2">
         {onCancel ? (
-          <button
+          <Button variant="none"
             type="button"
             onClick={onCancel}
             className="rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted"
           >
             Cancel
-          </button>
+          </Button>
         ) : null}
-        <button
+        <Button variant="none"
           type="submit"
           disabled={isSaving}
           className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground shadow-[0_0_20px_var(--neon-glow)] transition-opacity hover:opacity-90 disabled:opacity-60 dark:text-black"
         >
           {isSaving ? 'Saving…' : submitLabel}
-        </button>
+        </Button>
       </div>
     </div>
   );

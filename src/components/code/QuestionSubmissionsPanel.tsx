@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import Pagination from '@/components/ui/Pagination';
@@ -137,14 +138,14 @@ export default function QuestionSubmissionsPanel({
 
             {submission.code ? (
               <div className="flex items-center justify-between gap-2 border-t border-border bg-card/50 px-4 py-2">
-                <button
+                <Button variant="none"
                   type="button"
                   onClick={() => onLoadCode(submission.code!)}
                   className="text-xs font-semibold text-accent transition-opacity hover:opacity-80"
                 >
                   Load in editor
-                </button>
-                <button
+                </Button>
+                <Button variant="none"
                   type="button"
                   onClick={() =>
                     setExpandedId(isExpanded ? null : submission.submissionId)
@@ -152,7 +153,7 @@ export default function QuestionSubmissionsPanel({
                   className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {isExpanded ? 'Hide code' : 'View code'}
-                </button>
+                </Button>
               </div>
             ) : null}
 

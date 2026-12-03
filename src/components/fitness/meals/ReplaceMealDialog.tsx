@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useMemo, useState } from 'react';
 import { Loader2, Search, X } from 'lucide-react';
@@ -41,7 +42,7 @@ export default function ReplaceMealDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 backdrop-blur-sm sm:items-center">
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Close replace meal dialog"
         className="absolute inset-0"
@@ -57,14 +58,14 @@ export default function ReplaceMealDialog({
                 : 'Choose a replacement food.'}
             </p>
           </div>
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label="Close"
           >
             <X className="size-4" />
-          </button>
+          </Button>
         </div>
 
         <div className="space-y-3 border-b border-border px-5 py-4">
@@ -100,13 +101,13 @@ export default function ReplaceMealDialog({
               <p className="text-sm text-muted-foreground">
                 Could not load foods.
               </p>
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={() => void refetch()}
                 className="text-xs font-semibold text-accent hover:underline"
               >
                 Retry
-              </button>
+              </Button>
             </div>
           ) : foods.length === 0 ? (
             <div className="flex min-h-32 items-center justify-center text-sm text-muted-foreground">
@@ -118,7 +119,7 @@ export default function ReplaceMealDialog({
                 const isSelected = selectedFood?.id === food.id;
                 return (
                   <li key={food.id}>
-                    <button
+                    <Button variant="none"
                       type="button"
                       onClick={() => setSelectedFood(food)}
                       className={`flex w-full items-start justify-between gap-3 rounded-xl border px-3 py-3 text-left transition-colors ${
@@ -145,7 +146,7 @@ export default function ReplaceMealDialog({
                           Selected
                         </span>
                       ) : null}
-                    </button>
+                    </Button>
                   </li>
                 );
               })}
@@ -154,14 +155,14 @@ export default function ReplaceMealDialog({
         </div>
 
         <div className="flex gap-2 border-t border-border px-5 py-4">
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="flex-1 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button variant="none"
             type="button"
             disabled={!selectedFood || isSubmitting}
             onClick={() => {
@@ -171,7 +172,7 @@ export default function ReplaceMealDialog({
             className="flex-1 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground shadow-[0_0_16px_var(--neon-glow)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 dark:text-black"
           >
             {isSubmitting ? 'Replacing…' : 'Replace'}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

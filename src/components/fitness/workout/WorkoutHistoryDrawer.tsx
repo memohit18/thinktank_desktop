@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { X } from 'lucide-react';
 import type { WorkoutHistoryItem } from '@/lib/fitness/workout/types';
@@ -20,7 +21,7 @@ export default function WorkoutHistoryDrawer({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Close history"
         className="absolute inset-0 cursor-default"
@@ -36,13 +37,13 @@ export default function WorkoutHistoryDrawer({
               Recent completed sessions
             </p>
           </div>
-          <button
+          <Button variant="none"
             type="button"
             onClick={onClose}
             className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted"
           >
             <X className="size-4" />
-          </button>
+          </Button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4">

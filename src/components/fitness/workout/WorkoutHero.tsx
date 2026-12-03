@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { History, Pause, Play, Square } from 'lucide-react';
 import type { WorkoutAnalytics, WorkoutDay } from '@/lib/fitness/workout/types';
@@ -69,14 +70,14 @@ export default function WorkoutHero({
           </div>
           <div className="flex items-start gap-3">
             {onOpenHistory ? (
-              <button
+              <Button variant="none"
                 type="button"
                 onClick={onOpenHistory}
                 className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted"
               >
                 <History className="size-3.5" />
                 History
-              </button>
+              </Button>
             ) : null}
             <div className="text-right">
               <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -91,7 +92,7 @@ export default function WorkoutHero({
 
         <div className="flex flex-wrap gap-2">
           {status === 'idle' || status === 'finished' ? (
-            <button
+            <Button variant="none"
               type="button"
               disabled={isStarting || !day}
               onClick={onStart}
@@ -99,10 +100,10 @@ export default function WorkoutHero({
             >
               <Play className="size-4" />
               {status === 'finished' ? 'Start Again' : 'Start Workout'}
-            </button>
+            </Button>
           ) : null}
           {status === 'active' ? (
-            <button
+            <Button variant="none"
               type="button"
               disabled={isPausing}
               onClick={onPause}
@@ -110,10 +111,10 @@ export default function WorkoutHero({
             >
               <Pause className="size-4" />
               Pause
-            </button>
+            </Button>
           ) : null}
           {status === 'paused' ? (
-            <button
+            <Button variant="none"
               type="button"
               disabled={isResuming}
               onClick={onResume}
@@ -121,10 +122,10 @@ export default function WorkoutHero({
             >
               <Play className="size-4" />
               Resume
-            </button>
+            </Button>
           ) : null}
           {sessionLive ? (
-            <button
+            <Button variant="none"
               type="button"
               disabled={isEnding}
               onClick={onFinish}
@@ -132,7 +133,7 @@ export default function WorkoutHero({
             >
               <Square className="size-4" />
               Finish
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>

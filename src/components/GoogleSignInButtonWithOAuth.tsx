@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useRef, useState } from 'react';
 import { useGoogleOAuth } from '@react-oauth/google';
@@ -166,7 +167,7 @@ export default function GoogleSignInButtonWithOAuth({
   if (embedded) {
     return (
       <div className="space-y-2">
-        <button
+        <Button variant="none"
           type="button"
           disabled={disabled}
           onClick={() => onErrorRef.current?.()}
@@ -174,7 +175,7 @@ export default function GoogleSignInButtonWithOAuth({
         >
           <GoogleIcon />
           {label}
-        </button>
+        </Button>
         <p className="text-center text-xs text-muted-foreground">
           Google sign-in needs Chrome or Safari. In this preview, use email
           instead.

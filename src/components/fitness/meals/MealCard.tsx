@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { Undo2, UtensilsCrossed } from 'lucide-react';
 import CompleteButton from '@/components/fitness/meals/CompleteButton';
@@ -70,7 +71,7 @@ export default function MealCard({
             {meal.status}
           </span>
           {isDone && onUndo ? (
-            <button
+            <Button variant="none"
               type="button"
               disabled={isActing}
               onClick={() => onUndo(meal.id)}
@@ -78,7 +79,7 @@ export default function MealCard({
             >
               <Undo2 className="size-3" />
               Undo
-            </button>
+            </Button>
           ) : null}
         </div>
       </div>
@@ -131,14 +132,14 @@ export default function MealCard({
                 />
               ) : null}
               {onReplace && meal.canSwap !== false ? (
-                <button
+                <Button variant="none"
                   type="button"
                   disabled={isActing}
                   onClick={() => onReplace(meal.id)}
                   className="inline-flex flex-1 items-center justify-center rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs font-semibold text-accent transition-colors hover:bg-muted disabled:opacity-50"
                 >
                   Replace
-                </button>
+                </Button>
               ) : null}
             </div>
           ) : null}

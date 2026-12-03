@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useMemo, useRef, useState, type TouchEvent } from 'react';
 import FitnessApiErrorState from '@/components/fitness/FitnessApiErrorState';
@@ -219,14 +220,14 @@ export default function MealsPage() {
               Generate a weekly meal plan from your active diet to start tracking
               today&apos;s meals.
             </p>
-            <button
+            <Button variant="none"
               type="button"
               disabled={isGenerating}
               onClick={() => void generate()}
               className="mt-6 inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground shadow-[0_0_24px_var(--neon-glow)] transition-opacity hover:opacity-90 disabled:opacity-60 dark:text-black"
             >
               {isGenerating ? 'Generating…' : 'Generate Meal Plan'}
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="grid gap-6 lg:grid-cols-[1.45fr_0.85fr]">
@@ -241,13 +242,13 @@ export default function MealsPage() {
                       Log ate, half portion, skip, replace, or add a note. Undo if you tapped the wrong one.
                     </p>
                   </div>
-                  <button
+                  <Button variant="none"
                     type="button"
                     onClick={() => setAddEatenOpen(true)}
                     className="inline-flex shrink-0 items-center justify-center rounded-xl border border-accent/40 bg-accent/10 px-4 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent/15"
                   >
                     Add a meal you ate
-                  </button>
+                  </Button>
                 </div>
                 <MealTabs
                   activeType={mealType}

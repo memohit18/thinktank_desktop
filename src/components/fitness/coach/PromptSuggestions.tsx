@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { AI_SUGGESTED_PROMPTS } from '@/lib/fitness/coach/constants';
 
@@ -24,7 +25,7 @@ export default function PromptSuggestions({
       )}
       <div className="flex flex-wrap gap-2">
         {prompts.map((prompt) => (
-          <button
+          <Button variant="none" debounce={false}
             key={prompt}
             type="button"
             disabled={disabled}
@@ -32,7 +33,7 @@ export default function PromptSuggestions({
             className="rounded-full border border-border bg-muted/30 px-3 py-1.5 text-left text-xs font-medium text-foreground transition hover:bg-muted disabled:opacity-50"
           >
             {prompt}
-          </button>
+          </Button>
         ))}
       </div>
     </div>

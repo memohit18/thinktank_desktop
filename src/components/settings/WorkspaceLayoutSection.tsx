@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { AlignCenter, Maximize2, Pin, MousePointerClick } from 'lucide-react';
 import { useSettings } from '@/providers/SettingsProvider';
@@ -115,7 +116,7 @@ function SegmentedControl({
       {options.map((option) => {
         const active = option.value === value;
         return (
-          <button
+          <Button variant="none" debounce={false}
             key={option.value}
             type="button"
             aria-pressed={active}
@@ -128,7 +129,7 @@ function SegmentedControl({
           >
             {option.icon}
             {option.label}
-          </button>
+          </Button>
         );
       })}
     </div>

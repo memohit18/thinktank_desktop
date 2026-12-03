@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { COLOR_THEME_OPTIONS } from '@/lib/settings/colorTheme';
 import type { ColorThemeId } from '@/lib/settings/types';
@@ -23,7 +24,7 @@ export default function ThemeSettingsSection() {
             const isActive = settings.colorTheme === option.id;
 
             return (
-              <button
+              <Button variant="none" debounce={false}
                 key={option.id}
                 type="button"
                 onClick={() => setColorTheme(option.id as ColorThemeId)}
@@ -54,7 +55,7 @@ export default function ThemeSettingsSection() {
                 <p className="mt-1 text-xs text-muted-foreground">
                   {option.description}
                 </p>
-              </button>
+              </Button>
             );
           })}
         </div>

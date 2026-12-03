@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import Link from 'next/link';
 import { ArrowLeft, Check, CloudUpload, Loader2 } from 'lucide-react';
@@ -60,7 +61,7 @@ export default function BoardToolbar({
         </div>
 
         {isDraft ? (
-          <button
+          <Button variant="none"
             type="button"
             onClick={onSaveToAccount}
             disabled={isSavingToAccount}
@@ -72,7 +73,7 @@ export default function BoardToolbar({
               <CloudUpload className="size-3.5" />
             )}
             Save to account
-          </button>
+          </Button>
         ) : null}
       </div>
     </header>

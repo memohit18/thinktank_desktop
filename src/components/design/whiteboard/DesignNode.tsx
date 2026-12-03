@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { memo } from 'react';
 import { Handle, Position, useReactFlow, type NodeProps } from '@xyflow/react';
@@ -33,7 +34,7 @@ function DesignNodeComponent({ id, data, selected }: NodeProps<DesignNode>) {
       } ${isBoundary ? 'border-dashed bg-muted/40' : ''}`}
       style={{ borderColor: selected ? undefined : `${accent}55` }}
     >
-      <button
+      <Button variant="none"
         type="button"
         aria-label="Delete component"
         title="Delete"
@@ -46,7 +47,7 @@ function DesignNodeComponent({ id, data, selected }: NodeProps<DesignNode>) {
         }`}
       >
         <X className="size-3" strokeWidth={2.5} />
-      </button>
+      </Button>
 
       <Handle
         type="target"

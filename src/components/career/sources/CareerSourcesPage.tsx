@@ -2,12 +2,12 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { Bot, Loader2, ShieldCheck } from 'lucide-react';
+import { Bot, History, Loader2, ShieldCheck } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
+import Button from '@/components/ui/Button';
 import Select from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
-import { useExclusiveAction } from '@/hooks/useExclusiveAction';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
   useClearJobFeedMutation,
@@ -22,8 +22,8 @@ import {
 } from '@/lib/services/jobAgentApi';
 import { RTK_QUERY_FRESH_CACHE } from '@/lib/services/rtkQueryDefaults';
 
-const PULSE_POLL_ACTIVE_MS = 2000;
-const PULSE_POLL_IDLE_MS = 8000;
+const PULSE_POLL_MS = 2000;
+const PULSE_POLL_TAIL_MS = 6000;
 
 function formatReasonCounts(reasons: Record<string, number>) {
   return Object.entries(reasons)
@@ -40,25 +40,27 @@ function isSyncInFlight(status?: string | null) {
 
 export default function CareerSourcesPage() {
   const { showToast } = useToast();
-  const { isLocked, runExclusive } = useExclusiveAction({ cooldownMs: 500 });
-  const [pulsePollMs, setPulsePollMs] = useState(PULSE_POLL_ACTIVE_MS);
+  /** Polling off until Sync — then only while this tab is focused. */
+  const [pollAfterSync, setPollAfterSync] = useState(false);
+  /** Done AI / validation stay in History; live work shows by default. */
+  const [showPulseHistory, setShowPulseHistory] = useState(false);
   const definitionsQuery = useGetJobSourceDefinitionsQuery(
     undefined,
     RTK_QUERY_FRESH_CACHE,
   );
   const sourcesQuery = useGetJobSourcesQuery(undefined, {
     ...RTK_QUERY_FRESH_CACHE,
-    pollingInterval: pulsePollMs,
+    pollingInterval: pollAfterSync ? PULSE_POLL_MS : 0,
     skipPollingIfUnfocused: true,
   });
   const syncRunsQuery = useGetJobSyncRunsQuery(undefined, {
     ...RTK_QUERY_FRESH_CACHE,
-    pollingInterval: pulsePollMs,
+    pollingInterval: pollAfterSync ? PULSE_POLL_MS : 0,
     skipPollingIfUnfocused: true,
   });
   const pulseQuery = useGetDiscoveryPulseQuery(undefined, {
     ...RTK_QUERY_FRESH_CACHE,
-    pollingInterval: pulsePollMs,
+    pollingInterval: pollAfterSync ? PULSE_POLL_MS : 0,
     skipPollingIfUnfocused: true,
   });
   const gmailQuery = useGetGmailStatusQuery(undefined, RTK_QUERY_FRESH_CACHE);
@@ -120,70 +122,63 @@ export default function CareerSourcesPage() {
   );
 
   async function onCreate() {
-    await runExclusive(async () => {
-      if (!definitionId) {
-        showToast('Pick a source definition', 'error');
-        return;
-      }
+    if (!definitionId) {
+      showToast('Pick a source definition', 'error');
+      return;
+    }
 
-      const configJson: Record<string, unknown> = {};
-      if (selected?.key === 'greenhouse' && boardToken.trim()) {
-        configJson.boardToken = boardToken.trim();
-        if (companyName.trim()) configJson.companyName = companyName.trim();
-      }
-      if (selected?.key === 'lever' && site.trim()) {
-        configJson.site = site.trim();
-        if (companyName.trim()) configJson.companyName = companyName.trim();
-      }
-      if (selected?.key === 'ashby' && boardName.trim()) {
-        configJson.boardName = boardName.trim();
-        if (companyName.trim()) configJson.companyName = companyName.trim();
-      }
+    const configJson: Record<string, unknown> = {};
+    if (selected?.key === 'greenhouse' && boardToken.trim()) {
+      configJson.boardToken = boardToken.trim();
+      if (companyName.trim()) configJson.companyName = companyName.trim();
+    }
+    if (selected?.key === 'lever' && site.trim()) {
+      configJson.site = site.trim();
+      if (companyName.trim()) configJson.companyName = companyName.trim();
+    }
+    if (selected?.key === 'ashby' && boardName.trim()) {
+      configJson.boardName = boardName.trim();
+      if (companyName.trim()) configJson.companyName = companyName.trim();
+    }
 
-      try {
-        await createSource({
-          sourceDefinitionId: definitionId,
-          configJson:
-            Object.keys(configJson).length > 0 ? configJson : undefined,
-        }).unwrap();
-        showToast('Source connected', 'success');
-        setDefinitionId('');
-        setBoardToken('');
-        setSite('');
-        setBoardName('');
-        setCompanyName('');
-      } catch (error) {
-        showToast(
-          getApiErrorMessage(error, 'Could not connect source'),
-          'error',
-        );
-      }
-    });
+    try {
+      await createSource({
+        sourceDefinitionId: definitionId,
+        configJson:
+          Object.keys(configJson).length > 0 ? configJson : undefined,
+      }).unwrap();
+      showToast('Source connected', 'success');
+      setDefinitionId('');
+      setBoardToken('');
+      setSite('');
+      setBoardName('');
+      setCompanyName('');
+    } catch (error) {
+      showToast(getApiErrorMessage(error, 'Could not connect source'), 'error');
+    }
   }
 
   async function onImport() {
-    await runExclusive(async () => {
-      if (!descriptionText.trim()) {
-        showToast('Paste a job description first', 'error');
-        return;
-      }
-      try {
-        await importJob({
-          descriptionText: descriptionText.trim(),
-          title: importTitle.trim() || undefined,
-          companyName: importCompany.trim() || undefined,
-          sourceUrl: sourceUrl.trim() || undefined,
-          applyUrl: sourceUrl.trim() || undefined,
-        }).unwrap();
-        setDescriptionText('');
-        setImportTitle('');
-        setImportCompany('');
-        setSourceUrl('');
-        showToast('Job imported into your feed', 'success');
-      } catch (error) {
-        showToast(getApiErrorMessage(error, 'Import failed'), 'error');
-      }
-    });
+    if (!descriptionText.trim()) {
+      showToast('Paste a job description first', 'error');
+      return;
+    }
+    try {
+      await importJob({
+        descriptionText: descriptionText.trim(),
+        title: importTitle.trim() || undefined,
+        companyName: importCompany.trim() || undefined,
+        sourceUrl: sourceUrl.trim() || undefined,
+        applyUrl: sourceUrl.trim() || undefined,
+      }).unwrap();
+      setDescriptionText('');
+      setImportTitle('');
+      setImportCompany('');
+      setSourceUrl('');
+      showToast('Job imported into your feed', 'success');
+    } catch (error) {
+      showToast(getApiErrorMessage(error, 'Import failed'), 'error');
+    }
   }
 
   const pulse = pulseQuery.data;
@@ -203,8 +198,13 @@ export default function CareerSourcesPage() {
     sourcesQuery.isFetching;
 
   useEffect(() => {
-    setPulsePollMs(pulseLive ? PULSE_POLL_ACTIVE_MS : PULSE_POLL_IDLE_MS);
-  }, [pulseLive]);
+    if (!pollAfterSync) return;
+    if (pulseLive) return;
+    const timer = window.setTimeout(() => {
+      setPollAfterSync(false);
+    }, PULSE_POLL_TAIL_MS);
+    return () => window.clearTimeout(timer);
+  }, [pollAfterSync, pulseLive]);
 
   const loading =
     definitionsQuery.isLoading ||
@@ -228,10 +228,11 @@ export default function CareerSourcesPage() {
                 sync, then review eligible matches in Jobs.
               </p>
             </div>
-            <button
-              type="button"
-              disabled={isLocked || clearState.isLoading}
-              onClick={() => {
+            <Button
+              variant="secondary"
+              className="shrink-0 self-start"
+              loading={clearState.isLoading}
+              onClick={async () => {
                 if (
                   !window.confirm(
                     'Clear matched jobs, applications, and sync history? Profile, resume, preferences, and source connections stay.',
@@ -239,27 +240,24 @@ export default function CareerSourcesPage() {
                 ) {
                   return;
                 }
-                void runExclusive(async () => {
-                  try {
-                    const result = await clearFeed().unwrap();
-                    showToast(
-                      `Cleared ${result.deletedMatches} matches — sync again to rebuild`,
-                      'success',
-                    );
-                    void sourcesQuery.refetch();
-                    void syncRunsQuery.refetch();
-                  } catch (error) {
-                    showToast(
-                      getApiErrorMessage(error, 'Could not clear job feed'),
-                      'error',
-                    );
-                  }
-                });
+                try {
+                  const result = await clearFeed().unwrap();
+                  showToast(
+                    `Cleared ${result.deletedMatches} matches — sync again to rebuild`,
+                    'success',
+                  );
+                  void sourcesQuery.refetch();
+                  void syncRunsQuery.refetch();
+                } catch (error) {
+                  showToast(
+                    getApiErrorMessage(error, 'Could not clear job feed'),
+                    'error',
+                  );
+                }
               }}
-              className="inline-flex shrink-0 items-center self-start rounded-xl border border-border px-3.5 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60"
             >
               {clearState.isLoading ? 'Clearing…' : 'Clear job feed'}
-            </button>
+            </Button>
           </div>
 
           <div className="mt-4 space-y-2">
@@ -269,12 +267,16 @@ export default function CareerSourcesPage() {
                     className={`size-1.5 rounded-full ${
                       pulseFetching
                         ? 'animate-pulse bg-sky-500'
-                        : pulseLive
+                        : aiActive || syncInFlight
                           ? 'bg-sky-500'
                           : 'bg-muted-foreground/50'
                     }`}
                   />
-                  Live · poll {Math.round(pulsePollMs / 1000)}s
+                  {aiActive || syncInFlight
+                    ? `Live · poll ${Math.round(PULSE_POLL_MS / 1000)}s (this tab)`
+                    : pollAfterSync
+                      ? 'Finishing…'
+                      : 'Idle · poll starts on Sync'}
                   {pulseFetching ? ' · syncing' : ''}
                 </span>
                 {aiActive ? (
@@ -287,91 +289,105 @@ export default function CareerSourcesPage() {
                     Sync in flight
                   </span>
                 ) : null}
-              </div>
-
-              <div
-                className={`flex items-start gap-3 rounded-2xl border px-4 py-3 ${
-                  aiActive
-                    ? 'border-accent/40 bg-accent/5'
-                    : 'border-border bg-muted/40'
-                }`}
-              >
-                <Bot
-                  className={`mt-0.5 size-4 shrink-0 ${
-                    aiActive
-                      ? 'animate-pulse text-accent'
-                      : 'text-muted-foreground'
+                <Button
+                  variant="none"
+                  debounce={false}
+                  type="button"
+                  aria-pressed={showPulseHistory}
+                  onClick={() => setShowPulseHistory((open) => !open)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                    showPulseHistory
+                      ? 'border-accent/40 bg-accent/10 text-accent'
+                      : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
                   }`}
-                />
-                <div className="min-w-0 text-sm">
-                  {aiActive ? (
-                    <>
-                      <p className="font-medium text-foreground">
-                        {pulse?.ai.workLabel ?? 'AI Worker'} is working
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {[
-                          pulse?.ai.provider,
-                          pulse?.ai.model,
-                          pulse?.ai.startedAt
-                            ? `since ${new Date(pulse.ai.startedAt).toLocaleTimeString()}`
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ') || 'Calling model…'}
-                      </p>
-                    </>
-                  ) : pulse?.ai.lastWorkLabel ? (
-                    <>
-                      <p className="font-medium text-foreground">
-                        Last AI: {pulse.ai.lastWorkLabel}
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {[
-                          pulse.ai.lastProvider,
-                          pulse.ai.lastModel,
-                          pulse.ai.lastCompletedAt
-                            ? `finished ${new Date(pulse.ai.lastCompletedAt).toLocaleTimeString()}`
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </p>
-                    </>
-                  ) : (
-                    <p className="text-muted-foreground">
-                      No AI worker active yet — sync or rematch to see Match
-                      Scorer / Application Writer here.
-                    </p>
-                  )}
-                </div>
+                >
+                  <History className="size-3.5" />
+                  {showPulseHistory ? 'Hide history' : 'History'}
+                </Button>
               </div>
 
-              {pulse?.validation ? (
-                <div className="flex items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3">
-                  <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              {aiActive ? (
+                <div className="flex items-start gap-3 rounded-2xl border border-accent/40 bg-accent/5 px-4 py-3">
+                  <Bot className="mt-0.5 size-4 shrink-0 animate-pulse text-accent" />
                   <div className="min-w-0 text-sm">
                     <p className="font-medium text-foreground">
-                      Feed validation gate
-                      {pulse.validation.sourceKey
-                        ? ` · ${pulse.validation.sourceKey}`
-                        : ''}
+                      {pulse?.ai.workLabel ?? 'AI Worker'} is working
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      fetched {pulse.validation.fetched} · accepted{' '}
-                      {pulse.validation.accepted} · rejected{' '}
-                      {pulse.validation.rejected}
-                      {pulse.validation.at
-                        ? ` · ${new Date(pulse.validation.at).toLocaleString()}`
-                        : ''}
+                      {[
+                        pulse?.ai.provider,
+                        pulse?.ai.model,
+                        pulse?.ai.startedAt
+                          ? `since ${new Date(pulse.ai.startedAt).toLocaleTimeString()}`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || 'Calling model…'}
                     </p>
-                    {Object.keys(pulse.validation.reasons).length > 0 ? (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Rejected: {formatReasonCounts(pulse.validation.reasons)}
-                      </p>
-                    ) : null}
                   </div>
                 </div>
+              ) : null}
+
+              {showPulseHistory ? (
+                <>
+                  {pulse?.ai.lastWorkLabel ? (
+                    <div className="flex items-start gap-3 rounded-2xl border border-border bg-muted/40 px-4 py-3">
+                      <Bot className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                      <div className="min-w-0 text-sm">
+                        <p className="font-medium text-foreground">
+                          Last AI: {pulse.ai.lastWorkLabel}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {[
+                            pulse.ai.lastProvider,
+                            pulse.ai.lastModel,
+                            pulse.ai.lastCompletedAt
+                              ? `finished ${new Date(pulse.ai.lastCompletedAt).toLocaleTimeString()}`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="px-1 text-xs text-muted-foreground">
+                      No finished AI work yet.
+                    </p>
+                  )}
+
+                  {pulse?.validation ? (
+                    <div className="flex items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+                      <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                      <div className="min-w-0 text-sm">
+                        <p className="font-medium text-foreground">
+                          Feed validation gate
+                          {pulse.validation.sourceKey
+                            ? ` · ${pulse.validation.sourceKey}`
+                            : ''}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          fetched {pulse.validation.fetched} · accepted{' '}
+                          {pulse.validation.accepted} · rejected{' '}
+                          {pulse.validation.rejected}
+                          {pulse.validation.at
+                            ? ` · ${new Date(pulse.validation.at).toLocaleString()}`
+                            : ''}
+                        </p>
+                        {Object.keys(pulse.validation.reasons).length > 0 ? (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Rejected:{' '}
+                            {formatReasonCounts(pulse.validation.reasons)}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="px-1 text-xs text-muted-foreground">
+                      No validation runs yet.
+                    </p>
+                  )}
+                </>
               ) : null}
             </div>
         </header>
@@ -432,32 +448,28 @@ export default function CareerSourcesPage() {
                             </p>
                           ) : null}
                         </div>
-                        <button
-                          type="button"
-                          disabled={
-                            isLocked || syncState.isLoading || !source.enabled
-                          }
-                          onClick={() => {
-                            void runExclusive(async () => {
-                              try {
-                                setPulsePollMs(PULSE_POLL_ACTIVE_MS);
-                                await syncSource(source.id).unwrap();
-                                showToast('Sync enqueued', 'success');
-                                void syncRunsQuery.refetch();
-                                void sourcesQuery.refetch();
-                                void pulseQuery.refetch();
-                              } catch (error) {
-                                showToast(
-                                  getApiErrorMessage(error, 'Sync failed'),
-                                  'error',
-                                );
-                              }
-                            });
+                        <Button
+                          variant="secondary"
+                          disabled={!source.enabled}
+                          loading={syncState.isLoading}
+                          onClick={async () => {
+                            try {
+                              setPollAfterSync(true);
+                              await syncSource(source.id).unwrap();
+                              showToast('Sync enqueued', 'success');
+                              void syncRunsQuery.refetch();
+                              void sourcesQuery.refetch();
+                              void pulseQuery.refetch();
+                            } catch (error) {
+                              showToast(
+                                getApiErrorMessage(error, 'Sync failed'),
+                                'error',
+                              );
+                            }
                           }}
-                          className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                         >
                           {syncState.isLoading ? 'Syncing…' : 'Sync now'}
-                        </button>
+                        </Button>
                       </div>
                     </li>
                   ))}
@@ -555,16 +567,15 @@ export default function CareerSourcesPage() {
                     </div>
                   ) : null}
 
-                  <button
-                    type="button"
-                    disabled={
-                      isLocked || createState.isLoading || !definitionId
-                    }
-                    onClick={() => void onCreate()}
-                    className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    disabled={!definitionId}
+                    loading={createState.isLoading}
+                    onClick={() => onCreate()}
                   >
                     {createState.isLoading ? 'Connecting…' : 'Connect source'}
-                  </button>
+                  </Button>
                 </>
               )}
             </section>
@@ -614,14 +625,15 @@ export default function CareerSourcesPage() {
                   placeholder="Paste JD text here"
                 />
               </label>
-              <button
-                type="button"
-                disabled={isLocked || importState.isLoading}
-                onClick={() => void onImport()}
-                className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-60"
+              <Button
+                variant="secondary"
+                size="lg"
+                className="font-semibold"
+                loading={importState.isLoading}
+                onClick={() => onImport()}
               >
                 {importState.isLoading ? 'Importing…' : 'Import into Jobs'}
-              </button>
+              </Button>
             </section>
 
             <section className="space-y-3">

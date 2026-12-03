@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useState } from 'react';
 import { Check, Pencil } from 'lucide-react';
@@ -95,7 +96,7 @@ function PhysiqueCardOption<T extends string>({
     >
       {showImage && isImageFirst ? (
         <div className="relative">
-          <button type="button" onClick={onSelect} className="block w-full">
+          <Button variant="none" debounce={false} type="button" onClick={onSelect} className="block w-full">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={imageSrc}
@@ -108,14 +109,14 @@ function PhysiqueCardOption<T extends string>({
                 }
               }}
             />
-          </button>
+          </Button>
           {isSelected ? (
             <span className="pointer-events-none absolute right-3 top-3 flex size-7 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-lg dark:text-black">
               <Check className="size-4" />
             </span>
           ) : null}
           {onEditImage ? (
-            <button
+            <Button variant="none" debounce={false}
               type="button"
               onClick={onEditImage}
               className="absolute bottom-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-lg bg-black/75 px-2.5 py-1.5 text-[11px] font-semibold text-white opacity-0 shadow-lg transition group-hover:opacity-100 hover:bg-black/90"
@@ -123,12 +124,12 @@ function PhysiqueCardOption<T extends string>({
             >
               <Pencil className="size-3" />
               Edit image
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}
 
-      <button
+      <Button variant="none" debounce={false}
         type="button"
         onClick={onSelect}
         className={`block w-full text-left ${isImageFirst && showImage ? '' : ''}`}
@@ -195,7 +196,7 @@ function PhysiqueCardOption<T extends string>({
             </span>
           ) : null}
         </div>
-      </button>
+      </Button>
     </div>
   );
 }

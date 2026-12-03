@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import FitnessModuleShell from '@/components/fitness/FitnessModuleShell';
@@ -73,22 +74,22 @@ export default function WorkoutPage() {
               log sets, reps, and rest.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <button
+              <Button variant="none"
                 type="button"
                 disabled={workout.isGenerating}
                 onClick={() => void workout.generate()}
                 className="inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground shadow-[0_0_24px_var(--neon-glow)] transition-opacity hover:opacity-90 disabled:opacity-60 dark:text-black"
               >
                 {workout.isGenerating ? 'Generating…' : 'Generate Workout Plan'}
-              </button>
+              </Button>
               {workout.isError ? (
-                <button
+                <Button variant="none"
                   type="button"
                   onClick={() => void workout.refetch()}
                   className="inline-flex items-center justify-center rounded-xl border border-border px-5 py-3 text-sm font-semibold text-foreground hover:bg-muted"
                 >
                   Retry
-                </button>
+                </Button>
               ) : null}
             </div>
           </div>

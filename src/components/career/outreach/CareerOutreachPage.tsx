@@ -1,4 +1,5 @@
 'use client';
+import Button from '@/components/ui/Button';
 
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -106,7 +107,7 @@ export default function CareerOutreachPage() {
             </div>
             <div className="flex flex-wrap gap-2">
               {gmail?.connected && gmail.needsReconnectForAlerts ? (
-                <button
+                <Button variant="none"
                   type="button"
                   disabled={isLocked || connectState.isLoading}
                   onClick={() => {
@@ -130,10 +131,10 @@ export default function CareerOutreachPage() {
                   {connectState.isLoading
                     ? 'Opening Google…'
                     : 'Reconnect for job alerts'}
-                </button>
+                </Button>
               ) : null}
               {!gmail?.connected ? (
-                <button
+                <Button variant="none"
                   type="button"
                   disabled={
                     isLocked ||
@@ -159,10 +160,10 @@ export default function CareerOutreachPage() {
                   className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                 >
                   {connectState.isLoading ? 'Opening Google…' : 'Connect Gmail'}
-                </button>
+                </Button>
               ) : (
                 <>
-                  <button
+                  <Button variant="none"
                     type="button"
                     disabled={isLocked || testState.isLoading}
                     onClick={() => {
@@ -188,8 +189,8 @@ export default function CareerOutreachPage() {
                     {testState.isLoading
                       ? 'Sending test…'
                       : 'Send test to mohit2010sm@gmail.com'}
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="none"
                     type="button"
                     disabled={isLocked || disconnectState.isLoading}
                     onClick={() => {
@@ -208,7 +209,7 @@ export default function CareerOutreachPage() {
                     className="rounded-xl border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60"
                   >
                     Disconnect
-                  </button>
+                  </Button>
                 </>
               )}
             </div>
@@ -264,7 +265,7 @@ export default function CareerOutreachPage() {
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {canRevise ? (
-                        <button
+                        <Button variant="none"
                           type="button"
                           onClick={() =>
                             setOpenFeedbackId((current) =>
@@ -274,10 +275,10 @@ export default function CareerOutreachPage() {
                           className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
                         >
                           {feedbackOpen ? 'Hide feedback' : 'Request changes'}
-                        </button>
+                        </Button>
                       ) : null}
                       {draft.status === 'draft' || draft.status === 'failed' ? (
-                        <button
+                        <Button variant="none"
                           type="button"
                           disabled={isLocked || requestState.isLoading}
                           onClick={() => {
@@ -296,10 +297,10 @@ export default function CareerOutreachPage() {
                           className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                         >
                           Request approval
-                        </button>
+                        </Button>
                       ) : null}
                       {draft.status === 'awaiting_approval' ? (
-                        <button
+                        <Button variant="none"
                           type="button"
                           disabled={isLocked || approveState.isLoading}
                           onClick={() => {
@@ -325,10 +326,10 @@ export default function CareerOutreachPage() {
                           className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                         >
                           Approve send
-                        </button>
+                        </Button>
                       ) : null}
                       {canCancel ? (
-                        <button
+                        <Button variant="none"
                           type="button"
                           disabled={isLocked || cancelState.isLoading}
                           onClick={() => {
@@ -350,7 +351,7 @@ export default function CareerOutreachPage() {
                           className="rounded-xl border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60"
                         >
                           Cancel draft
-                        </button>
+                        </Button>
                       ) : null}
                     </div>
                   </div>
@@ -378,7 +379,7 @@ export default function CareerOutreachPage() {
                           className="w-full resize-y rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
                         />
                       </label>
-                      <button
+                      <Button variant="none"
                         type="button"
                         disabled={
                           isLocked ||
@@ -414,7 +415,7 @@ export default function CareerOutreachPage() {
                         {reviseState.isLoading
                           ? 'Revising…'
                           : 'Apply feedback'}
-                      </button>
+                      </Button>
                     </div>
                   ) : null}
                 </li>
