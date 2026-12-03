@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { Bot, History, Loader2, ShieldCheck } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
@@ -39,6 +40,7 @@ function isSyncInFlight(status?: string | null) {
 }
 
 export default function CareerSourcesPage() {
+  const router = useRouter();
   const { showToast } = useToast();
   /** Polling off until Sync — then only while this tab is focused. */
   const [pollAfterSync, setPollAfterSync] = useState(false);
@@ -460,6 +462,7 @@ export default function CareerSourcesPage() {
                               void syncRunsQuery.refetch();
                               void sourcesQuery.refetch();
                               void pulseQuery.refetch();
+                              router.push('/career/tasks');
                             } catch (error) {
                               showToast(
                                 getApiErrorMessage(error, 'Sync failed'),
