@@ -29,6 +29,25 @@ function fillPreview(payload) {
   $('description').value = payload.descriptionText || '';
 }
 
+async function ensureContentScript(tabId) {
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: ['content.js'],
+    });
+  } catch {
+    /* page may already have it, or host not permitted */
+  }
+}
+
+async function requestExtract(tabId) {
+  try {
+    return await chrome.tabs.sendMessage(tabId, { type: 'VEYRON_EXTRACT_JOB' });
+  } catch {
+    return null;
+  }
+}
+
 async function extractFromActiveTab() {
   setStatus('Extracting…');
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -36,14 +55,16 @@ async function extractFromActiveTab() {
     setStatus('No active tab', 'err');
     return;
   }
-  let response;
-  try {
-    response = await chrome.tabs.sendMessage(tab.id, {
-      type: 'VEYRON_EXTRACT_JOB',
-    });
-  } catch {
+
+  let response = await requestExtract(tab.id);
+  if (!response) {
+    await ensureContentScript(tab.id);
+    response = await requestExtract(tab.id);
+  }
+
+  if (!response) {
     setStatus(
-      'Open a supported job detail page (LinkedIn / Naukri / Instahyre / Indeed).',
+      'Open a supported job detail page (LinkedIn / Naukri / Instahyre / Indeed), then try again.',
       'err',
     );
     return;
@@ -81,7 +102,12 @@ async function sendToVeyron() {
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(body?.message || `HTTP ${res.status}`);
+      const msg =
+        body?.message ||
+        (Array.isArray(body?.message) ? body.message.join(', ') : null) ||
+        body?.error ||
+        `HTTP ${res.status}`;
+      throw new Error(typeof msg === 'string' ? msg : `HTTP ${res.status}`);
     }
     const ingestStatus = body?.data?.ingestStatus || 'imported';
     setStatus(`Success · ${ingestStatus}. Open Career → Jobs in Veyron.`, 'ok');
