@@ -174,6 +174,59 @@ export type CareerResumeParsed = {
   education: unknown[];
 };
 
+export type ResumeDraftSkill = {
+  name: string;
+  level?: string | null;
+};
+
+export type ResumeDraftExperience = {
+  company: string;
+  role: string;
+  startDate?: string | null;
+  endDate?: string | null;
+  description?: string | null;
+};
+
+export type ResumeDraftEducation = {
+  institution: string;
+  degree?: string | null;
+  field?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+};
+
+export type ResumeEnhanceDraft = {
+  fullName?: string | null;
+  headline?: string | null;
+  summary?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  location?: string | null;
+  links?: string[];
+  skills?: ResumeDraftSkill[];
+  experience?: ResumeDraftExperience[];
+  education?: ResumeDraftEducation[];
+};
+
+export type ResumeAtsCheck = {
+  id: string;
+  pass: boolean;
+  severity: 'error' | 'warn' | 'info';
+  message: string;
+};
+
+export type ResumeAtsReport = {
+  score: number;
+  ready: boolean;
+  checks: ResumeAtsCheck[];
+};
+
+export type ResumeEnhancePreview = {
+  resumeId: string;
+  draft: ResumeEnhanceDraft;
+  ats: ResumeAtsReport;
+};
+
 export type CareerResume = {
   id: string;
   title: string;

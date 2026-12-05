@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Veyron Job Ingest</title>
+    <style>
+      body {
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        margin: 0;
+        padding: 12px;
+        width: 360px;
+        color: #111;
+        background: #f7f7f5;
+      }
+      h1 {
+        font-size: 14px;
+        margin: 0 0 8px;
+      }
+      label {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        margin-top: 8px;
+      }
+      input,
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 4px;
+        padding: 6px 8px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        font-size: 12px;
+      }
+      textarea {
+        min-height: 96px;
+        resize: vertical;
+      }
+      button {
+        margin-top: 10px;
+        width: 100%;
+        padding: 8px;
+        border: 0;
+        border-radius: 8px;
+        background: #111;
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .muted {
+        font-size: 11px;
+        color: #666;
+        margin-top: 6px;
+      }
+      .err {
+        color: #b00020;
+        font-size: 12px;
+        margin-top: 8px;
+      }
+      .ok {
+        color: #0a7a32;
+        font-size: 12px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Send to Veyron</h1>
+    <p class="muted">
+      Extracts visible fields from this tab. You confirm before anything is
+      saved. Paste your Veyron access token (from an authenticated session).
+    </p>
+    <label>API base URL</label>
+    <input id="apiBase" placeholder="http://localhost:3303" />
+    <label>Access token</label>
+    <input id="accessToken" type="password" autocomplete="off" />
+    <label>Preview title</label>
+    <input id="title" readonly />
+    <label>Company</label>
+    <input id="company" readonly />
+    <label>Location</label>
+    <input id="location" readonly />
+    <label>Description (visible text)</label>
+    <textarea id="description" readonly></textarea>
+    <button id="extract">Refresh extraction</button>
+    <button id="send">Confirm import</button>
+    <div id="status" class="muted"></div>
+    <script src="popup.js"></script>
+  </body>
+</html>

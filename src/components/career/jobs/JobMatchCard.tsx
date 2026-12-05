@@ -9,9 +9,10 @@ import {
   RefreshCw,
   Wallet,
 } from 'lucide-react';
-import type { JobMatch } from '@/lib/job-agent/types';
+import type { ExploreChannel, JobMatch } from '@/lib/job-agent/types';
 import {
   fitBadgeClass,
+  presentApplicationStatus,
   presentEmploymentType,
   presentFit,
   presentGeoEligibility,
@@ -26,15 +27,20 @@ type JobMatchCardProps = {
   match: JobMatch;
   rematching?: boolean;
   onRematch?: () => void;
+  onExplore?: (channel: ExploreChannel) => void;
+  onOpenFeedback?: () => void;
 };
 
 export default function JobMatchCard({
   match,
   rematching = false,
   onRematch,
+  onExplore,
+  onOpenFeedback,
 }: JobMatchCardProps) {
   const posting = match.jobPosting;
   const fit = presentFit(match.recommendation, match.scoreTotal);
+  const applyStatus = presentApplicationStatus(match);
   const locationLine = presentLocationLine(posting);
   const salary = presentSalary(posting);
   const employment = presentEmploymentType(posting.employmentType);
@@ -79,11 +85,19 @@ export default function JobMatchCard({
                 {geo}
               </span>
             ) : null}
+            {applyStatus ? (
+              <span
+                className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold ${applyStatus.className}`}
+              >
+                {applyStatus.label}
+              </span>
+            ) : null}
           </div>
 
           <div>
             <Link
               href={href}
+              onClick={() => onExplore?.('view_role')}
               className="block text-lg font-semibold tracking-tight text-foreground hover:text-accent"
             >
               {posting.title}
@@ -120,8 +134,19 @@ export default function JobMatchCard({
         </div>
 
         <div className="flex shrink-0 flex-wrap gap-2 lg:flex-col lg:items-stretch">
+          {match.feedbackStatus === 'pending' && onOpenFeedback ? (
+            <Button
+              type="button"
+              variant="primary"
+              onClick={onOpenFeedback}
+              className="inline-flex items-center justify-center"
+            >
+              Give feedback
+            </Button>
+          ) : null}
           <Link
             href={href}
+            onClick={() => onExplore?.('view_role')}
             className="inline-flex items-center justify-center rounded-xl bg-accent px-3.5 py-2 text-sm font-semibold text-accent-foreground dark:text-black"
           >
             View role
@@ -131,6 +156,7 @@ export default function JobMatchCard({
               href={externalUrl}
               target="_blank"
               rel="noreferrer"
+              onClick={() => onExplore?.('source')}
               className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border px-3.5 py-2 text-sm font-medium text-foreground hover:bg-muted"
             >
               Source

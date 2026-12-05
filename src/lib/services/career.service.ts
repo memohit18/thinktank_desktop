@@ -43,6 +43,15 @@ export const careerService = {
   resumeById(resumeId: string) {
     return `/career/resumes/${resumeId}`;
   },
+  enhanceResume(resumeId: string) {
+    return `/career/resumes/${resumeId}/enhance`;
+  },
+  previewEnhanceResume(resumeId: string) {
+    return `/career/resumes/${resumeId}/enhance/preview`;
+  },
+  exportEnhanceResume(resumeId: string) {
+    return `/career/resumes/${resumeId}/enhance/export`;
+  },
   uploadResume(payload: UploadCareerResumePayload) {
     const body = new FormData();
     body.append('file', payload.file);

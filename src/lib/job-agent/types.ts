@@ -4,6 +4,15 @@ export type JobAgentEnvelope<T> = {
   data: T;
 };
 
+export type PlatformCapability =
+  | 'public_api'
+  | 'email_alerts'
+  | 'extension_ingest'
+  | 'supervised_browser'
+  | 'people_intel'
+  | 'messaging'
+  | 'apply';
+
 export type JobSourceDefinition = {
   id: string;
   key: string;
@@ -13,6 +22,14 @@ export type JobSourceDefinition = {
   isActive: boolean;
   requiresOAuth: boolean;
   requiresApiKey: boolean;
+  capabilities?: PlatformCapability[];
+  supportsSync?: boolean;
+  ingestChannels?: {
+    publicApi?: boolean;
+    emailAlerts?: boolean;
+    extension?: boolean;
+    supervisedBrowser?: boolean;
+  };
 };
 
 export type JobSourceConnection = {
@@ -27,6 +44,8 @@ export type JobSourceConnection = {
   sourceDefinitionId?: string;
   configJson?: Record<string, unknown> | null;
   sourceDefinition?: JobSourceDefinition;
+  capabilities?: PlatformCapability[];
+  supportsSync?: boolean;
   latestSyncRun?: {
     id: string;
     status: string;
@@ -115,6 +134,20 @@ export type JobPosting = {
   }>;
 };
 
+export type ExploreChannel = 'source' | 'view_role' | 'open_listing';
+
+export type ExploreFeedbackOutcome = 'applied' | 'skipped';
+
+export type ExploreSkipReason = 'location' | 'low_pay' | 'custom';
+
+export type JobMatchApplicationSummary = {
+  id: string;
+  jobPostingId: string;
+  status: string;
+  submittedAt?: string | null;
+  updatedAt?: string | null;
+};
+
 export type JobMatch = {
   id: string;
   jobPostingId: string;
@@ -122,7 +155,27 @@ export type JobMatch = {
   recommendation: string | null;
   rationale: string | null;
   scoresJson?: Record<string, unknown> | null;
+  exploredAt?: string | null;
+  exploreChannel?: ExploreChannel | string | null;
+  feedbackStatus?: 'pending' | 'applied' | 'dismissed' | string | null;
+  feedbackReason?: ExploreSkipReason | string | null;
+  feedbackMessage?: string | null;
+  feedbackAt?: string | null;
+  /** True when explore feedback or submitted application says applied. */
+  applied?: boolean;
+  application?: JobMatchApplicationSummary | null;
   jobPosting: JobPosting;
+};
+
+export type ExploreFeedbackResult = {
+  match: JobMatch;
+  rematchedCount: number;
+  preferencesUpdated: boolean;
+  feedbackSignals?: {
+    avoidLocations: string[];
+    avoidNotes: string[];
+    minSalaryFloor?: number;
+  };
 };
 
 export type TaskErrorMap = {

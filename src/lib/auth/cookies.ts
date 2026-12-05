@@ -1,7 +1,9 @@
 import Cookies from 'js-cookie';
+import { cookieExpiryFromToken } from '@/lib/auth/token';
 
 export const ACCESS_TOKEN_KEY = 'accessToken';
 export const REFRESH_TOKEN_KEY = 'refreshToken';
+export const AUTH_SYNC_KEY = 'veyron:auth-tokens-updated';
 
 const cookieOptions: Cookies.CookieAttributes = {
   path: '/',
@@ -9,15 +11,25 @@ const cookieOptions: Cookies.CookieAttributes = {
   secure: process.env.NODE_ENV === 'production',
 };
 
+function broadcastAuthUpdate() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(AUTH_SYNC_KEY, String(Date.now()));
+  } catch {
+    // private mode / disabled storage — ignore
+  }
+}
+
 export function setAuthTokens(accessToken: string, refreshToken: string) {
   Cookies.set(ACCESS_TOKEN_KEY, accessToken, {
     ...cookieOptions,
-    expires: 1,
+    expires: cookieExpiryFromToken(accessToken, 1),
   });
   Cookies.set(REFRESH_TOKEN_KEY, refreshToken, {
     ...cookieOptions,
-    expires: 30,
+    expires: cookieExpiryFromToken(refreshToken, 30),
   });
+  broadcastAuthUpdate();
 }
 
 export function getAccessToken() {
@@ -31,4 +43,5 @@ export function getRefreshToken() {
 export function clearAuthTokens() {
   Cookies.remove(ACCESS_TOKEN_KEY, { path: '/' });
   Cookies.remove(REFRESH_TOKEN_KEY, { path: '/' });
+  broadcastAuthUpdate();
 }

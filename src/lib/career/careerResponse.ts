@@ -227,7 +227,13 @@ function normalizeResume(item: unknown): CareerResume | null {
       asString(record.uploadedAt) ||
       asString(record.createdAt) ||
       new Date().toISOString(),
-    parsed: normalizeParsed(record.parsed),
+    parsed:
+      normalizeParsed(record.parsed) ??
+      normalizeParsed({
+        skills: record.parsedSkills,
+        experience: record.parsedExperience,
+        education: record.parsedEducation,
+      }),
   };
 }
 

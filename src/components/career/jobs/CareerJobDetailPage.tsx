@@ -1,6 +1,7 @@
 'use client';
 import Button from '@/components/ui/Button';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
@@ -11,6 +12,7 @@ import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import { htmlToPlainText } from '@/lib/job-agent/htmlToPlainText';
 import {
   fitBadgeClass,
+  presentApplicationStatus,
   presentEmploymentType,
   presentFit,
   presentGeoEligibility,
@@ -25,6 +27,7 @@ import {
   useGetCompanyIntelByJobQuery,
   useGetJobMatchQuery,
   useMatchJobSyncMutation,
+  useRecordJobExploreMutation,
   useRefreshCompanyIntelMutation,
 } from '@/lib/services/jobAgentApi';
 import { RTK_QUERY_FRESH_CACHE } from '@/lib/services/rtkQueryDefaults';
@@ -46,6 +49,18 @@ export default function CareerJobDetailPage({
   const [createDraft, draftState] = useCreateOutreachDraftMutation();
   const [createApplication, applicationState] =
     useCreateJobApplicationMutation();
+  const [recordExplore] = useRecordJobExploreMutation();
+  const exploredRef = useRef(false);
+
+  useEffect(() => {
+    exploredRef.current = false;
+  }, [jobPostingId]);
+
+  useEffect(() => {
+    if (!jobQuery.data || exploredRef.current) return;
+    exploredRef.current = true;
+    void recordExplore({ jobPostingId, channel: 'view_role' });
+  }, [jobPostingId, jobQuery.data, recordExplore]);
 
   if (jobQuery.isLoading) {
     return (
@@ -73,6 +88,8 @@ export default function CareerJobDetailPage({
   const posting = match.jobPosting;
   const intel = intelQuery.data;
   const fit = presentFit(match.recommendation, match.scoreTotal);
+  const applyStatus = presentApplicationStatus(match);
+  const alreadyApplied = applyStatus?.key === 'applied';
   const locationLine = presentLocationLine(posting);
   const salary = presentSalary(posting);
   const employment = presentEmploymentType(posting.employmentType);
@@ -95,6 +112,13 @@ export default function CareerJobDetailPage({
               {fit.label}
               {fit.scoreLabel ? ` · ${fit.scoreLabel}` : ''}
             </span>
+            {applyStatus ? (
+              <span
+                className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-semibold ${applyStatus.className}`}
+              >
+                {applyStatus.label}
+              </span>
+            ) : null}
             {source ? (
               <span className="text-xs text-muted-foreground">via {source}</span>
             ) : null}
@@ -156,31 +180,40 @@ export default function CareerJobDetailPage({
                 Refresh company intel
               </Button>
             ) : null}
-            <Button variant="none"
-              type="button"
-              disabled={isLocked || applicationState.isLoading}
-              onClick={() => {
-                void runExclusive(async () => {
-                  try {
-                    await createApplication({
-                      jobPostingId: posting.id,
-                    }).unwrap();
-                    showToast(
-                      'Application created — open Applications to prepare',
-                      'success',
-                    );
-                  } catch (error) {
-                    showToast(
-                      getApiErrorMessage(error, 'Application create failed'),
-                      'error',
-                    );
-                  }
-                });
-              }}
-              className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
-            >
-              Prepare application
-            </Button>
+            {alreadyApplied ? (
+              <span className="inline-flex items-center rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                You marked this as applied
+              </span>
+            ) : (
+              <Button variant="none"
+                type="button"
+                disabled={isLocked || applicationState.isLoading}
+                onClick={() => {
+                  void runExclusive(async () => {
+                    try {
+                      await createApplication({
+                        jobPostingId: posting.id,
+                      }).unwrap();
+                      showToast(
+                        'Application created — open Applications to prepare',
+                        'success',
+                      );
+                      void jobQuery.refetch();
+                    } catch (error) {
+                      showToast(
+                        getApiErrorMessage(error, 'Application create failed'),
+                        'error',
+                      );
+                    }
+                  });
+                }}
+                className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
+              >
+                {applyStatus?.key === 'in_progress'
+                  ? 'Continue application'
+                  : 'Prepare application'}
+              </Button>
+            )}
             <Link
               href="/career/applications"
               className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
@@ -226,6 +259,12 @@ export default function CareerJobDetailPage({
               href={posting.applyUrl || posting.sourceUrl || '#'}
               target="_blank"
               rel="noreferrer"
+              onClick={() => {
+                void recordExplore({
+                  jobPostingId: posting.id,
+                  channel: 'open_listing',
+                });
+              }}
               className="mt-4 inline-block text-sm font-medium text-accent"
             >
               Open listing

@@ -36,6 +36,8 @@ import type {
   CareerResume,
   CareerSkill,
   CareerSkillPayload,
+  ResumeEnhanceDraft,
+  ResumeEnhancePreview,
   UpdateCareerPreferencesPayload,
   UploadCareerResumePayload,
 } from '@/lib/career/types';
@@ -248,6 +250,73 @@ export const careerApi = apiSlice.injectEndpoints({
         method: 'DELETE',
       }),
       transformResponse: (_response: unknown, _meta, arg) => ({ id: arg }),
+      invalidatesTags: invalidateTagsOnSuccess([
+        'CareerResumes',
+        'CareerDashboard',
+      ]),
+    }),
+    previewEnhanceCareerResume: builder.mutation<
+      ResumeEnhancePreview,
+      { resumeId: string; context: string }
+    >({
+      query: ({ resumeId, context }) => ({
+        url: careerService.previewEnhanceResume(resumeId),
+        method: 'POST',
+        body: { context },
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapCareerData<ResumeEnhancePreview>(response);
+        if (!data?.draft || !data?.ats) {
+          throw new Error('Invalid resume preview response');
+        }
+        return data;
+      },
+    }),
+    exportEnhanceCareerResume: builder.mutation<
+      CareerResume,
+      {
+        resumeId: string;
+        draft: ResumeEnhanceDraft;
+        title?: string;
+      }
+    >({
+      query: ({ resumeId, draft, title }) => ({
+        url: careerService.exportEnhanceResume(resumeId),
+        method: 'POST',
+        body: {
+          draft,
+          ...(title?.trim() ? { title: title.trim() } : {}),
+        },
+      }),
+      transformResponse: (response: unknown) => {
+        const resume =
+          unwrapCareerResume(response) ?? unwrapCareerResumes(response)[0];
+        if (!resume) throw new Error('Invalid resume export response');
+        return resume;
+      },
+      invalidatesTags: invalidateTagsOnSuccess([
+        'CareerResumes',
+        'CareerDashboard',
+      ]),
+    }),
+    enhanceCareerResume: builder.mutation<
+      CareerResume,
+      { resumeId: string; context: string; title?: string }
+    >({
+      query: ({ resumeId, context, title }) => ({
+        url: careerService.enhanceResume(resumeId),
+        method: 'POST',
+        body: {
+          context,
+          ...(title?.trim() ? { title: title.trim() } : {}),
+        },
+      }),
+      transformResponse: (response: unknown) => {
+        const resume =
+          unwrapCareerResume(response) ?? unwrapCareerResumes(response)[0];
+        if (!resume) throw new Error('Invalid resume enhance response');
+        return resume;
+      },
       invalidatesTags: invalidateTagsOnSuccess([
         'CareerResumes',
         'CareerDashboard',
@@ -477,6 +546,9 @@ export const {
   useUploadCareerResumeMutation,
   useSetDefaultCareerResumeMutation,
   useDeleteCareerResumeMutation,
+  usePreviewEnhanceCareerResumeMutation,
+  useExportEnhanceCareerResumeMutation,
+  useEnhanceCareerResumeMutation,
   useGetCareerExperiencesQuery,
   useCreateCareerExperienceMutation,
   useUpdateCareerExperienceMutation,

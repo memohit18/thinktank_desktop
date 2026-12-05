@@ -119,6 +119,52 @@ export function presentEmploymentType(
   return EMPLOYMENT_LABELS[key] ?? humanizeToken(employmentType);
 }
 
+export type ApplicationStatusPresentation = {
+  key: 'applied' | 'in_progress' | 'pending_feedback';
+  label: string;
+  className: string;
+};
+
+/** Derive a stable apply-state badge from match feedback + application row. */
+export function presentApplicationStatus(
+  match: Pick<JobMatch, 'applied' | 'feedbackStatus' | 'application'>,
+): ApplicationStatusPresentation | null {
+  const status = match.application?.status?.toLowerCase() ?? '';
+  const submitted =
+    match.applied === true ||
+    match.feedbackStatus === 'applied' ||
+    status === 'submitted_external';
+
+  if (submitted) {
+    return {
+      key: 'applied',
+      label: 'Applied',
+      className:
+        'border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
+    };
+  }
+
+  if (status && status !== 'cancelled' && status !== 'failed') {
+    return {
+      key: 'in_progress',
+      label: 'Application started',
+      className:
+        'border-sky-500/40 bg-sky-500/10 text-sky-800 dark:text-sky-300',
+    };
+  }
+
+  if (match.feedbackStatus === 'pending') {
+    return {
+      key: 'pending_feedback',
+      label: 'Feedback pending',
+      className:
+        'border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-300',
+    };
+  }
+
+  return null;
+}
+
 export function presentSalary(posting: Pick<
   JobPosting,
   'salaryMin' | 'salaryMax' | 'salaryCurrency'

@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "Veyron Job Ingest",
+  "description": "Send the visible job listing from LinkedIn, Naukri, Instahyre, or Indeed to your Veyron Career feed. User-supervised only — no background scraping.",
+  "version": "0.1.0",
+  "action": {
+    "default_title": "Send to Veyron",
+    "default_popup": "popup.html"
+  },
+  "permissions": ["activeTab", "storage", "scripting"],
+  "host_permissions": [
+    "https://www.linkedin.com/*",
+    "https://linkedin.com/*",
+    "https://www.naukri.com/*",
+    "https://naukri.com/*",
+    "https://www.instahyre.com/*",
+    "https://instahyre.com/*",
+    "https://www.indeed.com/*",
+    "https://indeed.com/*",
+    "https://in.indeed.com/*",
+    "http://localhost:3000/*",
+    "http://localhost:3303/*",
+    "https://service.algoarena.co.in/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.linkedin.com/jobs/*",
+        "https://linkedin.com/jobs/*",
+        "https://www.naukri.com/*",
+        "https://naukri.com/*",
+        "https://www.instahyre.com/job-*",
+        "https://instahyre.com/job-*",
+        "https://www.indeed.com/*",
+        "https://indeed.com/*",
+        "https://in.indeed.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

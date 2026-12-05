@@ -23,6 +23,11 @@ export const jobAgentService = {
   clearJobFeed: () => '/job-agent/jobs/clear-feed',
   jobById: (id: string) => `/job-agent/jobs/${id}`,
   importJob: () => '/job-agent/jobs/import',
+  ingestExtension: () => '/job-agent/jobs/ingest/extension',
+  pendingExploreFeedback: () => '/job-agent/jobs/pending-feedback',
+  recordJobExplore: (id: string) => `/job-agent/jobs/${id}/explore`,
+  submitExploreFeedback: (id: string) =>
+    `/job-agent/jobs/${id}/explore-feedback`,
   validateJob: (id: string) => `/job-agent/jobs/${id}/validate`,
   matchJob: (id: string) => `/job-agent/jobs/${id}/match`,
   matchJobSync: (id: string) => `/job-agent/jobs/${id}/match/sync`,

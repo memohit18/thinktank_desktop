@@ -8,6 +8,10 @@ import type {
   BackgroundTaskActivity,
   CompanyIntel,
   CreateSourceConnectionPayload,
+  ExploreChannel,
+  ExploreFeedbackOutcome,
+  ExploreFeedbackResult,
+  ExploreSkipReason,
   ImportJobPayload,
   DiscoveryInsights,
   DiscoveryPulse,
@@ -62,7 +66,15 @@ export const jobAgentApi = apiSlice.injectEndpoints({
       invalidatesTags: invalidateTagsOnSuccess(['JobAgentSources']),
     }),
     syncJobSource: builder.mutation<
-      { taskId: string; syncRunId: string; connectionId: string },
+      {
+        taskId: string | null;
+        syncRunId: string | null;
+        connectionId: string;
+        status?: string;
+        healthOnly?: boolean;
+        healthy?: boolean;
+        isLoggedIn?: boolean;
+      },
       string
     >({
       query: (id) => ({
@@ -71,9 +83,13 @@ export const jobAgentApi = apiSlice.injectEndpoints({
       }),
       transformResponse: (response: unknown) => {
         const data = unwrapJobAgentData<{
-          taskId: string;
-          syncRunId: string;
+          taskId: string | null;
+          syncRunId: string | null;
           connectionId: string;
+          status?: string;
+          healthOnly?: boolean;
+          healthy?: boolean;
+          isLoggedIn?: boolean;
         }>(response);
         if (!data) throw new Error('Invalid sync response');
         return data;
@@ -191,6 +207,28 @@ export const jobAgentApi = apiSlice.injectEndpoints({
         'JobAgentSources',
       ]),
     }),
+    ingestExtensionJob: builder.mutation<
+      JobMatch & { pipelineTaskId?: string; ingestStatus?: string },
+      ImportJobPayload & { platformKey: string }
+    >({
+      query: (body) => ({
+        url: jobAgentService.ingestExtension(),
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<
+          JobMatch & { pipelineTaskId?: string; ingestStatus?: string }
+        >(response);
+        if (!data) throw new Error('Invalid extension ingest response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess([
+        'JobAgentJobs',
+        'JobAgentTasks',
+        'JobAgentSources',
+      ]),
+    }),
     matchJobSync: builder.mutation<JobMatch, string>({
       query: (id) => ({
         url: jobAgentService.matchJobSync(id),
@@ -202,6 +240,56 @@ export const jobAgentApi = apiSlice.injectEndpoints({
         return data;
       },
       invalidatesTags: invalidateTagsOnSuccess(['JobAgentJobs']),
+    }),
+    getPendingExploreFeedback: builder.query<JobMatch[], void>({
+      query: () => jobAgentService.pendingExploreFeedback(),
+      transformResponse: (response: unknown) =>
+        unwrapJobAgentList<JobMatch>(response),
+      providesTags: ['JobAgentJobs'],
+      ...opts,
+    }),
+    recordJobExplore: builder.mutation<
+      JobMatch,
+      { jobPostingId: string; channel: ExploreChannel }
+    >({
+      query: ({ jobPostingId, channel }) => ({
+        url: jobAgentService.recordJobExplore(jobPostingId),
+        method: 'POST',
+        body: { channel },
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<JobMatch>(response);
+        if (!data) throw new Error('Invalid explore response');
+        return data;
+      },
+      // Soft invalidate so return-to-feed can pick up pending prompts.
+      invalidatesTags: invalidateTagsOnSuccess(['JobAgentJobs']),
+    }),
+    submitExploreFeedback: builder.mutation<
+      ExploreFeedbackResult,
+      {
+        jobPostingId: string;
+        outcome: ExploreFeedbackOutcome;
+        reason?: ExploreSkipReason;
+        message?: string;
+        note?: string;
+      }
+    >({
+      query: ({ jobPostingId, outcome, reason, message, note }) => ({
+        url: jobAgentService.submitExploreFeedback(jobPostingId),
+        method: 'POST',
+        body: { outcome, reason, message, note },
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapJobAgentData<ExploreFeedbackResult>(response);
+        if (!data?.match) throw new Error('Invalid explore feedback response');
+        return data;
+      },
+      invalidatesTags: invalidateTagsOnSuccess([
+        'JobAgentJobs',
+        'JobAgentApplications',
+        'CareerPreferences',
+      ]),
     }),
     getBackgroundTasks: builder.query<
       { items: BackgroundTask[]; total: number },
@@ -555,7 +643,11 @@ export const {
   useClearJobFeedMutation,
   useGetJobMatchQuery,
   useImportJobMutation,
+  useIngestExtensionJobMutation,
   useMatchJobSyncMutation,
+  useGetPendingExploreFeedbackQuery,
+  useRecordJobExploreMutation,
+  useSubmitExploreFeedbackMutation,
   useGetBackgroundTasksQuery,
   useEnqueueMaintainTaskMutation,
   useCancelBackgroundTaskMutation,

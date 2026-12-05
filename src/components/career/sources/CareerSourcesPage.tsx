@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Bot, History, Loader2, ShieldCheck } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
+import ManualImportDialog from '@/components/career/sources/ManualImportDialog';
 import Button from '@/components/ui/Button';
 import Select from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
@@ -46,6 +47,8 @@ export default function CareerSourcesPage() {
   const [pollAfterSync, setPollAfterSync] = useState(false);
   /** Done AI / validation stay in History; live work shows by default. */
   const [showPulseHistory, setShowPulseHistory] = useState(false);
+  const [manualImportOpen, setManualImportOpen] = useState(false);
+
   const definitionsQuery = useGetJobSourceDefinitionsQuery(
     undefined,
     RTK_QUERY_FRESH_CACHE,
@@ -77,12 +80,15 @@ export default function CareerSourcesPage() {
   const [boardName, setBoardName] = useState('');
   const [companyName, setCompanyName] = useState('');
 
-  const [descriptionText, setDescriptionText] = useState('');
-  const [importTitle, setImportTitle] = useState('');
-  const [importCompany, setImportCompany] = useState('');
-  const [sourceUrl, setSourceUrl] = useState('');
-
-  const connections = sourcesQuery.data ?? [];
+  // Only real job sources (boards / gmail). Hide manual + apollo (not job fetchers).
+  const connections = useMemo(
+    () =>
+      (sourcesQuery.data ?? []).filter((item) => {
+        const key = item.sourceDefinition?.key;
+        return key !== 'manual' && key !== 'apollo';
+      }),
+    [sourcesQuery.data],
+  );
   const connectedKeys = useMemo(
     () =>
       new Set(
@@ -104,7 +110,7 @@ export default function CareerSourcesPage() {
     [connections],
   );
 
-  // Connect UI: only sources not already added. Manual is paste-import, not a connect row.
+  // Connect UI: only integrated connectors not already added (API already filters).
   const availableDefinitions = useMemo(
     () =>
       (definitionsQuery.data ?? []).filter((item) => {
@@ -160,29 +166,6 @@ export default function CareerSourcesPage() {
     }
   }
 
-  async function onImport() {
-    if (!descriptionText.trim()) {
-      showToast('Paste a job description first', 'error');
-      return;
-    }
-    try {
-      await importJob({
-        descriptionText: descriptionText.trim(),
-        title: importTitle.trim() || undefined,
-        companyName: importCompany.trim() || undefined,
-        sourceUrl: sourceUrl.trim() || undefined,
-        applyUrl: sourceUrl.trim() || undefined,
-      }).unwrap();
-      setDescriptionText('');
-      setImportTitle('');
-      setImportCompany('');
-      setSourceUrl('');
-      showToast('Job imported into your feed', 'success');
-    } catch (error) {
-      showToast(getApiErrorMessage(error, 'Import failed'), 'error');
-    }
-  }
-
   const pulse = pulseQuery.data;
   const aiActive = Boolean(pulse?.ai.active);
   const syncInFlight = useMemo(
@@ -226,43 +209,298 @@ export default function CareerSourcesPage() {
                 Sources & sync health
               </h1>
               <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                Only your connected sources appear below. Add open boards here,
-                sync, then review eligible matches in Jobs.
+                ATS boards sync via API; LinkedIn / Naukri / Instahyre / Indeed
+                use Chrome extension or Gmail alerts. Manual import for one-offs.
               </p>
             </div>
-            <Button
-              variant="secondary"
-              className="shrink-0 self-start"
-              loading={clearState.isLoading}
-              onClick={async () => {
-                if (
-                  !window.confirm(
-                    'Clear matched jobs, applications, and sync history? Profile, resume, preferences, and source connections stay.',
-                  )
-                ) {
-                  return;
-                }
-                try {
-                  const result = await clearFeed().unwrap();
-                  showToast(
-                    `Cleared ${result.deletedMatches} matches — sync again to rebuild`,
-                    'success',
-                  );
-                  void sourcesQuery.refetch();
-                  void syncRunsQuery.refetch();
-                } catch (error) {
-                  showToast(
-                    getApiErrorMessage(error, 'Could not clear job feed'),
-                    'error',
-                  );
-                }
-              }}
-            >
-              {clearState.isLoading ? 'Clearing…' : 'Clear job feed'}
-            </Button>
+            <div className="flex flex-wrap gap-2 self-start">
+              <Button
+                variant="primary"
+                onClick={() => setManualImportOpen(true)}
+              >
+                Manual import
+              </Button>
+              <Button
+                variant="secondary"
+                loading={clearState.isLoading}
+                onClick={async () => {
+                  if (
+                    !window.confirm(
+                      'Clear matched jobs, applications, and sync history? Profile, resume, preferences, and source connections stay.',
+                    )
+                  ) {
+                    return;
+                  }
+                  try {
+                    const result = await clearFeed().unwrap();
+                    showToast(
+                      `Cleared ${result.deletedMatches} matches — sync again to rebuild`,
+                      'success',
+                    );
+                    void sourcesQuery.refetch();
+                    void syncRunsQuery.refetch();
+                  } catch (error) {
+                    showToast(
+                      getApiErrorMessage(error, 'Could not clear job feed'),
+                      'error',
+                    );
+                  }
+                }}
+              >
+                {clearState.isLoading ? 'Clearing…' : 'Clear job feed'}
+              </Button>
+            </div>
           </div>
+        </header>
 
-          <div className="mt-4 space-y-2">
+        {loading ? (
+          <div className="flex min-h-[180px] items-center justify-center">
+            <Loader2 className="size-5 animate-spin text-muted-foreground" />
+          </div>
+        ) : definitionsQuery.isError || sourcesQuery.isError ? (
+          <CareerApiErrorState
+            title="Could not load discovery"
+            message="Source definitions or connections failed to load."
+            onRetry={() => {
+              void definitionsQuery.refetch();
+              void sourcesQuery.refetch();
+              void syncRunsQuery.refetch();
+            }}
+          />
+        ) : (
+          <>
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-semibold">Your connections</h2>
+                {connections.length > 0 ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={syncState.isLoading}
+                    onClick={async () => {
+                      try {
+                        setPollAfterSync(true);
+                        let enqueued = 0;
+                        for (const source of connections) {
+                          if (source.enabled === false) continue;
+                          if (source.supportsSync === false) continue;
+                          await syncSource(source.id).unwrap();
+                          enqueued += 1;
+                        }
+                        void sourcesQuery.refetch();
+                        void syncRunsQuery.refetch();
+                        void pulseQuery.refetch();
+                        showToast(
+                          `Synced ${enqueued} source${enqueued === 1 ? '' : 's'}`,
+                          'success',
+                        );
+                        if (enqueued > 0) router.push('/career/tasks');
+                      } catch (error) {
+                        showToast(
+                          getApiErrorMessage(error, 'Sync failed'),
+                          'error',
+                        );
+                      }
+                    }}
+                  >
+                    Sync all
+                  </Button>
+                ) : null}
+              </div>
+              {connections.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No sources added yet. Connect a board below or use Manual import.
+                </p>
+              ) : (
+                <ul className="space-y-3">
+                  {connections.map((source) => {
+                    const canSync =
+                      source.enabled !== false && source.supportsSync !== false;
+                    const caps =
+                      source.capabilities ??
+                      source.sourceDefinition?.capabilities ??
+                      [];
+                    return (
+                      <li
+                        key={source.id}
+                        className="rounded-2xl border border-border bg-card p-4"
+                      >
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold text-foreground">
+                              {source.sourceDefinition?.name ?? source.name}
+                            </p>
+                            {caps.length > 0 ? (
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                capabilities: {caps.join(', ')}
+                              </p>
+                            ) : null}
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              health: {source.healthStatus} · discovered:{' '}
+                              {source.discoveredCount}
+                              {source.lastSuccessAt
+                                ? ` · last success ${new Date(source.lastSuccessAt).toLocaleString()}`
+                                : ''}
+                            </p>
+                            {source.lastError ? (
+                              <p className="mt-1 text-xs text-red-500">
+                                {source.lastError}
+                              </p>
+                            ) : null}
+                            {source.latestSyncRun ? (
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                latest sync: {source.latestSyncRun.status}
+                                {source.latestSyncRun.listingsUpserted != null
+                                  ? ` · upserted ${source.latestSyncRun.listingsUpserted}`
+                                  : ''}
+                              </p>
+                            ) : null}
+                            {!canSync ? (
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                Sync not available — use Chrome extension or Manual
+                                import.
+                              </p>
+                            ) : null}
+                          </div>
+                          {canSync ? (
+                            <Button
+                              variant="secondary"
+                              className="shrink-0 self-start"
+                              loading={syncState.isLoading}
+                              onClick={async () => {
+                                try {
+                                  setPollAfterSync(true);
+                                  await syncSource(source.id).unwrap();
+                                  showToast('Sync enqueued', 'success');
+                                  void sourcesQuery.refetch();
+                                  void syncRunsQuery.refetch();
+                                  void pulseQuery.refetch();
+                                  router.push('/career/tasks');
+                                } catch (error) {
+                                  showToast(
+                                    getApiErrorMessage(error, 'Sync failed'),
+                                    'error',
+                                  );
+                                }
+                              }}
+                            >
+                              {syncState.isLoading ? 'Syncing…' : 'Sync now'}
+                            </Button>
+                          ) : null}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+
+            <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
+              <div>
+                <h2 className="text-base font-semibold">Add a source</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  API boards sync automatically. Extension/email boards are
+                  capability stubs until you import from those channels.
+                </p>
+              </div>
+              {availableDefinitions.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Every available connector is already connected.
+                </p>
+              ) : (
+                <>
+                  <label className="block">
+                    <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      Definition
+                    </span>
+                    <Select
+                      fullWidth
+                      value={definitionId}
+                      onChange={setDefinitionId}
+                      options={[
+                        { value: '', label: 'Select…' },
+                        ...availableDefinitions.map((item) => ({
+                          value: item.id,
+                          label: item.supportsSync
+                            ? `${item.name} (${item.key})`
+                            : `${item.name} (${item.key}) · extension/email`,
+                        })),
+                      ]}
+                    />
+                  </label>
+
+                  {selected?.key === 'greenhouse' ? (
+                    <Field
+                      label="Greenhouse board token"
+                      value={boardToken}
+                      onChange={setBoardToken}
+                    />
+                  ) : null}
+                  {selected?.key === 'lever' ? (
+                    <Field
+                      label="Lever site slug"
+                      value={site}
+                      onChange={setSite}
+                    />
+                  ) : null}
+                  {selected?.key === 'ashby' ? (
+                    <Field
+                      label="Ashby board name"
+                      value={boardName}
+                      onChange={setBoardName}
+                    />
+                  ) : null}
+                  {selected &&
+                  ['greenhouse', 'lever', 'ashby'].includes(selected.key) ? (
+                    <Field
+                      label="Company display name (optional)"
+                      value={companyName}
+                      onChange={setCompanyName}
+                    />
+                  ) : null}
+
+                  {selected?.key === 'gmail_alerts' ? (
+                    <div className="rounded-xl border border-border bg-muted/20 px-3 py-3 text-xs text-muted-foreground">
+                      Uses your connected Gmail (read + send scopes). Sync pulls
+                      job-alert emails from the last 3 days into discovery.
+                      {!gmailQuery.data?.connected ? (
+                        <p className="mt-2 text-amber-600 dark:text-amber-400">
+                          Gmail is not connected.{' '}
+                          <Link
+                            href="/career/outreach"
+                            className="font-medium text-accent hover:underline"
+                          >
+                            Connect Gmail in Outreach
+                          </Link>{' '}
+                          first.
+                        </p>
+                      ) : gmailQuery.data?.needsReconnectForAlerts ? (
+                        <p className="mt-2 text-amber-600 dark:text-amber-400">
+                          Reconnect Gmail in Outreach to grant{' '}
+                          <span className="font-mono">gmail.readonly</span>.
+                        </p>
+                      ) : (
+                        <p className="mt-2 text-foreground">
+                          Ready — {gmailQuery.data.connection?.email}.
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
+
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    disabled={!definitionId}
+                    loading={createState.isLoading}
+                    onClick={() => onCreate()}
+                  >
+                    {createState.isLoading ? 'Connecting…' : 'Connect source'}
+                  </Button>
+                </>
+              )}
+            </section>
+
+            <section className="space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1">
                   <span
@@ -391,252 +629,6 @@ export default function CareerSourcesPage() {
                   )}
                 </>
               ) : null}
-            </div>
-        </header>
-
-        {loading ? (
-          <div className="flex min-h-[180px] items-center justify-center">
-            <Loader2 className="size-5 animate-spin text-muted-foreground" />
-          </div>
-        ) : definitionsQuery.isError || sourcesQuery.isError ? (
-          <CareerApiErrorState
-            title="Could not load discovery"
-            message="Source definitions or connections failed to load."
-            onRetry={() => {
-              void definitionsQuery.refetch();
-              void sourcesQuery.refetch();
-              void syncRunsQuery.refetch();
-            }}
-          />
-        ) : (
-          <>
-            <section className="space-y-3">
-              <h2 className="text-base font-semibold">Your connections</h2>
-              {connections.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No sources added yet. Connect an open board below or paste a
-                  single listing.
-                </p>
-              ) : (
-                <ul className="space-y-3">
-                  {connections.map((source) => (
-                    <li
-                      key={source.id}
-                      className="rounded-2xl border border-border bg-card p-4"
-                    >
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div>
-                          <p className="font-semibold text-foreground">
-                            {source.sourceDefinition?.name ?? source.name}
-                          </p>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            health: {source.healthStatus} · discovered:{' '}
-                            {source.discoveredCount}
-                            {source.lastSuccessAt
-                              ? ` · last success ${new Date(source.lastSuccessAt).toLocaleString()}`
-                              : ''}
-                          </p>
-                          {source.lastError ? (
-                            <p className="mt-1 text-xs text-red-500">
-                              {source.lastError}
-                            </p>
-                          ) : null}
-                          {source.latestSyncRun ? (
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              latest sync: {source.latestSyncRun.status}
-                              {source.latestSyncRun.listingsUpserted != null
-                                ? ` · upserted ${source.latestSyncRun.listingsUpserted}`
-                                : ''}
-                            </p>
-                          ) : null}
-                        </div>
-                        <Button
-                          variant="secondary"
-                          disabled={!source.enabled}
-                          loading={syncState.isLoading}
-                          onClick={async () => {
-                            try {
-                              setPollAfterSync(true);
-                              await syncSource(source.id).unwrap();
-                              showToast('Sync enqueued', 'success');
-                              void syncRunsQuery.refetch();
-                              void sourcesQuery.refetch();
-                              void pulseQuery.refetch();
-                              router.push('/career/tasks');
-                            } catch (error) {
-                              showToast(
-                                getApiErrorMessage(error, 'Sync failed'),
-                                'error',
-                              );
-                            }
-                          }}
-                        >
-                          {syncState.isLoading ? 'Syncing…' : 'Sync now'}
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
-              <div>
-                <h2 className="text-base font-semibold">Add a source</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Shows open connectors you have not added yet (no duplicate
-                  Gmail / board rows).
-                </p>
-              </div>
-              {availableDefinitions.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Every available connector is already connected.
-                </p>
-              ) : (
-                <>
-                  <label className="block">
-                    <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Definition
-                    </span>
-                    <Select
-                      fullWidth
-                      value={definitionId}
-                      onChange={setDefinitionId}
-                      options={[
-                        { value: '', label: 'Select…' },
-                        ...availableDefinitions.map((item) => ({
-                          value: item.id,
-                          label: `${item.name} (${item.key})`,
-                        })),
-                      ]}
-                    />
-                  </label>
-
-                  {selected?.key === 'greenhouse' ? (
-                    <Field
-                      label="Greenhouse board token"
-                      value={boardToken}
-                      onChange={setBoardToken}
-                    />
-                  ) : null}
-                  {selected?.key === 'lever' ? (
-                    <Field
-                      label="Lever site slug"
-                      value={site}
-                      onChange={setSite}
-                    />
-                  ) : null}
-                  {selected?.key === 'ashby' ? (
-                    <Field
-                      label="Ashby board name"
-                      value={boardName}
-                      onChange={setBoardName}
-                    />
-                  ) : null}
-                  {selected &&
-                  ['greenhouse', 'lever', 'ashby'].includes(selected.key) ? (
-                    <Field
-                      label="Company display name (optional)"
-                      value={companyName}
-                      onChange={setCompanyName}
-                    />
-                  ) : null}
-
-                  {selected?.key === 'gmail_alerts' ? (
-                    <div className="rounded-xl border border-border bg-muted/20 px-3 py-3 text-xs text-muted-foreground">
-                      Uses your connected Gmail (read + send scopes). Sync pulls
-                      recent job-alert emails into discovery.
-                      {!gmailQuery.data?.connected ? (
-                        <p className="mt-2 text-amber-600 dark:text-amber-400">
-                          Gmail is not connected.{' '}
-                          <Link
-                            href="/career/outreach"
-                            className="font-medium text-accent hover:underline"
-                          >
-                            Connect Gmail in Outreach
-                          </Link>{' '}
-                          first.
-                        </p>
-                      ) : gmailQuery.data?.needsReconnectForAlerts ? (
-                        <p className="mt-2 text-amber-600 dark:text-amber-400">
-                          Reconnect Gmail in Outreach to grant{' '}
-                          <span className="font-mono">gmail.readonly</span>.
-                        </p>
-                      ) : (
-                        <p className="mt-2 text-foreground">
-                          Ready — {gmailQuery.data.connection?.email}.
-                        </p>
-                      )}
-                    </div>
-                  ) : null}
-
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    disabled={!definitionId}
-                    loading={createState.isLoading}
-                    onClick={() => onCreate()}
-                  >
-                    {createState.isLoading ? 'Connecting…' : 'Connect source'}
-                  </Button>
-                </>
-              )}
-            </section>
-
-            <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
-              <div>
-                <h2 className="text-base font-semibold">Paste a listing</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  One-off JD import when a board is not connected yet. Matching
-                  still applies your India / remote rules.
-                </p>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field
-                  label="Title (optional)"
-                  value={importTitle}
-                  onChange={setImportTitle}
-                  placeholder="Senior Backend Engineer"
-                />
-                <Field
-                  label="Company (optional)"
-                  value={importCompany}
-                  onChange={setImportCompany}
-                  placeholder="Acme"
-                />
-                <label className="block sm:col-span-2">
-                  <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Source / apply URL (optional)
-                  </span>
-                  <input
-                    value={sourceUrl}
-                    onChange={(event) => setSourceUrl(event.target.value)}
-                    placeholder="https://..."
-                    className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
-                  />
-                </label>
-              </div>
-              <label className="block">
-                <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Job description
-                </span>
-                <textarea
-                  rows={6}
-                  value={descriptionText}
-                  onChange={(event) => setDescriptionText(event.target.value)}
-                  className="w-full resize-y rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
-                  placeholder="Paste JD text here"
-                />
-              </label>
-              <Button
-                variant="secondary"
-                size="lg"
-                className="font-semibold"
-                loading={importState.isLoading}
-                onClick={() => onImport()}
-              >
-                {importState.isLoading ? 'Importing…' : 'Import into Jobs'}
-              </Button>
             </section>
 
             <section className="space-y-3">
@@ -669,6 +661,31 @@ export default function CareerSourcesPage() {
           </>
         )}
       </div>
+
+      <ManualImportDialog
+        open={manualImportOpen}
+        submitting={importState.isLoading}
+        onClose={() => setManualImportOpen(false)}
+        onImport={async (input) => {
+          try {
+            if (!input.descriptionText.trim()) {
+              showToast('Paste a job description', 'error');
+              return;
+            }
+            await importJob({
+              descriptionText: input.descriptionText,
+              title: input.title,
+              companyName: input.companyName,
+              sourceUrl: input.sourceUrl,
+              applyUrl: input.sourceUrl,
+            }).unwrap();
+            showToast('Job imported into your feed', 'success');
+            setManualImportOpen(false);
+          } catch (error) {
+            showToast(getApiErrorMessage(error, 'Import failed'), 'error');
+          }
+        }}
+      />
     </CareerModuleShell>
   );
 }

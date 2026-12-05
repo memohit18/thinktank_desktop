@@ -1,4 +1,5 @@
 import {
+  AUTH_SYNC_KEY,
   clearAuthTokens,
   getAccessToken,
   getRefreshToken,
@@ -17,6 +18,7 @@ import {
 
 let refreshPromise: Promise<string | null> | null = null;
 let refreshTimer: number | null = null;
+let crossTabBound = false;
 
 registerSessionExpiryCleanup(() => {
   clearRefreshTimer();
@@ -38,9 +40,34 @@ export function clearRefreshTimer() {
   }
 }
 
+function bindCrossTabAuthSync() {
+  if (typeof window === 'undefined' || crossTabBound) return;
+  crossTabBound = true;
+
+  window.addEventListener('storage', (event) => {
+    if (event.key !== AUTH_SYNC_KEY) return;
+
+    const accessToken = getAccessToken();
+    if (isAccessTokenValid(accessToken)) {
+      scheduleProactiveTokenRefresh();
+      return;
+    }
+
+    // Another tab may have rotated refresh — try once without forcing logout.
+    void refreshAccessToken({ redirectOnFailure: false }).then((token) => {
+      if (token) scheduleProactiveTokenRefresh();
+    });
+  });
+}
+
+/**
+ * Schedule refresh before access expiry without tight loops.
+ * For short-lived access tokens, skew is half the remaining lifetime.
+ */
 export function scheduleProactiveTokenRefresh() {
   if (typeof window === 'undefined') return;
 
+  bindCrossTabAuthSync();
   clearRefreshTimer();
 
   const accessToken = getAccessToken();
@@ -48,17 +75,25 @@ export function scheduleProactiveTokenRefresh() {
 
   if (!payload?.exp) return;
 
-  const delay = payload.exp * 1000 - Date.now() - 60_000;
-
-  if (delay <= 0) {
-    void refreshAccessToken().then((token) => {
+  const remainingMs = payload.exp * 1000 - Date.now();
+  if (remainingMs <= 5_000) {
+    void refreshAccessToken({
+      redirectOnFailure: false,
+      force: true,
+    }).then((token) => {
       if (token) scheduleProactiveTokenRefresh();
     });
     return;
   }
 
+  const skewMs = Math.min(60_000, Math.floor(remainingMs / 2));
+  const delay = Math.max(1_000, remainingMs - skewMs);
+
   refreshTimer = window.setTimeout(() => {
-    void refreshAccessToken().then((token) => {
+    void refreshAccessToken({
+      redirectOnFailure: false,
+      force: true,
+    }).then((token) => {
       if (token) scheduleProactiveTokenRefresh();
     });
   }, delay);
@@ -66,8 +101,20 @@ export function scheduleProactiveTokenRefresh() {
 
 export async function refreshAccessToken(options?: {
   redirectOnFailure?: boolean;
+  /** When true, refresh even if access JWT is still within grace (proactive). */
+  force?: boolean;
 }): Promise<string | null> {
   const redirectOnFailure = options?.redirectOnFailure !== false;
+  const force = options?.force === true;
+
+  // Another tab may already have a fresh access token (skip for proactive).
+  if (!force) {
+    const existingAccess = getAccessToken();
+    if (isAccessTokenValid(existingAccess)) {
+      return existingAccess ?? null;
+    }
+  }
+
   const refreshToken = getRefreshToken();
 
   if (!refreshToken || !isRefreshTokenValid(refreshToken)) {
@@ -94,6 +141,33 @@ export async function refreshAccessToken(options?: {
       });
 
       if (!response.ok) {
+        // Rotation race: another tab may have already refreshed and updated cookies.
+        const racedAccess = getAccessToken();
+        if (isAccessTokenValid(racedAccess)) {
+          return racedAccess ?? null;
+        }
+
+        const latestRefresh = getRefreshToken();
+        if (
+          latestRefresh &&
+          latestRefresh !== refreshToken &&
+          isRefreshTokenValid(latestRefresh)
+        ) {
+          // Cookie was rotated elsewhere — retry once with the new refresh.
+          const retry = await fetch('/api/auth/refresh', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refreshToken: latestRefresh }),
+          });
+          if (retry.ok) {
+            const retryData = (await retry.json()) as LoginResponse;
+            const tokens = extractRefreshTokens(retryData, latestRefresh);
+            setAuthTokens(tokens.access, tokens.refresh);
+            scheduleProactiveTokenRefresh();
+            return tokens.access;
+          }
+        }
+
         clearAuthTokens();
         clearRefreshTimer();
         if (redirectOnFailure) {
@@ -107,7 +181,17 @@ export async function refreshAccessToken(options?: {
       setAuthTokens(tokens.access, tokens.refresh);
       scheduleProactiveTokenRefresh();
       return tokens.access;
-    } catch {
+    } catch (error) {
+      // Do not wipe a session if another tab already repaired cookies.
+      const rescued = getAccessToken();
+      if (isAccessTokenValid(rescued)) {
+        return rescued ?? null;
+      }
+
+      if (process.env.NODE_ENV === 'development') {
+        console.warn('[auth] refresh failed', error);
+      }
+
       clearAuthTokens();
       clearRefreshTimer();
       if (redirectOnFailure) {
