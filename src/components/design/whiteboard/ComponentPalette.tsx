@@ -22,7 +22,7 @@ type ComponentPaletteProps = {
 };
 
 export default function ComponentPalette({ onAdd }: ComponentPaletteProps) {
-  const [expandedType, setExpandedType] = useState<string | null>('client');
+  const [expandedType, setExpandedType] = useState<string | null>(null);
 
   return (
     <aside className="flex min-h-0 min-w-0 flex-1 flex-col bg-card">
@@ -31,7 +31,7 @@ export default function ComponentPalette({ onAdd }: ComponentPaletteProps) {
           Components
         </p>
         <p className="mt-1 text-[11px] text-muted-foreground">
-          Expand a family, then pick a resource to add
+          Open a section, then pick a resource to add
         </p>
       </div>
 
@@ -48,7 +48,7 @@ export default function ComponentPalette({ onAdd }: ComponentPaletteProps) {
             <CollapsibleSection
               key={category}
               title={category}
-              defaultOpen
+              defaultOpen={false}
               contentClassName="mt-1.5"
             >
               <ul className="space-y-1.5">

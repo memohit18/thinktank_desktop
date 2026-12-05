@@ -40,22 +40,6 @@ export function dropMissingParents(nodes: DesignNode[]): DesignNode[] {
   });
 }
 
-/** The node plus everything nested inside it (for deleting a group). */
-export function withDescendants(nodes: DesignNode[], id: string): Set<string> {
-  const out = new Set<string>([id]);
-  let grew = true;
-  while (grew) {
-    grew = false;
-    for (const node of nodes) {
-      if (node.parentId && out.has(node.parentId) && !out.has(node.id)) {
-        out.add(node.id);
-        grew = true;
-      }
-    }
-  }
-  return out;
-}
-
 const DASH = '6 4';
 
 /** Read the line style, including boards saved before `data.lineStyle`. */

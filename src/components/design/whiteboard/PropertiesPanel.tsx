@@ -23,7 +23,6 @@ type PropertiesPanelProps = {
   onChangeKind: (kind: DesignKind) => void;
   onChangeEdgeLabel: (edgeId: string, label: string) => void;
   onChangeEdgeData: (edgeId: string, patch: DesignEdgeData) => void;
-  onDeleteSelection: () => void;
 };
 
 export default function PropertiesPanel({
@@ -33,7 +32,6 @@ export default function PropertiesPanel({
   onChangeKind,
   onChangeEdgeLabel,
   onChangeEdgeData,
-  onDeleteSelection,
 }: PropertiesPanelProps) {
   const hasSelection = Boolean(selectedNode || selectedEdge);
 
@@ -129,13 +127,9 @@ export default function PropertiesPanel({
         ) : null}
 
         {hasSelection ? (
-          <Button variant="none"
-            type="button"
-            onClick={onDeleteSelection}
-            className="w-full rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-500/15"
-          >
-            Delete selection
-          </Button>
+          <p className="text-[11px] text-muted-foreground">
+            Press Delete to remove the selection.
+          </p>
         ) : null}
       </div>
     </aside>

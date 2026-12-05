@@ -30,6 +30,7 @@ import BoardBackgroundPicker, {
   BoardBackground,
   useBoardBackground,
 } from '@/components/design/whiteboard/BoardBackgroundPicker';
+import BoardSidebar from '@/components/design/whiteboard/BoardSidebar';
 import BoardToolbar from '@/components/design/whiteboard/BoardToolbar';
 import ComponentPalette, {
   type PaletteSelection,
@@ -43,7 +44,6 @@ import {
   isGroupNode,
   sortParentsFirst,
   toDisplayEdge,
-  withDescendants,
 } from '@/lib/design/graphHelpers';
 import {
   deleteLocalDraft,
@@ -434,28 +434,6 @@ function DesignBoardInner({ designId }: DesignBoardPageProps) {
     );
   };
 
-  const handleDeleteSelection = () => {
-    if (selectedNodeId) {
-      // Deleting a group also deletes what is inside it.
-      const removed = withDescendants(nodes, selectedNodeId);
-      setNodes((current) => current.filter((node) => !removed.has(node.id)));
-      setEdges((current) =>
-        current.filter(
-          (edge) => !removed.has(edge.source) && !removed.has(edge.target),
-        ),
-      );
-      setSelectedNodeId(null);
-      return;
-    }
-
-    if (selectedEdgeId) {
-      setEdges((current) =>
-        current.filter((edge) => edge.id !== selectedEdgeId),
-      );
-      setSelectedEdgeId(null);
-    }
-  };
-
   if (missing) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
@@ -517,7 +495,7 @@ function DesignBoardInner({ designId }: DesignBoardPageProps) {
       ) : null}
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        <div className="flex w-60 shrink-0 flex-col border-r border-border bg-card">
+        <BoardSidebar>
           <ComponentPalette onAdd={handleAddComponent} />
           <PropertiesPanel
             kind={kind}
@@ -526,9 +504,8 @@ function DesignBoardInner({ designId }: DesignBoardPageProps) {
             onChangeKind={setKind}
             onChangeEdgeLabel={handleChangeEdgeLabel}
             onChangeEdgeData={handleChangeEdgeData}
-            onDeleteSelection={handleDeleteSelection}
           />
-        </div>
+        </BoardSidebar>
 
         <div
           className="relative min-h-0 min-w-0 flex-1"
