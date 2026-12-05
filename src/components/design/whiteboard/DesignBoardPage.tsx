@@ -10,8 +10,6 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  Background,
-  BackgroundVariant,
   Controls,
   MiniMap,
   ReactFlow,
@@ -21,17 +19,32 @@ import {
   useNodesState,
   useReactFlow,
   type Connection,
+  type OnNodeDrag,
   type OnSelectionChangeParams,
   type Viewport,
 } from '@xyflow/react';
 import '@xyflow/react/style.css';
 import { Loader2 } from 'lucide-react';
+import BoardBackgroundPicker, {
+  BOARD_CANVAS_COLOR,
+  BoardBackground,
+  useBoardBackground,
+} from '@/components/design/whiteboard/BoardBackgroundPicker';
 import BoardToolbar from '@/components/design/whiteboard/BoardToolbar';
 import ComponentPalette, {
   type PaletteSelection,
 } from '@/components/design/whiteboard/ComponentPalette';
 import DesignNode from '@/components/design/whiteboard/DesignNode';
 import PropertiesPanel from '@/components/design/whiteboard/PropertiesPanel';
+import {
+  GROUP_DEFAULT_SIZE,
+  NOTE_DEFAULT_SIZE,
+  dropMissingParents,
+  isGroupNode,
+  sortParentsFirst,
+  toDisplayEdge,
+  withDescendants,
+} from '@/lib/design/graphHelpers';
 import {
   deleteLocalDraft,
   isLocalDesignId,
@@ -41,6 +54,7 @@ import {
 import type {
   DesignDocument,
   DesignEdge,
+  DesignEdgeData,
   DesignKind,
   DesignNode as DesignFlowNode,
 } from '@/lib/design/types';
@@ -68,7 +82,14 @@ export default function DesignBoardPage({ designId }: DesignBoardPageProps) {
 function DesignBoardInner({ designId }: DesignBoardPageProps) {
   const router = useRouter();
   const isDraft = isLocalDesignId(designId);
-  const { screenToFlowPosition, setViewport, fitView } = useReactFlow();
+  const {
+    screenToFlowPosition,
+    setViewport,
+    fitView,
+    getIntersectingNodes,
+    getInternalNode,
+  } = useReactFlow<DesignFlowNode, DesignEdge>();
+  const [boardBackground, setBoardBackground] = useBoardBackground();
   const {
     data: remoteLoaded,
     isLoading: remoteLoading,
@@ -126,7 +147,9 @@ function DesignBoardInner({ designId }: DesignBoardPageProps) {
 
     setName(loaded.name);
     setKind(loaded.kind);
-    setNodes(loaded.graph.nodes as DesignFlowNode[]);
+    setNodes(
+      sortParentsFirst(dropMissingParents(loaded.graph.nodes as DesignFlowNode[])),
+    );
     setEdges(loaded.graph.edges as DesignEdge[]);
     viewportRef.current = loaded.graph.viewport ?? { x: 0, y: 0, zoom: 1 };
     hydratedIdRef.current = designId;
@@ -297,27 +320,103 @@ function DesignBoardInner({ designId }: DesignBoardPageProps) {
         y: typeof window !== 'undefined' ? window.innerHeight / 2 : 300,
       });
 
+      const isGroup = item.type === 'boundary';
+      const isNote = item.type === 'note';
+      const size = isGroup
+        ? GROUP_DEFAULT_SIZE
+        : isNote
+          ? NOTE_DEFAULT_SIZE
+          : null;
       const newNode: DesignFlowNode = {
         id: `n-${crypto.randomUUID()}`,
         type: 'design',
         position: {
-          x: position.x - 70 + Math.random() * 40,
-          y: position.y - 30 + Math.random() * 40,
+          x: position.x - (size ? size.width / 2 : 70) + Math.random() * 40,
+          y: position.y - (size ? size.height / 2 : 30) + Math.random() * 40,
         },
+        ...(size ? { width: size.width, height: size.height } : {}),
         data: {
           label: resource.label,
           componentType: item.type,
           resourceId: resource.id,
-          description: resource.description,
+          description: isNote ? '' : resource.description,
         },
       };
 
-      setNodes((current) => [...current, newNode]);
+      // Groups go first so they render behind (and before) their children.
+      setNodes((current) =>
+        isGroup ? [newNode, ...current] : [...current, newNode],
+      );
       setSelectedNodeId(newNode.id);
       setSelectedEdgeId(null);
     },
     [screenToFlowPosition, setNodes],
   );
+
+  /**
+   * Dropping a component inside a group makes it a child of that group (it
+   * then moves with the group); dragging it out detaches it again.
+   */
+  const handleNodeDragStop: OnNodeDrag<DesignFlowNode> = useCallback(
+    (_event, dragged) => {
+      if (isGroupNode(dragged)) return;
+      const internal = getInternalNode(dragged.id);
+      if (!internal) return;
+      const absolute = internal.internals.positionAbsolute;
+
+      const target = getIntersectingNodes(dragged)
+        .filter((node) => isGroupNode(node) && node.id !== dragged.id)
+        .map((node) => ({ node, internal: getInternalNode(node.id) }))
+        .filter(
+          (entry): entry is { node: DesignFlowNode; internal: NonNullable<typeof entry.internal> } =>
+            Boolean(entry.internal),
+        )
+        // Smallest group wins when groups are nested.
+        .sort(
+          (a, b) =>
+            (a.internal.measured.width ?? 0) * (a.internal.measured.height ?? 0) -
+            (b.internal.measured.width ?? 0) * (b.internal.measured.height ?? 0),
+        )[0];
+
+      if (target && dragged.parentId === target.node.id) return;
+      if (!target && !dragged.parentId) return;
+
+      setNodes((current) =>
+        sortParentsFirst(
+          current.map((node) => {
+            if (node.id !== dragged.id) return node;
+            if (target) {
+              const parentAbs = target.internal.internals.positionAbsolute;
+              return {
+                ...node,
+                parentId: target.node.id,
+                position: {
+                  x: absolute.x - parentAbs.x,
+                  y: absolute.y - parentAbs.y,
+                },
+              };
+            }
+            const { parentId: _old, ...rest } = node;
+            void _old;
+            return { ...rest, position: { ...absolute } } as DesignFlowNode;
+          }),
+        ),
+      );
+    },
+    [getIntersectingNodes, getInternalNode, setNodes],
+  );
+
+  const displayEdges = useMemo(() => edges.map(toDisplayEdge), [edges]);
+
+  const handleChangeEdgeData = (edgeId: string, patch: DesignEdgeData) => {
+    setEdges((current) =>
+      current.map((edge) =>
+        edge.id === edgeId
+          ? { ...edge, data: { ...(edge.data ?? {}), ...patch } }
+          : edge,
+      ),
+    );
+  };
 
   const selectedNode = useMemo(
     () => nodes.find((node) => node.id === selectedNodeId) ?? null,
@@ -337,13 +436,12 @@ function DesignBoardInner({ designId }: DesignBoardPageProps) {
 
   const handleDeleteSelection = () => {
     if (selectedNodeId) {
-      setNodes((current) =>
-        current.filter((node) => node.id !== selectedNodeId),
-      );
+      // Deleting a group also deletes what is inside it.
+      const removed = withDescendants(nodes, selectedNodeId);
+      setNodes((current) => current.filter((node) => !removed.has(node.id)));
       setEdges((current) =>
         current.filter(
-          (edge) =>
-            edge.source !== selectedNodeId && edge.target !== selectedNodeId,
+          (edge) => !removed.has(edge.source) && !removed.has(edge.target),
         ),
       );
       setSelectedNodeId(null);
@@ -427,16 +525,23 @@ function DesignBoardInner({ designId }: DesignBoardPageProps) {
             selectedEdge={selectedEdge}
             onChangeKind={setKind}
             onChangeEdgeLabel={handleChangeEdgeLabel}
+            onChangeEdgeData={handleChangeEdgeData}
             onDeleteSelection={handleDeleteSelection}
           />
         </div>
 
-        <div className="relative min-h-0 min-w-0 flex-1 bg-muted/20">
+        <div
+          className="relative min-h-0 min-w-0 flex-1"
+          style={{ backgroundColor: BOARD_CANVAS_COLOR }}
+        >
           <ReactFlow
             nodes={nodes}
-            edges={edges}
+            edges={displayEdges}
             nodeTypes={nodeTypes}
+            // Default is 0.5; large boards need room to zoom out to fit.
+            minZoom={0.15}
             onNodesChange={onNodesChange}
+            onNodeDragStop={handleNodeDragStop}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
             onSelectionChange={onSelectionChange}
@@ -471,11 +576,10 @@ function DesignBoardInner({ designId }: DesignBoardPageProps) {
               style: { strokeWidth: 1.5 },
             }}
           >
-            <Background
-              variant={BackgroundVariant.Dots}
-              gap={18}
-              size={1}
-              color="var(--border)"
+            <BoardBackground pref={boardBackground} />
+            <BoardBackgroundPicker
+              pref={boardBackground}
+              onChange={setBoardBackground}
             />
             <Controls showInteractive={false} />
             <MiniMap pannable zoomable className="!bg-card !border-border" />

@@ -22,7 +22,13 @@ export type DesignComponentType =
   | 'storage'
   | 'monitoring'
   | 'external'
-  | 'boundary';
+  | 'boundary'
+  /** LLD building blocks: controller, class, function, handler, repository… */
+  | 'code'
+  /** Flow steps: human approval, decision, start / end. */
+  | 'flow'
+  /** Free-text sticky note (no connections). */
+  | 'note';
 
 export type DesignNodeData = {
   label: string;
@@ -32,7 +38,17 @@ export type DesignNodeData = {
 };
 
 export type DesignNode = Node<DesignNodeData, 'design'>;
-export type DesignEdge = Edge;
+
+export type DesignEdgeLineStyle = 'solid' | 'dashed' | 'animated';
+
+/** Extra per-connection settings, stored on `edge.data`. */
+export type DesignEdgeData = {
+  lineStyle?: DesignEdgeLineStyle;
+  /** Step number shown before the label, e.g. "2 · enqueue". */
+  step?: number;
+};
+
+export type DesignEdge = Edge<DesignEdgeData>;
 
 /** Canvas payload — what the whiteboard edits. */
 export type DesignGraph = {

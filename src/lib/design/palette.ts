@@ -10,6 +10,7 @@ export type PaletteResource = {
 
 export type PaletteCategory =
   | 'Core'
+  | 'LLD'
   | 'Compute'
   | 'Network'
   | 'Data'
@@ -38,6 +39,7 @@ export const DESIGN_PALETTE: PaletteItem[] = [
       { id: 'desktop', label: 'Desktop', description: 'Native desktop app', abbr: 'De' },
       { id: 'both', label: 'Mobile + Desktop', description: 'Cross-platform clients', abbr: 'MD' },
       { id: 'iot', label: 'IoT Device', description: 'Embedded / IoT client', abbr: 'Io' },
+      { id: 'browser-extension', label: 'Browser Extension', description: 'Chrome / browser extension', abbr: 'Ex' },
     ],
   },
   {
@@ -66,6 +68,8 @@ export const DESIGN_PALETTE: PaletteItem[] = [
       { id: 'microservice', label: 'Microservice', description: 'Independent service', abbr: 'MS' },
       { id: 'monolith', label: 'Monolith', description: 'Single deployable app', abbr: 'Mo' },
       { id: 'bff', label: 'BFF', description: 'Backend for frontend', abbr: 'BF' },
+      { id: 'nextjs', label: 'Next.js', description: 'Next.js app / BFF / API routes', abbr: 'Nx' },
+      { id: 'nestjs', label: 'NestJS', description: 'NestJS service', abbr: 'Ns' },
       { id: 'cron', label: 'Cron / Scheduler', description: 'Scheduled jobs', abbr: 'Cr' },
     ],
   },
@@ -97,6 +101,7 @@ export const DESIGN_PALETTE: PaletteItem[] = [
     resources: [
       { id: 'oauth', label: 'OAuth 2.0', description: 'OAuth / OIDC provider', abbr: 'OA' },
       { id: 'jwt', label: 'JWT Auth', description: 'Token-based auth', abbr: 'JW' },
+      { id: 'google-oauth', label: 'Google Sign-In', description: 'Google OAuth / OIDC', abbr: 'Go' },
       { id: 'cognito', label: 'Cognito', description: 'AWS Cognito', abbr: 'Cg' },
       { id: 'auth0', label: 'Auth0', description: 'Auth0 identity', abbr: 'A0' },
       { id: 'keycloak', label: 'Keycloak', description: 'Open-source IdP', abbr: 'Kc' },
@@ -172,6 +177,8 @@ export const DESIGN_PALETTE: PaletteItem[] = [
       { id: 'mongodb', label: 'MongoDB', description: 'Document NoSQL', abbr: 'MG', accent: '#00ed64' },
       { id: 'dynamodb', label: 'DynamoDB', description: 'Key-value NoSQL', abbr: 'DY', accent: '#4053d6' },
       { id: 'cassandra', label: 'Cassandra', description: 'Wide-column NoSQL', abbr: 'CA', accent: '#1287b1' },
+      { id: 'table', label: 'Table / Entity', description: 'One table or entity (LLD)', abbr: 'Tb' },
+      { id: 'prisma', label: 'Prisma ORM', description: 'Prisma client / schema', abbr: 'Pr' },
       { id: 'sqlite', label: 'SQLite', description: 'Embedded SQL', abbr: 'SQ', accent: '#003b57' },
       { id: 'aurora', label: 'Aurora', description: 'Managed MySQL/Postgres', abbr: 'Au', accent: '#4053d6' },
       { id: 'neo4j', label: 'Neo4j', description: 'Graph database', abbr: 'N4', accent: '#008cc1' },
@@ -204,6 +211,7 @@ export const DESIGN_PALETTE: PaletteItem[] = [
       { id: 'kinesis', label: 'Kinesis', description: 'AWS data streams', abbr: 'Ki', accent: '#ff4f8b' },
       { id: 'pubsub', label: 'Pub/Sub', description: 'GCP Pub/Sub', abbr: 'PS', accent: '#4285f4' },
       { id: 'eventbridge', label: 'EventBridge', description: 'Event bus / rules', abbr: 'EB', accent: '#ff9900' },
+      { id: 'pg-boss', label: 'pg-boss', description: 'Job queue stored in PostgreSQL', abbr: 'PB' },
       { id: 'redis-stream', label: 'Redis Streams', description: 'Stream + consumer groups', abbr: 'RS', accent: '#d82c20' },
     ],
   },
@@ -259,6 +267,8 @@ export const DESIGN_PALETTE: PaletteItem[] = [
     resources: [
       { id: 'payment', label: 'Payment Gateway', description: 'Stripe / Razorpay', abbr: 'Pay' },
       { id: 'email', label: 'Email Provider', description: 'SES / SendGrid', abbr: 'Em' },
+      { id: 'gmail', label: 'Gmail API', description: 'Google Gmail API', abbr: 'Gm' },
+      { id: 'gemini', label: 'Google Gemini', description: 'Gemini LLM API', abbr: 'Ge' },
       { id: 'sms', label: 'SMS Provider', description: 'Twilio / SNS SMS', abbr: 'SM' },
       { id: 'maps', label: 'Maps / Location', description: 'Google Maps / Mapbox', abbr: 'Mp' },
       { id: 'ai-api', label: 'AI / LLM API', description: 'OpenAI / Bedrock', abbr: 'AI' },
@@ -267,8 +277,8 @@ export const DESIGN_PALETTE: PaletteItem[] = [
   },
   {
     type: 'boundary',
-    label: 'Boundary',
-    description: 'Region, VPC, or logical group',
+    label: 'Group / Boundary',
+    description: 'Resizable box — drop components inside to group them',
     accent: '#94a3b8',
     category: 'Other',
     resources: [
@@ -278,6 +288,47 @@ export const DESIGN_PALETTE: PaletteItem[] = [
       { id: 'subnet', label: 'Subnet', description: 'Public / private subnet', abbr: 'Sb' },
       { id: 'namespace', label: 'Namespace', description: 'Logical service group', abbr: 'NS' },
       { id: 'security-group', label: 'Security Group', description: 'Firewall rules', abbr: 'SG' },
+      { id: 'process', label: 'Process / Deployable', description: 'One running process (API, worker)', abbr: 'Pc' },
+      { id: 'lane', label: 'Lane', description: 'Swimlane for one flow', abbr: 'Ln' },
+    ],
+  },
+  {
+    type: 'code',
+    label: 'Code (LLD)',
+    description: 'Controllers, classes, functions, handlers',
+    accent: '#0f766e',
+    category: 'LLD',
+    resources: [
+      { id: 'controller', label: 'Controller', description: 'HTTP routes for one resource', abbr: 'Ct' },
+      { id: 'class', label: 'Service / Class', description: 'Injectable service or class', abbr: 'Cl' },
+      { id: 'function', label: 'Function / Step', description: 'One function or pipeline step', abbr: 'Fn' },
+      { id: 'handler', label: 'Handler', description: 'Queue / event handler', abbr: 'Hd' },
+      { id: 'repository', label: 'Repository', description: 'Data access layer', abbr: 'Rp' },
+      { id: 'module', label: 'Module', description: 'Feature module / package', abbr: 'Md' },
+      { id: 'dto', label: 'DTO / Model', description: 'Request, response or domain model', abbr: 'Dt' },
+    ],
+  },
+  {
+    type: 'flow',
+    label: 'Flow step',
+    description: 'Approval, decision, start / end',
+    accent: '#b45309',
+    category: 'LLD',
+    resources: [
+      { id: 'approval', label: 'Approval (human)', description: 'User must approve before it continues', abbr: 'Ap' },
+      { id: 'decision', label: 'Decision', description: 'Branch: yes / no', abbr: 'If' },
+      { id: 'start', label: 'Start', description: 'Flow entry point', abbr: 'St' },
+      { id: 'end', label: 'End', description: 'Flow result / exit', abbr: 'En' },
+    ],
+  },
+  {
+    type: 'note',
+    label: 'Note',
+    description: 'Free-text sticky note',
+    accent: '#ca8a04',
+    category: 'Other',
+    resources: [
+      { id: 'note', label: 'Sticky note', description: 'Comment or explanation', abbr: 'Nt' },
     ],
   },
 ];
@@ -303,6 +354,7 @@ export function getPaletteResource(
 
 export const PALETTE_CATEGORIES = [
   'Core',
+  'LLD',
   'Compute',
   'Network',
   'Data',

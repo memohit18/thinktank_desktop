@@ -2,11 +2,16 @@
 
 import type { LucideIcon } from 'lucide-react';
 import {
+  Box,
   Boxes,
+  Braces,
   Cable,
   Cloud,
   Cpu,
   Database,
+  FileCode,
+  Flag,
+  GitBranch,
   Globe,
   HardDrive,
   KeyRound,
@@ -16,13 +21,21 @@ import {
   MessageSquare,
   Monitor,
   Network,
+  Package,
+  Play,
   Radio,
+  Route,
+  Rows3,
   Search,
   Server,
   Shield,
   Smartphone,
   Sparkles,
+  SquareFunction,
+  StickyNote,
+  Table,
   Timer,
+  UserCheck,
   Webhook,
   Workflow,
 } from 'lucide-react';
@@ -69,6 +82,17 @@ const FILE_ICON_IDS = new Set([
   's3',
   'aurora',
   'dynamodb',
+  'gmail',
+  'gemini',
+  'nextjs',
+  'nestjs',
+  'chrome',
+  'prisma',
+  'jwt',
+  'google',
+  'pubsub',
+  'godaddy',
+  'kong',
 ]);
 
 /** Palette resource ids that reuse another on-disk SVG. */
@@ -76,7 +100,9 @@ const RESOURCE_FILE_ALIASES: Record<string, string> = {
   'redis-stream': 'redis',
   'cloudflare-dns': 'cloudflare',
   r2: 'cloudflare',
-  pubsub: 'gcs',
+  'pg-boss': 'postgres',
+  'browser-extension': 'chrome',
+  'google-oauth': 'google',
   // Shared AWS mark for services without a distinct brand asset
   alb: 'aws',
   nlb: 'aws',
@@ -115,6 +141,9 @@ const TYPE_FALLBACK: Record<DesignComponentType, LucideIcon> = {
   monitoring: Timer,
   external: Layers,
   boundary: Shield,
+  code: Braces,
+  flow: GitBranch,
+  note: StickyNote,
 };
 
 const RESOURCE_LUCIDE: Record<string, LucideIcon> = {
@@ -162,6 +191,21 @@ const RESOURCE_LUCIDE: Record<string, LucideIcon> = {
   'internal-dns': Radio,
   godaddy: Globe,
   memcached: HardDrive,
+  controller: Route,
+  class: Box,
+  function: SquareFunction,
+  handler: Workflow,
+  repository: Database,
+  module: Package,
+  dto: FileCode,
+  approval: UserCheck,
+  decision: GitBranch,
+  start: Play,
+  end: Flag,
+  note: StickyNote,
+  table: Table,
+  process: Server,
+  lane: Rows3,
 };
 
 type DesignSystemIconProps = {
@@ -228,15 +272,25 @@ export function DesignIconBadge({
   size = 'md',
 }: DesignIconBadgeProps) {
   const box = size === 'sm' ? 'size-6 rounded' : 'size-8 rounded-lg';
-  const icon = size === 'sm' ? 'size-3.5' : 'size-4';
   const hasFile =
     !!resourceId &&
     FILE_ICON_IDS.has(RESOURCE_FILE_ALIASES[resourceId] ?? resourceId);
+  // Brand logos are slightly larger and keep their own colour on a light tile
+  // so PostgreSQL, MongoDB, Redis… are recognisable at a glance.
+  const icon = hasFile
+    ? size === 'sm'
+      ? 'size-4'
+      : 'size-5'
+    : size === 'sm'
+      ? 'size-3.5'
+      : 'size-4';
 
   return (
     <span
-      className={`flex shrink-0 items-center justify-center ${box}`}
-      style={{ backgroundColor: accent }}
+      className={`flex shrink-0 items-center justify-center ${box} ${
+        hasFile ? 'border border-black/10 shadow-sm' : ''
+      }`}
+      style={{ backgroundColor: hasFile ? '#ffffff' : accent }}
       title={abbr}
     >
       {hasFile || resourceId || componentType ? (
@@ -245,7 +299,7 @@ export function DesignIconBadge({
           componentType={componentType}
           abbr={abbr}
           className={`${icon} text-white`}
-          invertBrand
+          invertBrand={!hasFile}
         />
       ) : (
         <span className="text-[10px] font-bold uppercase tracking-wide text-white">
