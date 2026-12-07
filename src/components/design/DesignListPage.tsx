@@ -1,7 +1,7 @@
 'use client';
 import Button from '@/components/ui/Button';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Plus, Trash2 } from 'lucide-react';
@@ -11,10 +11,11 @@ import { formatDesignTimestamp } from '@/lib/design/format';
 import {
   createLocalDraft,
   deleteLocalDraft,
+  getLocalDraftsSnapshot,
   isLocalDesignId,
-  listLocalDraftItems,
+  parseLocalDraftItems,
+  subscribeLocalDrafts,
 } from '@/lib/design/localDrafts';
-import type { DesignListItem } from '@/lib/design/types';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
   useDeleteDesignMutation,
@@ -33,11 +34,15 @@ export default function DesignListPage() {
   const remoteItems = data ?? [];
   const [deleteDesign, { isLoading: deleting }] = useDeleteDesignMutation();
   const [actionError, setActionError] = useState<string | null>(null);
-  const [localItems, setLocalItems] = useState<DesignListItem[]>([]);
-
-  useEffect(() => {
-    setLocalItems(listLocalDraftItems());
-  }, []);
+  // This page stays mounted (RouteKeepAlive), so follow localStorage instead of
+  // reading it once: a draft saved to the account disappears without a reload.
+  // The server snapshot is null, so drafts appear right after hydration.
+  const draftsRaw = useSyncExternalStore(
+    subscribeLocalDrafts,
+    getLocalDraftsSnapshot,
+    () => null,
+  );
+  const localItems = useMemo(() => parseLocalDraftItems(draftsRaw), [draftsRaw]);
 
   const items = useMemo(() => {
     const remoteIds = new Set(remoteItems.map((item) => item.id));
@@ -51,7 +56,6 @@ export default function DesignListPage() {
       name: 'Untitled design',
       kind: 'HLD',
     });
-    setLocalItems(listLocalDraftItems());
     router.push(`/design/board/${draft.id}`);
   };
 
@@ -67,7 +71,6 @@ export default function DesignListPage() {
 
     if (isLocalDesignId(id)) {
       deleteLocalDraft(id);
-      setLocalItems(listLocalDraftItems());
       return;
     }
 

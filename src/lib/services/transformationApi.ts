@@ -14,7 +14,7 @@ import {
   unwrapTransformationMilestones,
 } from '@/lib/fitness/transformation/transformationResponse';
 import { apiSlice } from './apiSlice';
-import { RTK_QUERY_FRESH_CACHE, RTK_QUERY_STABLE_CACHE, withQueryDefaults } from './rtkQueryDefaults';
+import { RTK_QUERY_STABLE_CACHE, withQueryDefaults } from './rtkQueryDefaults';
 
 const transformationQueryOptions = {
   keepUnusedDataFor: RTK_QUERY_STABLE_CACHE.keepUnusedDataFor,

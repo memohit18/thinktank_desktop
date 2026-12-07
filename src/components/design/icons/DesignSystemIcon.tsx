@@ -220,7 +220,6 @@ type DesignSystemIconProps = {
 export default function DesignSystemIcon({
   resourceId,
   componentType,
-  abbr = '?',
   className = 'size-4',
   invertBrand = true,
 }: DesignSystemIconProps) {

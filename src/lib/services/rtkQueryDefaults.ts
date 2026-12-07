@@ -55,17 +55,22 @@ function mergeQueryOptions(
   return { ...defaults, ...options };
 }
 
-export function withQueryDefaults<Hook extends (...args: any[]) => any>(
+type QueryHookCall = (arg: unknown, options?: QuerySubscriptionOptions) => unknown;
+
+export function withQueryDefaults<Hook extends (...args: never[]) => unknown>(
   useQuery: Hook,
   defaults: QuerySubscriptionOptions,
 ): Hook {
+  // The returned wrapper is typed as Hook, so callers keep the original hook's types.
+  const callQuery = useQuery as unknown as QueryHookCall;
+
   return ((arg?: unknown, options?: QuerySubscriptionOptions) => {
     if (isQueryOptions(arg)) {
-      return useQuery(undefined, mergeQueryOptions(defaults, arg));
+      return callQuery(undefined, mergeQueryOptions(defaults, arg));
     }
 
-    return useQuery(arg, mergeQueryOptions(defaults, options));
-  }) as Hook;
+    return callQuery(arg, mergeQueryOptions(defaults, options));
+  }) as unknown as Hook;
 }
 
 type InvalidationTag = string | { type: string; id?: string | number };

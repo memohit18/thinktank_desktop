@@ -50,7 +50,6 @@ export function ProgressiveImage({
       <picture>
         {variant.avif ? <source srcSet={variant.avif} type="image/avif" /> : null}
         {variant.webp ? <source srcSet={variant.webp} type="image/webp" /> : null}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={variant.jpeg || variant.webp || variant.avif}
           alt={alt}

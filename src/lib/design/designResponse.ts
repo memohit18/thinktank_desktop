@@ -31,9 +31,23 @@ export function unwrapDesignList(response: unknown): DesignListItem[] {
   return data
     .map((item) => {
       const doc = normalizeDesignDocument(item);
-      return doc ? toDesignListItem(doc) : null;
+      if (!doc) return null;
+      const listItem = toDesignListItem(doc);
+      // List summaries carry counts but no graph, so prefer the server's counts.
+      const counts = item as { nodeCount?: unknown; edgeCount?: unknown };
+      return {
+        ...listItem,
+        nodeCount: countOr(counts.nodeCount, listItem.nodeCount),
+        edgeCount: countOr(counts.edgeCount, listItem.edgeCount),
+      };
     })
     .filter((item): item is DesignListItem => item !== null);
+}
+
+function countOr(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? value
+    : fallback;
 }
 
 export function unwrapDesignDocument(response: unknown): DesignDocument | null {

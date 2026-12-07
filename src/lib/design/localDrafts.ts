@@ -34,11 +34,12 @@ function emptyDoc(
   };
 }
 
-function readAll(): Record<string, DesignDocument> {
-  if (typeof window === 'undefined') return {};
+/** Fired on this tab after every draft write, so mounted lists can refresh. */
+const DRAFTS_CHANGED_EVENT = 'veyron:design-drafts-changed';
+
+function parseDrafts(raw: string | null): Record<string, DesignDocument> {
+  if (!raw) return {};
   try {
-    const raw = window.localStorage.getItem(LOCAL_DRAFTS_KEY);
-    if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return {};
@@ -49,6 +50,33 @@ function readAll(): Record<string, DesignDocument> {
   }
 }
 
+/** Raw stored value. A string is stable between calls, as useSyncExternalStore requires. */
+export function getLocalDraftsSnapshot(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(LOCAL_DRAFTS_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Notifies on draft changes from this tab (custom event) and other tabs (storage event). */
+export function subscribeLocalDrafts(onChange: () => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === LOCAL_DRAFTS_KEY) onChange();
+  };
+  window.addEventListener(DRAFTS_CHANGED_EVENT, onChange);
+  window.addEventListener('storage', onStorage);
+  return () => {
+    window.removeEventListener(DRAFTS_CHANGED_EVENT, onChange);
+    window.removeEventListener('storage', onStorage);
+  };
+}
+
+function readAll(): Record<string, DesignDocument> {
+  return parseDrafts(getLocalDraftsSnapshot());
+}
+
 function writeAll(map: Record<string, DesignDocument>) {
   if (typeof window === 'undefined') return;
   try {
@@ -56,6 +84,7 @@ function writeAll(map: Record<string, DesignDocument>) {
   } catch {
     // ignore quota / private mode
   }
+  window.dispatchEvent(new Event(DRAFTS_CHANGED_EVENT));
 }
 
 export function createLocalDraft(input?: {
@@ -101,8 +130,8 @@ export function deleteLocalDraft(id: string) {
   writeAll(map);
 }
 
-export function listLocalDraftItems(): DesignListItem[] {
-  return Object.values(readAll())
+export function parseLocalDraftItems(raw: string | null): DesignListItem[] {
+  return Object.values(parseDrafts(raw))
     .map(toDesignListItem)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }

@@ -68,7 +68,6 @@ export default function FoodPreferencesPage() {
     setSearch,
     categoryId,
     setCategoryId,
-    page,
     setPage,
     canGoPrevious,
     canGoNext,

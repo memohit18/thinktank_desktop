@@ -3,6 +3,7 @@ import Button from '@/components/ui/Button';
 
 import Link from 'next/link';
 import {
+  createElement,
   useEffect,
   useMemo,
   useState,
@@ -512,7 +513,6 @@ function TaskInspector({
   const isOpenFailure = isFailed && resolution === 'open';
   const isClosedFailure =
     isFailed && (resolution === 'resolved' || resolution === 'acknowledged');
-  const TypeIcon = typeIcon(task.type);
   const inFlight = isInFlight(task.status);
 
   return (
@@ -520,9 +520,9 @@ function TaskInspector({
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
         <div className="flex items-start gap-3">
           <div className="flex size-10 items-center justify-center rounded-xl border border-border bg-muted/30">
-            <TypeIcon
-              className={`size-4 ${inFlight && task.status === 'running' ? 'animate-spin text-sky-500' : 'text-muted-foreground'}`}
-            />
+            {createElement(typeIcon(task.type), {
+              className: `size-4 ${inFlight && task.status === 'running' ? 'animate-spin text-sky-500' : 'text-muted-foreground'}`,
+            })}
           </div>
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">

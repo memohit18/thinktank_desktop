@@ -37,7 +37,6 @@ function pickMacro(
   checkinCurrent?: number | null,
   summaryCurrent?: number | null,
   checkinGoal?: number | null,
-  summaryGoal?: number | null,
 ) {
   if (checkinGoal != null && checkinGoal > 0) {
     return checkinCurrent ?? 0;
@@ -178,13 +177,11 @@ export default function MealsPage() {
             checkin.checkin?.calories.current,
             summary?.calories.current,
             checkin.checkin?.calories.goal,
-            summary?.calories.goal,
           )}
           protein={pickMacro(
             checkin.checkin?.protein.current,
             summary?.protein.current,
             checkin.checkin?.protein.goal,
-            summary?.protein.goal,
           )}
           calorieGoal={pickGoal(
             checkin.checkin?.calories.goal,
