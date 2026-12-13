@@ -1,0 +1,55 @@
+name: Deploy thinktank_desktop
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # manual "Run workflow" button in the Actions tab
+
+# Never run two deploys at once; a newer push waits for the running one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read # the job only needs to read; GitHub's token gets nothing more
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Secrets can live in the "production" environment, which can be
+    # restricted to the main branch (Settings -> Environments).
+    environment: production
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_SSH_PORT }}
+          fingerprint: ${{ secrets.VPS_SSH_FINGERPRINT }} # verifies it is really your server
+          command_timeout: 15m
+          script: |
+            set -euo pipefail
+
+            # Non-interactive SSH skips your shell profile; load nvm if Node came from it.
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+
+            cd /var/www/services/thinktank_desktop
+
+            echo "==> Pulling latest code"
+            git pull --ff-only origin main
+
+            echo "==> Installing dependencies"
+            npm install
+
+            echo "==> Building"
+            npm run build
+
+            echo "==> Restarting app"
+            pm2 restart thinktank-desktop --update-env
+            pm2 save
+
+            echo "==> Deployed $(git rev-parse --short HEAD)"
