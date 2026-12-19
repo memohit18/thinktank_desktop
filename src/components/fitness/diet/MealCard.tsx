@@ -1,7 +1,7 @@
 'use client';
 import Button from '@/components/ui/Button';
 
-import { UtensilsCrossed } from 'lucide-react';
+import FoodIllustration from '@/components/fitness/shared/FoodIllustration';
 import { DIET_MEAL_LABELS } from '@/lib/fitness/diet/constants';
 import type { DietMeal } from '@/lib/fitness/diet/types';
 
@@ -76,8 +76,8 @@ export default function MealCard({ meal, onReplace }: MealCardProps) {
               className="size-full object-cover"
             />
           ) : (
-            <div className="flex size-full items-center justify-center text-muted-foreground">
-              <UtensilsCrossed className="size-6" />
+            <div className="flex size-full items-center justify-center p-2 text-muted-foreground">
+              <FoodIllustration name={meal.name} category={typeof meal.tag === 'string' && meal.tag ? meal.tag : meal.type} />
             </div>
           )}
         </div>

@@ -1,9 +1,10 @@
 'use client';
 import Button from '@/components/ui/Button';
 
-import { Undo2, UtensilsCrossed } from 'lucide-react';
+import { Undo2 } from 'lucide-react';
 import CompleteButton from '@/components/fitness/meals/CompleteButton';
 import SkipButton from '@/components/fitness/meals/SkipButton';
+import FoodIllustration from '@/components/fitness/shared/FoodIllustration';
 import { MEAL_TYPE_LABELS } from '@/lib/fitness/meals/constants';
 import type { MealItem } from '@/lib/fitness/meals/types';
 
@@ -94,8 +95,8 @@ export default function MealCard({
               className="size-full object-cover"
             />
           ) : (
-            <div className="flex size-full items-center justify-center text-muted-foreground">
-              <UtensilsCrossed className="size-6" />
+            <div className="flex size-full items-center justify-center p-2 text-muted-foreground">
+              <FoodIllustration name={meal.name} category={meal.type} />
             </div>
           )}
         </div>
