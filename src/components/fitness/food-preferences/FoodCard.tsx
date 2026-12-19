@@ -2,7 +2,8 @@
 import Button from '@/components/ui/Button';
 
 import { useState, type ReactNode } from 'react';
-import { Ban, Check, Heart, Pencil, Trash2, UtensilsCrossed } from 'lucide-react';
+import { Ban, Check, Heart, Pencil, Trash2 } from 'lucide-react';
+import FoodIllustration from '@/components/fitness/shared/FoodIllustration';
 import type { Food } from '@/lib/fitness/food/types';
 
 export type FoodPreferenceAction = 'favorite' | 'restricted' | 'available';
@@ -57,7 +58,11 @@ export default function FoodCard({
                 className="size-full object-cover"
               />
             ) : (
-              <UtensilsCrossed className="size-5" />
+              <FoodIllustration
+                name={food.name}
+                category={food.categoryName ?? food.categoryId}
+                className="p-1"
+              />
             )}
           </div>
           {canEdit ? (
