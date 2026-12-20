@@ -65,6 +65,7 @@ export default function MealExecutionCard({
 }: MealExecutionCardProps) {
   const [portion, setPortion] = useState(1);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   const isDone =
     meal.status === 'completed' ||
@@ -109,12 +110,13 @@ export default function MealExecutionCard({
 
       <div className="flex flex-col gap-4 p-4 sm:flex-row">
         <div className="relative h-28 w-full shrink-0 overflow-hidden rounded-xl border border-border bg-muted/30 sm:h-28 sm:w-36">
-          {meal.imageUrl ? (
+          {meal.imageUrl && failedUrl !== meal.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={meal.imageUrl}
               alt={meal.name}
               className="size-full object-cover"
+              onError={() => setFailedUrl(meal.imageUrl ?? null)}
             />
           ) : (
             <div className="flex size-full items-center justify-center p-2 text-muted-foreground">

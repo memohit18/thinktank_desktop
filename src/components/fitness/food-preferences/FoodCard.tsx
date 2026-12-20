@@ -32,6 +32,7 @@ export default function FoodCard({
   onDelete,
 }: FoodCardProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   async function handleConfirmDelete() {
     if (!onDelete || isDeleting) return;
@@ -50,12 +51,13 @@ export default function FoodCard({
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-accent/10 text-accent">
-            {food.imageUrl ? (
+            {food.imageUrl && failedUrl !== food.imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={food.imageUrl}
                 alt=""
                 className="size-full object-cover"
+                onError={() => setFailedUrl(food.imageUrl ?? null)}
               />
             ) : (
               <FoodIllustration
