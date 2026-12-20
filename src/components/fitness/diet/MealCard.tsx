@@ -2,6 +2,7 @@
 import Button from '@/components/ui/Button';
 
 import FoodIllustration from '@/components/fitness/shared/FoodIllustration';
+import { getFoodIllustrationKind } from '@/lib/fitness/foodIllustration';
 import { DIET_MEAL_LABELS } from '@/lib/fitness/diet/constants';
 import type { DietMeal } from '@/lib/fitness/diet/types';
 
@@ -33,6 +34,13 @@ function statusStyles(status?: string | null) {
 }
 
 export default function MealCard({ meal, onReplace }: MealCardProps) {
+  const illustrationCategory =
+    typeof meal.tag === 'string' &&
+    meal.tag &&
+    getFoodIllustrationKind(null, meal.tag) !== 'generic'
+      ? meal.tag
+      : meal.type;
+
   return (
     <article className="overflow-hidden rounded-2xl border border-border bg-card">
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
@@ -77,7 +85,7 @@ export default function MealCard({ meal, onReplace }: MealCardProps) {
             />
           ) : (
             <div className="flex size-full items-center justify-center p-2 text-muted-foreground">
-              <FoodIllustration name={meal.name} category={typeof meal.tag === 'string' && meal.tag ? meal.tag : meal.type} />
+              <FoodIllustration name={meal.name} category={illustrationCategory} />
             </div>
           )}
         </div>
