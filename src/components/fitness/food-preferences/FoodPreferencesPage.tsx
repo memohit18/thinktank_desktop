@@ -36,6 +36,7 @@ import {
 import {
   applyFoodPreferenceToggle,
 } from '@/lib/fitness/food/foodPreferenceActions';
+import { makeFoodGroupsExclusive } from '@/lib/fitness/food/foodPreferenceGroups';
 import {
   EMPTY_FOOD_PREFERENCES_VALUES,
   foodPreferencesSchema,
@@ -288,6 +289,9 @@ export default function FoodPreferencesPage() {
   }
 
   async function handleSave() {
+    const cleanFoodValues = makeFoodGroupsExclusive(foodForm.getValues());
+    foodForm.reset(cleanFoodValues, { keepDefaultValues: false });
+
     const [isFoodValid, isNutritionValid] = await Promise.all([
       foodForm.trigger(),
       nutritionForm.trigger(),
@@ -296,7 +300,7 @@ export default function FoodPreferencesPage() {
     if (!isFoodValid || !isNutritionValid) return;
 
     const [foodSaved, nutritionSaved] = await Promise.all([
-      savePreferences(foodForm.getValues()),
+      savePreferences(cleanFoodValues),
       saveNutritionPreferences(nutritionForm.getValues()),
     ]);
 
