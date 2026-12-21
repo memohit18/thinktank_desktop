@@ -13,48 +13,34 @@ export function applyFoodPreferenceToggle(
   foodId: string,
   action: FoodPreferenceAction,
 ): FoodPreferencesFormValues {
-  const isFavorite = values.favoriteFoodIds.includes(foodId);
-  const isRestricted = values.restrictedFoodIds.includes(foodId);
-  const isAvailable = values.availableFoodIds.includes(foodId);
+  const without = (ids: string[]) => ids.filter((id) => id !== foodId);
 
   if (action === 'favorite') {
-    const nextFavorite = !isFavorite;
+    const next = !values.favoriteFoodIds.includes(foodId);
     return {
       ...values,
-      favoriteFoodIds: toggleId(values.favoriteFoodIds, foodId, nextFavorite),
-      restrictedFoodIds: nextFavorite
-        ? values.restrictedFoodIds.filter((id) => id !== foodId)
-        : values.restrictedFoodIds,
-      availableFoodIds: nextFavorite
-        ? toggleId(values.availableFoodIds, foodId, true)
-        : values.availableFoodIds,
+      favoriteFoodIds: toggleId(values.favoriteFoodIds, foodId, next),
+      availableFoodIds: next ? without(values.availableFoodIds) : values.availableFoodIds,
+      restrictedFoodIds: next ? without(values.restrictedFoodIds) : values.restrictedFoodIds,
     };
   }
 
   if (action === 'restricted') {
-    const nextRestricted = !isRestricted;
+    const next = !values.restrictedFoodIds.includes(foodId);
     return {
       ...values,
-      restrictedFoodIds: toggleId(values.restrictedFoodIds, foodId, nextRestricted),
-      favoriteFoodIds: nextRestricted
-        ? values.favoriteFoodIds.filter((id) => id !== foodId)
-        : values.favoriteFoodIds,
-      availableFoodIds: nextRestricted
-        ? values.availableFoodIds.filter((id) => id !== foodId)
-        : values.availableFoodIds,
+      restrictedFoodIds: toggleId(values.restrictedFoodIds, foodId, next),
+      favoriteFoodIds: next ? without(values.favoriteFoodIds) : values.favoriteFoodIds,
+      availableFoodIds: next ? without(values.availableFoodIds) : values.availableFoodIds,
     };
   }
 
-  const nextAvailable = !isAvailable;
+  const next = !values.availableFoodIds.includes(foodId);
   return {
     ...values,
-    availableFoodIds: toggleId(values.availableFoodIds, foodId, nextAvailable),
-    favoriteFoodIds: nextAvailable
-      ? values.favoriteFoodIds
-      : values.favoriteFoodIds.filter((id) => id !== foodId),
-    restrictedFoodIds: nextAvailable
-      ? values.restrictedFoodIds
-      : values.restrictedFoodIds.filter((id) => id !== foodId),
+    availableFoodIds: toggleId(values.availableFoodIds, foodId, next),
+    favoriteFoodIds: next ? without(values.favoriteFoodIds) : values.favoriteFoodIds,
+    restrictedFoodIds: next ? without(values.restrictedFoodIds) : values.restrictedFoodIds,
   };
 }
 
