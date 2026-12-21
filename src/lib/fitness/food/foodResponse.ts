@@ -1,4 +1,5 @@
 import { unwrapFitnessData } from '@/lib/fitness/fitnessResponse';
+import { makeFoodGroupsExclusive } from '@/lib/fitness/food/foodPreferenceGroups';
 import type {
   Food,
   FoodCategory,
@@ -360,9 +361,10 @@ export function unwrapFoodPreferences(response: unknown): FoodPreferences | null
 export function toFoodPreferencesPatchPayload(
   values: FoodPreferencesFormValues,
 ): UpdateFoodPreferencesPayload {
+  const clean = makeFoodGroupsExclusive(values);
   return {
-    favorites: values.favoriteFoodIds,
-    available: values.availableFoodIds,
-    restricted: values.restrictedFoodIds,
+    favorites: clean.favoriteFoodIds,
+    available: clean.availableFoodIds,
+    restricted: clean.restrictedFoodIds,
   };
 }

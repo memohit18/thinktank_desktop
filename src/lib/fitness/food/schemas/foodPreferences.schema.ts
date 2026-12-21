@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { FOOD_PREFERENCE_MIN_FAVORITES } from '@/lib/fitness/food/constants';
+import { makeFoodGroupsExclusive } from '@/lib/fitness/food/foodPreferenceGroups';
 import type {
   FoodPreferences,
   FoodPreferencesFormValues,
@@ -31,9 +32,9 @@ export function mapFoodPreferencesToFormValues(
     return EMPTY_FOOD_PREFERENCES_VALUES;
   }
 
-  return {
+  return makeFoodGroupsExclusive({
     favoriteFoodIds: preferences.favoriteFoodIds ?? [],
     restrictedFoodIds: preferences.restrictedFoodIds ?? [],
     availableFoodIds: preferences.availableFoodIds ?? [],
-  };
+  });
 }
