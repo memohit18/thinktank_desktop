@@ -22,6 +22,23 @@ type FitnessModuleShellProps = {
   progressPercent?: number;
 };
 
+// Footer heights of all mounted shells (including hidden keep-alive copies).
+const footerHeights = new Map<object, number>();
+
+function publishFooterHeight() {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  let largest = 0;
+  footerHeights.forEach((height) => {
+    if (height > largest) largest = height;
+  });
+  if (largest > 0) {
+    root.style.setProperty('--fitness-footer-h', `${largest}px`);
+  } else {
+    root.style.removeProperty('--fitness-footer-h');
+  }
+}
+
 export default function FitnessModuleShell({
   children,
   activeNav = 'transformation',
@@ -38,15 +55,18 @@ export default function FitnessModuleShell({
   useEffect(() => {
     const el = footerRef.current;
     if (!hasFooter || !el) return;
-    const root = document.documentElement;
-    const update = () =>
-      root.style.setProperty('--fitness-footer-h', `${el.offsetHeight}px`);
+    const key = {};
+    const update = () => {
+      footerHeights.set(key, el.offsetHeight);
+      publishFooterHeight();
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => {
       observer.disconnect();
-      root.style.removeProperty('--fitness-footer-h');
+      footerHeights.delete(key);
+      publishFooterHeight();
     };
   }, [hasFooter]);
 
