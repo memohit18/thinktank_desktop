@@ -79,6 +79,12 @@ export const FITNESS_MODULE_NAV_ITEMS = [
   },
 ] as const;
 
+/** Browser tab title for a fitness page, e.g. "Diet — Veyron". */
+export function getFitnessPageTitle(id: FitnessModuleNavId): string {
+  const item = FITNESS_MODULE_NAV_ITEMS.find((nav) => nav.id === id);
+  return `${item?.label ?? 'Fitness'} — Veyron`;
+}
+
 export const FITNESS_SETUP_NAV_ITEMS = [
   {
     id: 'transformation' as const,

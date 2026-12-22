@@ -1,6 +1,10 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import FitnessSetupWizard from '@/components/fitness/setup/FitnessSetupWizard';
 import FitForgeShell from '@/components/fitforge/FitForgeShell';
+import { getFitnessPageTitle } from '@/lib/fitness/navConfig';
+
+export const metadata: Metadata = { title: getFitnessPageTitle('setup') };
 
 export default function FitnessSetupPage() {
   return (

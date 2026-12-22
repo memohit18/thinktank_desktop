@@ -1,7 +1,11 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { getFitnessPageTitle } from '@/lib/fitness/navConfig';
 import FitnessOnboardingGate from '@/components/fitness/FitnessOnboardingGate';
 import WorkoutPage from '@/components/fitness/workout/WorkoutPage';
 import FitForgeShell from '@/components/fitforge/FitForgeShell';
+
+export const metadata: Metadata = { title: getFitnessPageTitle('workout') };
 
 export default function FitnessWorkoutRoutePage() {
   return (
