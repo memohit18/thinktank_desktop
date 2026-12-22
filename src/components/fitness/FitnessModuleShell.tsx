@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { User } from 'lucide-react';
 import {
   FITNESS_MODULE_NAV_ITEMS,
@@ -31,6 +31,25 @@ export default function FitnessModuleShell({
   progressPercent,
 }: FitnessModuleShellProps) {
   const pathname = usePathname();
+  const footerRef = useRef<HTMLDivElement>(null);
+  const hasFooter = Boolean(footer);
+
+  // Publish the footer height so the floating coach and toasts can sit above it.
+  useEffect(() => {
+    const el = footerRef.current;
+    if (!hasFooter || !el) return;
+    const root = document.documentElement;
+    const update = () =>
+      root.style.setProperty('--fitness-footer-h', `${el.offsetHeight}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--fitness-footer-h');
+    };
+  }, [hasFooter]);
+
   const navItems =
     mode === 'setup' ? FITNESS_SETUP_NAV_ITEMS : FITNESS_MODULE_NAV_ITEMS;
 
@@ -149,7 +168,11 @@ export default function FitnessModuleShell({
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
             <div className="mx-auto w-full max-w-6xl">{children}</div>
           </div>
-          {footer ? <div className="shrink-0">{footer}</div> : null}
+          {footer ? (
+            <div ref={footerRef} className="shrink-0">
+              {footer}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
