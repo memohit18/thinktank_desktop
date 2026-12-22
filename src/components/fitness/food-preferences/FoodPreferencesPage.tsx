@@ -56,6 +56,9 @@ import type { Food } from '@/lib/fitness/food/types';
 import type { CreateFoodSchemaValues } from '@/lib/fitness/food/schemas/food.schema';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 
+// Stable empty value so `useWatch(...) ?? EMPTY_IDS` keeps the same reference across renders.
+const EMPTY_IDS: string[] = [];
+
 export default function FoodPreferencesPage() {
   const router = useRouter();
   const { showToast } = useToast();
@@ -151,15 +154,15 @@ export default function FoodPreferencesPage() {
   const favoriteFoodIds = useWatch({
     control: foodForm.control,
     name: 'favoriteFoodIds',
-  }) ?? [];
+  }) ?? EMPTY_IDS;
   const restrictedFoodIds = useWatch({
     control: foodForm.control,
     name: 'restrictedFoodIds',
-  }) ?? [];
+  }) ?? EMPTY_IDS;
   const availableFoodIds = useWatch({
     control: foodForm.control,
     name: 'availableFoodIds',
-  }) ?? [];
+  }) ?? EMPTY_IDS;
 
   const watchedNutritionValues = useWatch({
     control: nutritionForm.control,
