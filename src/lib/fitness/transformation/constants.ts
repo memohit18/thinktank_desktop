@@ -107,7 +107,7 @@ export const BODY_METRICS: MetricDefinition[] = [
   {
     id: 'protein',
     label: 'Protein',
-    description: 'Optimized to preserve muscle mass during your plan.',
+    description: 'Supports muscle while you work towards your target weight.',
     icon: Dumbbell,
     getValue: ({ dailyProtein }) =>
       formatMetricValue(dailyProtein, (value) => `${Math.round(value)}g`),
