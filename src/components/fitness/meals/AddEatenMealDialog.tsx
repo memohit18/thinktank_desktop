@@ -39,7 +39,7 @@ export default function AddEatenMealDialog({
     isFetching,
     isError,
     refetch,
-  } = useFoods();
+  } = useFoods({ pageSize: 100 });
   const [createCustomFood, customState] = useCreateCustomFoodMutation();
   const [mealType, setMealType] = useState<MealType>('snack');
   const [selectedFood, setSelectedFood] = useState<Food | null>(null);

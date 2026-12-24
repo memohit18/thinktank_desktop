@@ -29,7 +29,7 @@ export default function ReplaceMealDialog({
     isFetching,
     isError,
     refetch,
-  } = useFoods();
+  } = useFoods({ pageSize: 100 });
   const [selectedFood, setSelectedFood] = useState<Food | null>(null);
   const [quantity, setQuantity] = useState('1');
 

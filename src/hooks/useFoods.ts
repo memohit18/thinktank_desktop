@@ -8,7 +8,7 @@ import {
 
 const DEFAULT_PAGE_SIZE = 20;
 
-export function useFoods() {
+export function useFoods({ pageSize = DEFAULT_PAGE_SIZE } = {}) {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [categoryId, setCategoryId] = useState<string>('all');
@@ -26,11 +26,11 @@ export function useFoods() {
   const queryParams = useMemo(
     () => ({
       page,
-      limit: DEFAULT_PAGE_SIZE,
+      limit: pageSize,
       search: debouncedSearch || undefined,
       category: categoryId !== 'all' ? categoryId : undefined,
     }),
-    [categoryId, debouncedSearch, page],
+    [categoryId, debouncedSearch, page, pageSize],
   );
 
   const {

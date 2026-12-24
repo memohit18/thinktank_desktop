@@ -743,9 +743,12 @@ function normalizePlannerMealSlot(raw: unknown): DietMeal | null {
     ) || type;
 
   const quantity = firstItem?.quantity ?? record.quantity;
+  // With several foods, one serving size would describe only the first of them.
   const servingSize =
-    readString(record.servingSize ?? firstItem?.servingSize) ||
-    (quantity !== undefined && quantity !== null ? String(quantity) : null);
+    items.length > 1
+      ? null
+      : readString(record.servingSize ?? firstItem?.servingSize) ||
+        (quantity !== undefined && quantity !== null ? String(quantity) : null);
 
   return {
     id,

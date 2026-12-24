@@ -548,6 +548,19 @@ export function unwrapActiveMealPlan(response: unknown): ActiveMealPlan | null {
   return normalizeActiveMealPlan(data ?? response);
 }
 
+/** Counts meals rather than foods: a three-food breakfast is one meal. */
+function countMeals(meals: { type: string; status: string }[]) {
+  const counts = { assigned: 0, completed: 0, skipped: 0 };
+  for (const type of new Set(meals.map((meal) => meal.type))) {
+    const foods = meals.filter((meal) => meal.type === type);
+    counts.assigned += 1;
+    if (foods.some((food) => food.status === 'pending')) continue;
+    if (foods.every((food) => food.status === 'skipped')) counts.skipped += 1;
+    else counts.completed += 1;
+  }
+  return counts;
+}
+
 export function normalizeTodayMeals(raw: unknown): TodayMeals | null {
   if (!raw || typeof raw !== 'object') return null;
 
@@ -575,17 +588,18 @@ export function normalizeTodayMeals(raw: unknown): TodayMeals | null {
     nutritionFromProgress,
   );
 
+  const counted = countMeals(meals);
   const mealsCompleted = Math.max(
     nutrition?.mealsCompleted ?? 0,
-    meals.filter((meal) => meal.status === 'completed').length,
+    counted.completed,
   );
   const mealsSkipped = Math.max(
     nutrition?.mealsSkipped ?? 0,
-    meals.filter((meal) => meal.status === 'skipped').length,
+    counted.skipped,
   );
   const mealsAssigned = Math.max(
     nutrition?.mealsAssigned ?? 0,
-    meals.length,
+    counted.assigned,
   );
   const mealsRemaining = Math.max(
     0,
