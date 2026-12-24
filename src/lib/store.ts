@@ -1,6 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { setupListeners } from '@reduxjs/toolkit/query';
 import { apiSlice } from './services/apiSlice';
+import { watchForNewDay } from './services/refreshOnNewDay';
 import './services/authApi';
 import './services/codeApi';
 import './services/problemsApi';
@@ -38,10 +39,24 @@ export function makeStore() {
 
     window.addEventListener('online', handleOnline, false);
     window.addEventListener('offline', handleOffline, false);
+    const stopWatching = watchForNewDay(() =>
+      dispatch(
+        apiSlice.util.invalidateTags([
+          'MealPlan',
+          'Diet',
+          'Checkin',
+          'Hydration',
+          'Workout',
+          'Progress',
+          'Dashboard',
+        ]),
+      ),
+    );
 
     return () => {
       window.removeEventListener('online', handleOnline, false);
       window.removeEventListener('offline', handleOffline, false);
+      stopWatching();
     };
   });
 

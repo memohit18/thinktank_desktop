@@ -7,7 +7,10 @@ import {
   MEAL_DAY_ORDER,
   MEAL_TYPE_LABELS,
 } from '@/lib/fitness/meals/constants';
-import { getMealDayKeyFromDate } from '@/lib/fitness/meals/mealResponse';
+import {
+  countMeals,
+  getMealDayKeyFromDate,
+} from '@/lib/fitness/meals/mealResponse';
 import type { ActiveMealPlan, MealDayKey } from '@/lib/fitness/meals/types';
 
 type WeeklyCalendarProps = {
@@ -69,7 +72,7 @@ export default function WeeklyCalendar({
                 {MEAL_DAY_LABELS[entry.day]}
               </span>
               <span className="mt-1 text-[10px] opacity-80">
-                {entry.meals.length} meals
+                {countMeals(entry.meals).assigned} meals
               </span>
               {isToday ? (
                 <span className="mt-1 text-[9px] font-semibold uppercase">

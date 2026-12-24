@@ -88,6 +88,8 @@ export type MealDayPlan = {
 
 export type TodayMeals = {
   date: string;
+  /** Plan day being served; day 1 is the day the plan was made. */
+  dayNumber?: number | null;
   mealPlanId?: string | null;
   dietPlanId?: string | null;
   goal?: string | null;

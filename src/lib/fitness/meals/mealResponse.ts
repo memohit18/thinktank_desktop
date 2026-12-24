@@ -549,7 +549,7 @@ export function unwrapActiveMealPlan(response: unknown): ActiveMealPlan | null {
 }
 
 /** Counts meals rather than foods: a three-food breakfast is one meal. */
-function countMeals(meals: { type: string; status: string }[]) {
+export function countMeals(meals: { type: string; status: string }[]) {
   const counts = { assigned: 0, completed: 0, skipped: 0 };
   for (const type of new Set(meals.map((meal) => meal.type))) {
     const foods = meals.filter((meal) => meal.type === type);
@@ -667,6 +667,7 @@ export function normalizeTodayMeals(raw: unknown): TodayMeals | null {
 
   return {
     date,
+    dayNumber: readNullableNumber(record.dayNumber),
     mealPlanId,
     dietPlanId:
       readString(
@@ -804,9 +805,23 @@ export function buildScheduleView(
   const existingDays = base?.days?.length
     ? base.days
     : MEAL_DAY_ORDER.map((day) => ({ day, meals: [] as MealItem[] }));
+  const planMeals = existingDays.flatMap((entry) => entry.meals);
+  const planLength = Math.max(7, ...planMeals.map((m) => m.dayNumber ?? 0));
 
-  const days = MEAL_DAY_ORDER.map((day) => {
-    const existing = existingDays.find((entry) => entry.day === day);
+  const days = MEAL_DAY_ORDER.map((day, index) => {
+    // Plan days count from the day the plan was made, not from Monday.
+    const planDay = today.dayNumber
+      ? (today.dayNumber -
+          1 +
+          index -
+          MEAL_DAY_ORDER.indexOf(dayKey) +
+          planLength) %
+          planLength +
+        1
+      : null;
+    const existing = planDay
+      ? { day, meals: planMeals.filter((m) => m.dayNumber === planDay) }
+      : existingDays.find((entry) => entry.day === day);
     if (day === dayKey) {
       return {
         day,

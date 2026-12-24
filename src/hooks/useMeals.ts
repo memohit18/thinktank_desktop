@@ -8,6 +8,7 @@ import { useReplaceMeal } from '@/hooks/useReplaceMeal';
 import { useTodayMeals } from '@/hooks/useTodayMeals';
 import {
   buildScheduleView,
+  formatLocalYmd,
   mergeNutritionSummaries,
 } from '@/lib/fitness/meals/mealResponse';
 import type { MealItem, MealNutritionSummary } from '@/lib/fitness/meals/types';
@@ -162,7 +163,7 @@ export function useMeals() {
     if (meals.length === 0 && !summary) return null;
 
     return {
-      date: dietPlannerQuery.data?.date ?? new Date().toISOString().slice(0, 10),
+      date: dietPlannerQuery.data?.date ?? formatLocalYmd(new Date()),
       mealPlanId:
         mealPlanId ?? dietPlannerQuery.data?.mealPlanId ?? null,
       dietPlanId: dietPlannerQuery.data?.dietPlanId ?? null,
