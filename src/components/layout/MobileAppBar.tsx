@@ -9,7 +9,7 @@ export default function MobileAppBar() {
   const { toggleMobile } = useSidebar();
 
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/95 px-3 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden">
+    <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/95 px-3 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden">
       <Button variant="none" debounce={false}
         type="button"
         onClick={toggleMobile}

@@ -22,6 +22,16 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        // Always revalidate the worker so installed apps pick up updates.
+        source: '/sw.js',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'no-cache, no-store, must-revalidate',
+          },
+        ],
+      },
     ];
   },
   images: {

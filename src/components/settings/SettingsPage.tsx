@@ -95,7 +95,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
           <aside className="lg:sticky lg:top-6">
             <div className="ui-card flex flex-col gap-4 p-3">
               <nav

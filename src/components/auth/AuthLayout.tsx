@@ -6,7 +6,7 @@ type AuthLayoutProps = {
 
 export default function AuthLayout({ children }: AuthLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-auth-bg">
+    <div className="flex min-h-dvh flex-col bg-auth-bg pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       <div className="flex flex-1 flex-col lg:flex-row">
         <aside className="relative hidden overflow-hidden bg-auth-panel px-12 py-10 lg:flex lg:w-1/2 lg:flex-col lg:justify-between">
           <div className="auth-circuit pointer-events-none absolute inset-x-0 bottom-0 h-64 opacity-40" />

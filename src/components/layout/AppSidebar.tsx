@@ -93,7 +93,7 @@ export default function AppSidebar() {
       className={`fixed z-50 flex flex-col border border-sidebar-border bg-sidebar-bg transition-[width,transform,box-shadow] duration-200 ui-shell ${
         // Mobile: off-canvas drawer
         isMobileNav
-          ? `inset-y-0 left-0 w-[min(17rem,88vw)] rounded-none border-y-0 border-l-0 ${
+          ? `inset-y-0 left-0 w-[min(17rem,88vw)] rounded-none border-y-0 border-l-0 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] ${
               mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
             }`
           : // Desktop: existing floating rail (unchanged)

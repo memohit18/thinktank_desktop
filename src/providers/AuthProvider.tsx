@@ -12,6 +12,7 @@ import { getAccessToken, getRefreshToken } from '@/lib/auth/cookies';
 import { isAccessTokenValid, isRefreshTokenValid } from '@/lib/auth/token';
 import {
   ensureValidSession,
+  hasStoredSession,
   refreshAccessToken,
   scheduleProactiveTokenRefresh,
 } from '@/lib/auth/refreshToken';
@@ -37,10 +38,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
 
   const refreshSession = useCallback(async () => {
-    const hasSession =
-      (await refreshAccessToken({ redirectOnFailure: false })) !== null;
+    const token = await refreshAccessToken({ redirectOnFailure: false });
+    const hasSession = token !== null || hasStoredSession();
     setStatus(hasSession ? 'authenticated' : 'anonymous');
-    if (hasSession) scheduleProactiveTokenRefresh();
+    if (token) scheduleProactiveTokenRefresh();
     return hasSession;
   }, []);
 
@@ -84,14 +85,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       // Access expired / missing → use auth-service POST /auth/refresh.
-      const hasSession =
-        (await refreshAccessToken({ redirectOnFailure: false })) !== null;
+      const token = await refreshAccessToken({ redirectOnFailure: false });
+      // Offline or a server error: stay signed in; API calls retry the refresh.
+      const hasSession = token !== null || hasStoredSession();
 
       if (cancelled) return;
 
       setStatus(hasSession ? 'authenticated' : 'anonymous');
 
-      if (hasSession) {
+      if (token) {
         scheduleProactiveTokenRefresh();
       }
     }

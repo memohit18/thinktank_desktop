@@ -460,3 +460,23 @@ html.theme-studio .sidebar-link-active {
 .ui-shell {
   border-radius: var(--radius-shell);
 }
+
+/*
+ * Keep full-screen dialogs and drawers clear of the notch and home bar. A
+ * transparent border insets the content while the backdrop still fills the screen.
+ */
+div.fixed.inset-0 {
+  border-style: solid;
+  border-color: transparent;
+  border-width: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* iOS zooms the page when a focused field's text is smaller than 16px. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

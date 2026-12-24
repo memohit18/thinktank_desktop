@@ -7,6 +7,7 @@ import {
 } from '@reduxjs/toolkit/query/react';
 import {
   getValidAccessToken,
+  hasStoredSession,
   refreshAccessToken,
   shouldAttemptTokenRefresh,
 } from '@/lib/auth/refreshToken';
@@ -77,8 +78,8 @@ const baseQuery: BaseQueryFn<
 
     if (newAccessToken) {
       result = await rawBaseQuery(args, api, extraOptions);
-    } else {
-      // Refresh failed — force re-login from a single place.
+    } else if (!hasStoredSession()) {
+      // Refresh was rejected — force re-login from a single place.
       handleSessionExpired({ reason: 'api_unauthorized' });
     }
   }

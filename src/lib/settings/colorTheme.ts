@@ -250,6 +250,11 @@ export function applyColorTheme(theme: ColorThemeId) {
     root.style.setProperty(key, value);
   }
 
+  // Keep the phone status bar in step with the theme.
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', vars['--background']);
+
   try {
     window.localStorage.setItem(NEXT_THEME_STORAGE_KEY, appearance);
   } catch {

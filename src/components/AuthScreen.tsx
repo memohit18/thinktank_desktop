@@ -29,6 +29,16 @@ import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 const inputClassName =
   'auth-input w-full rounded-lg border px-3 py-2.5 text-sm outline-none transition-colors disabled:opacity-60';
 
+/** Tokens arrived, but the browser refused to store the login cookies. */
+class SessionNotSavedError extends Error {}
+
+function getAuthErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof SessionNotSavedError) {
+    return 'Your browser didn’t save the login. Check that cookies are allowed and the address starts with https://, then try again.';
+  }
+  return getApiErrorMessage(error, fallback);
+}
+
 export default function AuthScreen() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -86,6 +96,13 @@ export default function AuthScreen() {
     };
   }, [router, searchParams, syncSessionFromCookies]);
 
+  function startSession(tokens: { access: string; refresh: string }) {
+    setAuthTokens(tokens.access, tokens.refresh);
+    // Reads the cookies back; without them the redirect bounces to this page.
+    if (!syncSessionFromCookies()) throw new SessionNotSavedError();
+    scheduleProactiveTokenRefresh();
+  }
+
   async function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -98,15 +115,13 @@ export default function AuthScreen() {
       const response = await login({ email, password }).unwrap();
       const tokens = extractAuthTokens(response);
 
-      setAuthTokens(tokens.access, tokens.refresh);
-      scheduleProactiveTokenRefresh();
-      syncSessionFromCookies();
+      startSession(tokens);
       showToast('Login successful!');
 
       const redirectTo = searchParams.get('redirect') || '/dashboard';
       router.push(redirectTo);
     } catch (error) {
-      const message = getApiErrorMessage(
+      const message = getAuthErrorMessage(
         error,
         'Login failed. Please check your credentials and try again.',
       );
@@ -142,13 +157,12 @@ export default function AuthScreen() {
 
       try {
         const tokens = extractAuthTokens(response);
-        setAuthTokens(tokens.access, tokens.refresh);
-        scheduleProactiveTokenRefresh();
-        syncSessionFromCookies();
+        startSession(tokens);
         showToast('Account created successfully!');
         router.push('/dashboard');
         return;
-      } catch {
+      } catch (error) {
+        if (error instanceof SessionNotSavedError) throw error;
         showToast('Account created! Please sign in with your credentials.');
         setMode('login');
         setPassword('');
@@ -156,7 +170,7 @@ export default function AuthScreen() {
         setIsSubmitting(false);
       }
     } catch (error) {
-      const message = getApiErrorMessage(
+      const message = getAuthErrorMessage(
         error,
         'Sign up failed. Please check your details and try again.',
       );
@@ -174,9 +188,7 @@ export default function AuthScreen() {
     const response = await googleLogin({ idToken }).unwrap();
     const tokens = extractAuthTokens(response);
 
-    setAuthTokens(tokens.access, tokens.refresh);
-    scheduleProactiveTokenRefresh();
-    syncSessionFromCookies();
+    startSession(tokens);
     showToast(successMessage);
 
     const redirectTo = searchParams.get('redirect') || '/dashboard';
@@ -206,7 +218,7 @@ export default function AuthScreen() {
 
       await completeGoogleSession(idToken, 'Login successful!');
     } catch (error) {
-      const message = getApiErrorMessage(
+      const message = getAuthErrorMessage(
         error,
         mode === 'signup'
           ? 'Google sign up failed. Please try again.'

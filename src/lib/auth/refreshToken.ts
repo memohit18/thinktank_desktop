@@ -33,6 +33,19 @@ function isAuthEndpoint(url: string) {
   );
 }
 
+/**
+ * Only a real rejection ends the session. Server errors, timeouts and rate
+ * limits are temporary, so the refresh cookie is kept for the next attempt.
+ */
+function isRefreshRejected(status: number) {
+  return status >= 400 && status < 500 && status !== 408 && status !== 429;
+}
+
+/** True while a usable refresh cookie remains, even if a refresh just failed. */
+export function hasStoredSession() {
+  return isRefreshTokenValid(getRefreshToken());
+}
+
 export function clearRefreshTimer() {
   if (refreshTimer !== null) {
     window.clearTimeout(refreshTimer);
@@ -168,6 +181,8 @@ export async function refreshAccessToken(options?: {
           }
         }
 
+        if (!isRefreshRejected(response.status)) return null;
+
         clearAuthTokens();
         clearRefreshTimer();
         if (redirectOnFailure) {
@@ -192,11 +207,7 @@ export async function refreshAccessToken(options?: {
         console.warn('[auth] refresh failed', error);
       }
 
-      clearAuthTokens();
-      clearRefreshTimer();
-      if (redirectOnFailure) {
-        handleSessionExpired({ reason: 'refresh_failed' });
-      }
+      // Offline or unreadable response: stay signed in and retry on next use.
       return null;
     } finally {
       refreshPromise = null;
@@ -251,5 +262,5 @@ export async function authFetch(
 }
 
 export async function ensureValidSession() {
-  return (await getValidAccessToken()) !== null;
+  return (await getValidAccessToken()) !== null || hasStoredSession();
 }
