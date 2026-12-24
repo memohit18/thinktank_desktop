@@ -354,7 +354,8 @@ export function unwrapWorkoutSession(
   const record = data as Record<string, unknown>;
   const nested =
     record.session && typeof record.session === 'object'
-      ? (record.session as Record<string, unknown>)
+      ? // The API puts computed fields (elapsed time, set counts) beside the raw row.
+        { ...(record.session as Record<string, unknown>), ...record }
       : record;
   const sessionId = readString(
     nested.sessionId ?? nested.id ?? nested.workoutSessionId ?? record.sessionId,

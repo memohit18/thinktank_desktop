@@ -28,7 +28,7 @@ export default function WorkoutPage() {
   const showLoader = useOnceLoader(
     'fitness-workout',
     workout.isLoading,
-    Boolean(workout.today) || Boolean(workout.status),
+    Boolean(workout.today),
   );
 
   if (showLoader) {
