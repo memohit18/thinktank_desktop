@@ -17,18 +17,19 @@ function formatFriendlyNumber(value: number) {
   return `${whole}${fracLabel}`;
 }
 
-function parseGramsFromServing(servingSize: string): number | null {
-  const match = servingSize.match(/(\d+(?:\.\d+)?)\s*(g|grams?)\b/i);
-  if (!match) return null;
-  const grams = Number(match[1]);
-  return Number.isFinite(grams) && grams > 0 ? grams : null;
+/** Total weight or volume: ("200 ml", 1.5) -> "300 ml", ("100g", 2) -> "200g". */
+function scaleMeasure(text: string, qty: number): string | null {
+  const match = text.match(/^(\d+(?:\.\d+)?)\s*(g|grams?|ml)\b/i);
+  if (!match || Number(match[1]) <= 0) return null;
+  const total = Math.round(Number(match[1]) * qty);
+  return match[2].toLowerCase() === 'ml' ? `${total} ml` : `${total}g`;
 }
 
 function pluralizeUnit(unit: string, amount: number) {
   const trimmed = unit.trim();
-  if (!trimmed || amount === 1) return trimmed;
-  // Sizes are not countable units: "3 large", not "3 larges".
-  if (/^(small|medium|large|extra large)$/i.test(trimmed)) return trimmed;
+  if (!trimmed || amount <= 1) return trimmed;
+  // Sizes and spoons stay as they are: "3 large", not "3 larges".
+  if (/^(small|medium|large|extra large|tbsp|tsp)$/i.test(trimmed)) return trimmed;
   if (/ies$/i.test(trimmed)) return trimmed;
   if (/s$/i.test(trimmed)) return trimmed;
   if (/ch$/i.test(trimmed) || /sh$/i.test(trimmed) || /x$/i.test(trimmed)) {
@@ -37,7 +38,7 @@ function pluralizeUnit(unit: string, amount: number) {
   return `${trimmed}s`;
 }
 
-/** Human amount: "150g", "1½ cups", "3 pieces". */
+/** Human amount: "150g", "1½ cups", "3 rotis (120g)". */
 export function formatMealAmount(
   quantity: number,
   servingSize?: string | null,
@@ -49,18 +50,23 @@ export function formatMealAmount(
   const serving = servingSize?.trim() || '';
 
   if (serving) {
-    const gramsPerServing = parseGramsFromServing(serving);
-    if (gramsPerServing != null) {
-      return `${Math.round(gramsPerServing * qty)}g`;
-    }
+    const measure = scaleMeasure(serving, qty);
+    if (measure) return measure;
 
-    const leading = serving.match(/^(\d+(?:\.\d+)?)\s+(.+)$/);
+    // "1 roti (40 g)": count the pieces and scale the weight in brackets.
+    const [, label, bracket] = serving.match(/^([^(]*)(?:\(([^)]*)\))?/) ?? [];
+    const weight = bracket ? scaleMeasure(bracket.trim(), qty) : null;
+    // Keep what the weight refers to: "(80g besan)", "(90g dry)".
+    const note = bracket?.trim().replace(/^[\d.]+\s*[a-z]+\s*/i, '');
+    const suffix = weight ? ` (${weight}${note ? ` ${note}` : ''})` : '';
+
+    const leading = label?.trim().match(/^(\d+(?:\.\d+)?)\s+(.+)$/);
     if (leading) {
       const base = Number(leading[1]);
       const unit = leading[2].trim();
       if (Number.isFinite(base) && base > 0 && unit) {
         const total = Math.round(base * qty * 100) / 100;
-        return `${formatFriendlyNumber(total)} ${pluralizeUnit(unit, total)}`;
+        return `${formatFriendlyNumber(total)} ${pluralizeUnit(unit, total)}${suffix}`;
       }
     }
 
