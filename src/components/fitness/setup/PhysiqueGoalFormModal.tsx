@@ -164,7 +164,7 @@ export default function PhysiqueGoalFormModal({
                 }
                 placeholder="e.g. Visible abs, low body fat"
               />
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField
                   label="Body fat min %"
                   type="number"

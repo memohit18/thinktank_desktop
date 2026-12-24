@@ -43,7 +43,7 @@ export default function ComplianceCard({
           Consistency across meals, workout, and hydration.
         </p>
       </div>
-      <div className="grid gap-1.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         <div className={`rounded-lg border px-2.5 py-2 ${toneClass(tone)}`}>
           <div className="mb-1 flex items-center gap-1.5">
             <Target className="size-3.5" />

@@ -94,7 +94,7 @@ export default function NutritionSummary({
         </div>
       )}
 
-      <div className="mt-5 grid gap-3 border-t border-border pt-5 sm:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-3 border-t border-border pt-5 sm:grid-cols-2">
         {waterProgress ? (
           <div className="rounded-xl border border-border bg-muted/20 px-3 py-3">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">

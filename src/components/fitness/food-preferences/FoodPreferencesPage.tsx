@@ -524,7 +524,7 @@ export default function FoodPreferencesPage() {
             </p>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <NutritionBudgetSelector
               value={nutritionValues.budgetCategory}
               onChange={(value: NutritionBudget) =>

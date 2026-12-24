@@ -35,7 +35,7 @@ export default function TransformationHero({
   disableRegenerate = false,
 }: TransformationHeroProps) {
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8">
+    <section className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-8">
       <div className="absolute inset-0 bg-gradient-to-br from-accent/15 via-transparent to-accent/5" />
       <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-4">

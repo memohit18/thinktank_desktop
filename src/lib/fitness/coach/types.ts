@@ -25,6 +25,8 @@ export type AiChatResponse = {
   answer: string;
   /** Alias of answer for UI helpers */
   reply: string;
+  /** Stored assistant message id, usable with DELETE /ai/history/:id */
+  messageId?: string | null;
   contextVersion?: string | null;
   createdAt?: string | null;
   validation?: AiChatValidation | null;

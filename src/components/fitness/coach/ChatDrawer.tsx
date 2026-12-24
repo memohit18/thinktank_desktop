@@ -17,6 +17,8 @@ type ChatDrawerProps = {
   onSend: (message: string) => void | Promise<unknown>;
   onClear?: () => void | Promise<unknown>;
   onDeleteTurn?: (historyId: string) => void | Promise<unknown>;
+  onRetry?: (messageId: string) => void | Promise<unknown>;
+  onOpenHistory?: (item: AiHistoryItem) => void;
 };
 
 export default function ChatDrawer({
@@ -29,6 +31,8 @@ export default function ChatDrawer({
   onSend,
   onClear,
   onDeleteTurn,
+  onRetry,
+  onOpenHistory,
 }: ChatDrawerProps) {
   const [draft, setDraft] = useState('');
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -79,7 +83,7 @@ export default function ChatDrawer({
             <div>
               <p className="text-sm font-semibold text-foreground">Ask AI</p>
               <p className="text-[11px] text-muted-foreground">
-                Context-aware coach · meals, workout, hydration
+                Knows your meals, workouts and water
               </p>
             </div>
           </div>
@@ -87,7 +91,15 @@ export default function ChatDrawer({
             {onClear ? (
               <Button variant="none"
                 type="button"
-                onClick={() => void onClear()}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      'Delete this conversation? This cannot be undone.',
+                    )
+                  ) {
+                    void onClear();
+                  }
+                }}
                 disabled={isSending || (messages.length === 0 && history.length === 0)}
                 className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1.5 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
               >
@@ -98,6 +110,7 @@ export default function ChatDrawer({
             <Button variant="none"
               type="button"
               onClick={onClose}
+              aria-label="Close"
               className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted"
             >
               <X className="size-4" />
@@ -123,7 +136,7 @@ export default function ChatDrawer({
                     key={item.id}
                     type="button"
                     disabled={isSending}
-                    onClick={() => void onSend(item.question)}
+                    onClick={() => onOpenHistory?.(item)}
                     className="w-full rounded-xl border border-border bg-muted/20 px-3 py-2 text-left transition hover:bg-muted/40 disabled:opacity-50"
                   >
                     <p className="truncate text-xs font-medium text-foreground">
@@ -143,6 +156,7 @@ export default function ChatDrawer({
             isTyping={isSending}
             bottomRef={bottomRef}
             onDeleteTurn={onDeleteTurn}
+            onRetry={onRetry}
           />
         )}
 
@@ -169,7 +183,9 @@ export default function ChatDrawer({
               }}
               placeholder="Ask your coach…"
               disabled={isSending}
-              className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none ring-accent focus:ring-2 disabled:opacity-60"
+              aria-label="Message"
+              enterKeyHint="send"
+              className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none ring-accent focus:ring-2 disabled:opacity-60"
             />
             <Button variant="none"
               type="button"

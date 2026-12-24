@@ -25,8 +25,8 @@ export default function MetricCard({
   badge,
 }: MetricCardProps) {
   return (
-    <article className="rounded-2xl border border-border bg-card p-5">
-      <div className="flex items-start justify-between gap-3">
+    <article className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex size-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
           <Icon className="size-5" />
         </div>
@@ -39,10 +39,10 @@ export default function MetricCard({
         ) : null}
       </div>
 
-      <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="mt-3 text-xs sm:mt-4 font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </p>
-      <p className="mt-1 text-3xl font-bold text-foreground">{value}</p>
+      <p className="mt-1 text-2xl font-bold sm:text-3xl text-foreground">{value}</p>
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{description}</p>
     </article>
   );

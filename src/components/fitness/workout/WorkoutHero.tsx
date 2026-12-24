@@ -68,7 +68,7 @@ export default function WorkoutHero({
               {day?.estimatedMinutes ? ` · ~${day.estimatedMinutes} min` : ''}
             </p>
           </div>
-          <div className="flex items-start gap-3">
+          <div className="flex items-center justify-between gap-3 sm:items-start">
             {onOpenHistory ? (
               <Button variant="none"
                 type="button"

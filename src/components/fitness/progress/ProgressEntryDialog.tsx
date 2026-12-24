@@ -72,7 +72,7 @@ export default function ProgressEntryDialog({
               Add Progress
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              One entry per day — today&apos;s log will be upserted.
+              One entry per day — saving again today updates it.
             </p>
           </div>
           <Button variant="none"
@@ -86,7 +86,7 @@ export default function ProgressEntryDialog({
         </div>
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Weight (kg)" value={weightKg} onChange={setWeightKg} />
             <Field
               label="Body Fat (%)"

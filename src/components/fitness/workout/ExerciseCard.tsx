@@ -52,13 +52,15 @@ export default function ExerciseCard({
       }`}
     >
       {exercise.imageUrl && !mediaFailed ? (
-        <div className="bg-[#F4E7D4]">
+        <div
+          className={`bg-[#F4E7D4] ${expanded ? '' : 'hidden sm:block'}`}
+        >
           {/* GIFs must stay as a plain image so the movement loop plays. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={exercise.imageUrl}
             alt={`${exercise.name} movement`}
-            className="aspect-square w-full object-cover"
+            className="mx-auto aspect-square w-full max-w-72 object-cover sm:max-w-none"
             onError={() => setMediaFailed(true)}
           />
         </div>
@@ -112,7 +114,7 @@ export default function ExerciseCard({
                   type="button"
                   disabled={disabled || isCompleting}
                   onClick={() => void onComplete()}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-accent-foreground disabled:opacity-50 dark:text-black"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2.5 text-xs font-semibold text-accent-foreground disabled:opacity-50 dark:text-black"
                 >
                   <Check className="size-3.5" />
                   Complete Exercise
@@ -121,7 +123,7 @@ export default function ExerciseCard({
                   type="button"
                   disabled={disabled || isCompleting}
                   onClick={() => void onSkip()}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/30 px-3 py-2.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50"
                 >
                   <SkipForward className="size-3.5" />
                   Skip

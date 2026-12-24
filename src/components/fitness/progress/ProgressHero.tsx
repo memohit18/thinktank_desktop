@@ -62,7 +62,7 @@ export default function ProgressHero({
       'Log weight, measurements, and photos so AI can turn raw numbers into momentum.';
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8">
+    <section className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-8">
       <div className="absolute inset-0 bg-gradient-to-br from-accent/15 via-transparent to-accent/5" />
       <div className="relative space-y-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -126,7 +126,7 @@ export default function ProgressHero({
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
           <StatCard
             label="Current Weight"
             value={formatKg(analytics?.currentWeightKg)}
@@ -165,7 +165,7 @@ export default function ProgressHero({
         ) : null}
 
         {insights?.bullets && insights.bullets.length > 0 ? (
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {insights.bullets.map((bullet) => (
               <li
                 key={bullet}

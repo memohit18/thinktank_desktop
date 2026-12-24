@@ -49,7 +49,27 @@ export default function FitnessModuleShell({
 }: FitnessModuleShellProps) {
   const pathname = usePathname();
   const footerRef = useRef<HTMLDivElement>(null);
+  const navStripRef = useRef<HTMLDivElement>(null);
   const hasFooter = Boolean(footer);
+
+  // Bring the active tab into view on phones. Observing size also covers
+  // keep-alive pages, which are hidden (zero width) until they are shown.
+  useEffect(() => {
+    const strip = navStripRef.current;
+    if (!strip) return;
+    const reveal = () => {
+      const active = strip.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!active || strip.clientWidth === 0) return;
+      const stripBox = strip.getBoundingClientRect();
+      const box = active.getBoundingClientRect();
+      strip.scrollLeft +=
+        box.left + box.width / 2 - (stripBox.left + stripBox.width / 2);
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(strip);
+    return () => observer.disconnect();
+  }, [pathname]);
 
   // Publish the footer height so the floating coach and toasts can sit above it.
   useEffect(() => {
@@ -160,8 +180,8 @@ export default function FitnessModuleShell({
         ) : null}
 
         {/* Mobile/tablet module nav — desktop keeps the left rail above. */}
-        <div className="shrink-0 border-b border-border px-3 py-2 lg:hidden">
-          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="shrink-0 border-b border-border px-1 pb-2 lg:hidden">
+          <div ref={navStripRef} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = item.id === resolvedActiveNav;
@@ -170,7 +190,8 @@ export default function FitnessModuleShell({
                 <Link
                   key={item.id}
                   href={item.href}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-colors ${
                     isActive
                       ? 'bg-accent text-accent-foreground dark:text-black'
                       : 'bg-muted/60 text-muted-foreground'
@@ -185,7 +206,10 @@ export default function FitnessModuleShell({
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+          <div
+            data-fitness-scroll
+            className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-0 pt-3 pb-24 sm:px-6 sm:pt-6 lg:px-8 lg:py-8"
+          >
             <div className="mx-auto w-full max-w-6xl">{children}</div>
           </div>
           {footer ? (

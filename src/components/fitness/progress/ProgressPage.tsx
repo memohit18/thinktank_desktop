@@ -139,7 +139,7 @@ export default function ProgressPage() {
 
         <AnalyticsCards analytics={resolvedAnalytics} />
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <WeightChart points={weightPoints} />
           <BodyFatChart points={bodyFatPoints} />
         </div>
@@ -158,7 +158,7 @@ export default function ProgressPage() {
               Weekly photo sets, timeline, and before/after comparison.
             </p>
           </div>
-          <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[0.9fr_1.1fr]">
             <UploadPhotos
               isUploading={isUploading}
               onUpload={async (files) => {

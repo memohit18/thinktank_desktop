@@ -22,6 +22,9 @@ function mapSessionStatus(session?: WorkoutSession | null): LocalStatus {
   if (status === 'completed' || status === 'finished' || status === 'ended') {
     return 'finished';
   }
+  // The backend uses "partial" both for a running session with logged sets and
+  // for one finished early; only the finished one has an end time.
+  if (status === 'partial') return session.endedAt ? 'finished' : 'active';
   if (status === 'active' || status === 'in_progress' || status === 'started') {
     return 'active';
   }
@@ -92,9 +95,16 @@ export function useWorkoutSession(workoutPlanDayId?: string | null) {
         showToast('Could not start workout session.', 'error');
         return null;
       }
+      if (session.endedAt) {
+        showToast(
+          'The server returned a workout that already ended, so a new one was not started.',
+          'error',
+        );
+        return null;
+      }
       setSessionId(session.sessionId);
       setStatus('active');
-      setElapsedSeconds(0);
+      setElapsedSeconds(session.durationSeconds ?? 0);
       showToast('Workout started.');
       return session;
     } catch (error) {

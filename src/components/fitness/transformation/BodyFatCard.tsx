@@ -48,7 +48,7 @@ export default function BodyFatCard({
         ) : null}
       </div>
 
-      <div className="grid gap-6 md:grid-cols-[160px_1fr] md:items-center">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[160px_1fr] md:items-center">
         <div className="relative mx-auto flex size-36 items-center justify-center">
           {hasCurrent ? (
             <>

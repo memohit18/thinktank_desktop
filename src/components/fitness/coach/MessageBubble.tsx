@@ -2,16 +2,22 @@
 import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
-import { Check, Copy, Trash2 } from 'lucide-react';
+import { Check, Copy, RotateCcw, Trash2 } from 'lucide-react';
+import TypingIndicator from '@/components/fitness/coach/TypingIndicator';
 import MarkdownRenderer from '@/components/fitness/coach/MarkdownRenderer';
 import type { AiChatMessage } from '@/lib/fitness/coach/types';
 
 type MessageBubbleProps = {
   message: AiChatMessage;
   onDelete?: () => void;
+  onRetry?: () => void;
 };
 
-export default function MessageBubble({ message, onDelete }: MessageBubbleProps) {
+export default function MessageBubble({
+  message,
+  onDelete,
+  onRetry,
+}: MessageBubbleProps) {
   const [copied, setCopied] = useState(false);
   const isUser = message.role === 'user';
   const isAssistant = message.role === 'assistant';
@@ -26,6 +32,10 @@ export default function MessageBubble({ message, onDelete }: MessageBubbleProps)
       // clipboard may be unavailable
     }
   };
+
+  if (isAssistant && message.pending && !message.content) {
+    return <TypingIndicator />;
+  }
 
   return (
     <div
@@ -45,20 +55,18 @@ export default function MessageBubble({ message, onDelete }: MessageBubbleProps)
         {isAssistant && !message.error ? (
           message.content ? (
             <MarkdownRenderer content={message.content} />
-          ) : message.pending ? (
-            <span className="text-muted-foreground">…</span>
           ) : null
         ) : (
           <p className="whitespace-pre-wrap">{message.content}</p>
         )}
       </div>
 
-      {isAssistant && message.content && !message.pending ? (
-        <div className="flex items-center gap-1 opacity-0 transition group-hover:opacity-100">
+      {isAssistant && message.content && !message.pending && !message.error ? (
+        <div className="flex items-center gap-1 opacity-0 transition focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
           <Button variant="none"
             type="button"
             onClick={() => void copy()}
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             {copied ? (
               <>
@@ -76,24 +84,30 @@ export default function MessageBubble({ message, onDelete }: MessageBubbleProps)
             <Button variant="none"
               type="button"
               onClick={onDelete}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <Trash2 className="size-3" />
               Delete
             </Button>
           ) : null}
-          {message.contextVersion ? (
-            <span className="px-1 text-[10px] text-muted-foreground">
-              {message.contextVersion}
-            </span>
-          ) : null}
         </div>
       ) : null}
 
-      {message.validationWarnings?.length ? (
-        <p className="text-[10px] text-amber-700 dark:text-amber-300">
-          {message.validationWarnings[0]}
+      {message.validationWarnings?.includes('truncated') ? (
+        <p className="text-[11px] text-muted-foreground">
+          This answer was shortened. Ask for the rest if you need it.
         </p>
+      ) : null}
+
+      {message.error && onRetry ? (
+        <Button variant="none"
+          type="button"
+          onClick={onRetry}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
+        >
+          <RotateCcw className="size-3.5" />
+          Try again
+        </Button>
       ) : null}
     </div>
   );

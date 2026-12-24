@@ -53,12 +53,17 @@ export function unwrapAiChat(response: unknown): AiChatResponse | null {
   );
 
   if (!answer && !sessionId) return null;
+  const assistantMessage = record.assistantMessage as
+    | { id?: unknown }
+    | null
+    | undefined;
 
   return {
     sessionId: sessionId || `session-${Date.now()}`,
     question,
     answer,
     reply: answer,
+    messageId: readString(assistantMessage?.id) || null,
     contextVersion: readString(record.contextVersion) || null,
     createdAt: readString(record.timestamp ?? record.createdAt) || null,
     validation: unwrapValidation(record.validation),

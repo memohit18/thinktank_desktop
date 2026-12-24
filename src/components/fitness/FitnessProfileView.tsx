@@ -124,7 +124,7 @@ export default function FitnessProfileView({
             <h3 className="text-sm font-semibold text-foreground">
               {section.title}
             </h3>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {section.items.map((item) => (
                 <ReviewCard
                   key={`${section.id}-${item.label}`}
@@ -150,7 +150,7 @@ function PhysiqueGoalHero({ profile }: { profile: FitnessProfile }) {
 
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-card">
-      <div className="grid gap-0 md:grid-cols-[220px_1fr]">
+      <div className="grid grid-cols-1 gap-0 md:grid-cols-[220px_1fr]">
         <div className="relative aspect-[4/5] min-h-[220px] bg-muted md:min-h-full">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img

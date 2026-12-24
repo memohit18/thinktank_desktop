@@ -105,8 +105,10 @@ export default function MealsPage() {
   };
 
   const handleTouchStart = (event: TouchEvent) => {
-    if (typeof window === 'undefined') return;
-    if (window.scrollY > 0) return;
+    const scroller = (event.currentTarget as HTMLElement).closest(
+      '[data-fitness-scroll]',
+    );
+    if (scroller && scroller.scrollTop > 0) return;
     pullStartY.current = event.touches[0]?.clientY ?? null;
   };
 
@@ -208,6 +210,18 @@ export default function MealsPage() {
           isGenerating={isGenerating}
         />
 
+        <HydrationWidget
+          compact
+          amountMl={hydration.amountMl || checkin.checkin?.water.currentMl || 0}
+          goalMl={hydration.goalMl || checkin.checkin?.water.goalMl || 3500}
+          isLogging={hydration.isLogging}
+          onAdd={async (amount) => {
+            const ok = await hydration.add(amount);
+            if (ok) void checkin.refresh();
+            return ok;
+          }}
+        />
+
         {!hasMealPlan && meals.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/20 px-6 py-16 text-center">
             <h2 className="text-lg font-semibold text-foreground">
@@ -227,7 +241,7 @@ export default function MealsPage() {
             </Button>
           </div>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[1.45fr_0.85fr]">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.45fr_0.85fr]">
             <section className="space-y-4">
               <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
                 <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -301,20 +315,22 @@ export default function MealsPage() {
             </section>
 
             <aside className="space-y-4">
-              <HydrationWidget
-                amountMl={
-                  hydration.amountMl || checkin.checkin?.water.currentMl || 0
-                }
-                goalMl={
-                  hydration.goalMl || checkin.checkin?.water.goalMl || 3500
-                }
-                isLogging={hydration.isLogging}
-                onAdd={async (amount) => {
-                  const ok = await hydration.add(amount);
-                  if (ok) void checkin.refresh();
-                  return ok;
-                }}
-              />
+              <div className="hidden lg:block">
+                <HydrationWidget
+                  amountMl={
+                    hydration.amountMl || checkin.checkin?.water.currentMl || 0
+                  }
+                  goalMl={
+                    hydration.goalMl || checkin.checkin?.water.goalMl || 3500
+                  }
+                  isLogging={hydration.isLogging}
+                  onAdd={async (amount) => {
+                    const ok = await hydration.add(amount);
+                    if (ok) void checkin.refresh();
+                    return ok;
+                  }}
+                />
+              </div>
               <NutritionSummary summary={summary} />
               <WeeklyCalendar
                 schedule={schedule}
@@ -366,18 +382,6 @@ export default function MealsPage() {
           }}
         />
       </div>
-
-      <HydrationWidget
-        compact
-        amountMl={hydration.amountMl || checkin.checkin?.water.currentMl || 0}
-        goalMl={hydration.goalMl || checkin.checkin?.water.goalMl || 3500}
-        isLogging={hydration.isLogging}
-        onAdd={async (amount) => {
-          const ok = await hydration.add(amount);
-          if (ok) void checkin.refresh();
-          return ok;
-        }}
-      />
     </FitnessModuleShell>
   );
 }

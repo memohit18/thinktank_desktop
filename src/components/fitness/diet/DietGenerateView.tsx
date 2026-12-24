@@ -56,7 +56,7 @@ export default function DietGenerateView({
         </div>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-3">
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {FEATURES.map((feature) => {
           const Icon = feature.icon;
           return (

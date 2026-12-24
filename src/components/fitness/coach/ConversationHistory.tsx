@@ -10,6 +10,7 @@ type ConversationHistoryProps = {
   isTyping?: boolean;
   bottomRef?: RefObject<HTMLDivElement | null>;
   onDeleteTurn?: (historyId: string) => void | Promise<unknown>;
+  onRetry?: (messageId: string) => void | Promise<unknown>;
 };
 
 export default function ConversationHistory({
@@ -17,6 +18,7 @@ export default function ConversationHistory({
   isTyping = false,
   bottomRef,
   onDeleteTurn,
+  onRetry,
 }: ConversationHistoryProps) {
   const showTyping =
     isTyping &&
@@ -28,6 +30,11 @@ export default function ConversationHistory({
         <MessageBubble
           key={message.id}
           message={message}
+          onRetry={
+            message.error && !isTyping && onRetry
+              ? () => void onRetry(message.id)
+              : undefined
+          }
           onDelete={
             message.role === 'assistant' && message.historyId && onDeleteTurn
               ? () => void onDeleteTurn(message.historyId!)

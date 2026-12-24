@@ -111,7 +111,7 @@ export default function TransformationGenerateView({
             </Link>
           </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {basicInfo?.items.map((item) => (
               <ProfileChip key={item.label} label={item.label} value={item.value} />
             ))}
@@ -163,7 +163,7 @@ export default function TransformationGenerateView({
         </section>
       )}
 
-      <section className="grid gap-4 md:grid-cols-2">
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {PLAN_FEATURES.map((feature) => {
           const Icon = feature.icon;
           return (

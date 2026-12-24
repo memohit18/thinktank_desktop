@@ -109,11 +109,14 @@ export function useConversation() {
       try {
         await deleteHistory(historyId).unwrap();
       } catch {
-        // still remove locally
+        // Keep it on screen: it would come back from the server anyway.
+        return false;
       }
       setMessages((prev) =>
         prev.filter(
-          (item) =>
+          (item, index) =>
+            // A just-sent question has no historyId; it precedes its answer.
+            !(item.role === 'user' && prev[index + 1]?.historyId === historyId) &&
             item.historyId !== historyId &&
             item.id !== historyId &&
             item.id !== `${historyId}-q`,
@@ -124,8 +127,8 @@ export function useConversation() {
     [deleteHistory],
   );
 
+  /** Returns false, leaving the chat on screen, when the server refuses. */
   const clear = useCallback(async () => {
-    const currentSession = sessionId;
     const turnIds = Array.from(
       new Set(
         messages
@@ -133,31 +136,43 @@ export function useConversation() {
           .filter((id): id is string => Boolean(id)),
       ),
     );
+    const deleteAll = async (ids: string[]) => {
+      const results = await Promise.allSettled(
+        ids.map((id) => deleteHistory(id).unwrap()),
+      );
+      return results.every((result) => result.status === 'fulfilled');
+    };
+
+    // DELETE accepts a turn id or a session id — prefer one session wipe.
+    const ok =
+      (sessionId ? await deleteAll([sessionId]) : false) ||
+      (sessionId && turnIds.length === 0 ? false : await deleteAll(turnIds));
+    void historyQuery.refetch();
+    if (!ok) return false;
 
     setMessages([]);
     setSessionId(null);
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem(AI_CONVERSATION_STORAGE_KEY);
     }
-
-    // Docs: DELETE accepts turn id or session id — prefer session wipe.
-    if (currentSession) {
-      try {
-        await deleteHistory(currentSession).unwrap();
-        void historyQuery.refetch();
-        return;
-      } catch {
-        // fall through to per-turn deletes
-      }
-    }
-
-    await Promise.allSettled(
-      turnIds.map((id) => deleteHistory(id).unwrap()),
-    );
-    void historyQuery.refetch();
+    return true;
   }, [deleteHistory, historyQuery, messages, sessionId]);
 
   const historyItems: AiHistoryItem[] = historyQuery.data?.items ?? [];
+
+  /** Show a past conversation again instead of re-asking its question. */
+  const openHistory = useCallback(
+    (item: AiHistoryItem) => {
+      const items = historyQuery.data?.items ?? [];
+      setMessages(
+        historyItemsToMessages(
+          items.filter((entry) => entry.sessionId === item.sessionId),
+        ),
+      );
+      setSessionId(item.sessionId);
+    },
+    [historyQuery.data?.items],
+  );
 
   return useMemo(
     () => ({
@@ -169,6 +184,7 @@ export function useConversation() {
       updateMessage,
       removeHistoryTurn,
       clear,
+      openHistory,
       hydrated,
       history: historyItems,
       historyMeta: historyQuery.data?.meta,
@@ -184,6 +200,7 @@ export function useConversation() {
       historyQuery.refetch,
       hydrated,
       messages,
+      openHistory,
       removeHistoryTurn,
       sessionId,
       updateMessage,

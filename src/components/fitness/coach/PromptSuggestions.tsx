@@ -23,14 +23,20 @@ export default function PromptSuggestions({
           Ask about meals, workouts, macros, or travel days.
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div
+        className={
+          compact
+            ? 'flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+            : 'flex flex-wrap gap-2'
+        }
+      >
         {prompts.map((prompt) => (
           <Button variant="none" debounce={false}
             key={prompt}
             type="button"
             disabled={disabled}
             onClick={() => onSelect(prompt)}
-            className="rounded-full border border-border bg-muted/30 px-3 py-1.5 text-left text-xs font-medium text-foreground transition hover:bg-muted disabled:opacity-50"
+            className="shrink-0 rounded-full border border-border bg-muted/30 px-3 py-1.5 text-left text-xs font-medium text-foreground transition hover:bg-muted disabled:opacity-50"
           >
             {prompt}
           </Button>

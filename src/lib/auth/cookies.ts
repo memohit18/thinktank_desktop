@@ -1,4 +1,5 @@
 import Cookies from 'js-cookie';
+import { AI_CONVERSATION_STORAGE_KEY } from '@/lib/fitness/coach/constants';
 import { cookieExpiryFromToken } from '@/lib/auth/token';
 
 export const ACCESS_TOKEN_KEY = 'accessToken';
@@ -43,5 +44,11 @@ export function getRefreshToken() {
 export function clearAuthTokens() {
   Cookies.remove(ACCESS_TOKEN_KEY, { path: '/' });
   Cookies.remove(REFRESH_TOKEN_KEY, { path: '/' });
+  // The coach chat is personal: never leave it for the next person to sign in.
+  try {
+    window.localStorage.removeItem(AI_CONVERSATION_STORAGE_KEY);
+  } catch {
+    // private mode / disabled storage — ignore
+  }
   broadcastAuthUpdate();
 }

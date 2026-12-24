@@ -3,6 +3,7 @@ import Button from '@/components/ui/Button';
 
 import { Droplets } from 'lucide-react';
 import CompletionRing from '@/components/fitness/execution/CompletionRing';
+import { formatLiters } from '@/lib/fitness/formatLiters';
 import type { DashboardWaterProgress } from '@/lib/fitness/dashboard/types';
 
 type WaterTrackerProps = {
@@ -18,8 +19,8 @@ export default function WaterTracker({
   isLogging = false,
   onAdd,
 }: WaterTrackerProps) {
-  const liters = (water.currentMl / 1000).toFixed(1);
-  const goalLiters = (water.goalMl / 1000).toFixed(1);
+  const liters = formatLiters(water.currentMl);
+  const goalLiters = formatLiters(water.goalMl);
 
   return (
     <section className="rounded-xl border border-border bg-card p-3">
@@ -32,6 +33,7 @@ export default function WaterTracker({
       <div className="flex items-center gap-3">
         <CompletionRing
           value={water.currentMl / 1000}
+          displayValue={liters}
           max={Math.max(0.1, water.goalMl / 1000)}
           size={72}
           label="L"
@@ -40,7 +42,7 @@ export default function WaterTracker({
         <div className="flex-1 space-y-1.5">
           <p className="text-xs text-muted-foreground">
             {water.remainingMl > 0
-              ? `${(water.remainingMl / 1000).toFixed(1)}L remaining`
+              ? `${formatLiters(water.remainingMl)}L remaining`
               : 'Goal reached'}
           </p>
           <div className="flex flex-wrap gap-1">
@@ -50,7 +52,7 @@ export default function WaterTracker({
                 type="button"
                 disabled={isLogging}
                 onClick={() => void onAdd(amount)}
-                className="rounded-md border border-border bg-muted/40 px-2 py-1 text-[10px] font-semibold text-foreground transition hover:bg-muted disabled:opacity-50"
+                className="rounded-md border border-border bg-muted/40 px-2.5 py-2 text-xs font-semibold text-foreground transition hover:bg-muted disabled:opacity-50"
               >
                 +{amount}ml
               </Button>

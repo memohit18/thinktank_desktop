@@ -56,19 +56,10 @@ export function useAIChat() {
           pending: false,
           createdAt: result.createdAt || new Date().toISOString(),
           sessionId: result.sessionId,
+          historyId: result.messageId,
           contextVersion: result.contextVersion,
           validationWarnings: result.validation?.warnings ?? [],
         });
-
-        if (result.validation && !result.validation.valid) {
-          showToast(
-            result.validation.warnings[0] ||
-              'Coach reply was flagged by the validator.',
-            'error',
-          );
-        } else if (result.validation?.warnings?.length) {
-          showToast(result.validation.warnings[0]);
-        }
 
         void conversation.refetchHistory();
         return result;
@@ -81,19 +72,41 @@ export function useAIChat() {
             'AI coach is unavailable right now.',
           ),
         });
-        showToast(
-          getApiErrorMessage(error, 'AI coach is unavailable right now.'),
-          'error',
-        );
         return null;
       }
     },
-    [conversation, sendChat, sendState.isLoading, showToast],
+    [conversation, sendChat, sendState.isLoading],
+  );
+
+  /** Ask the failed question again, replacing the failed pair of messages. */
+  const retry = useCallback(
+    async (failedId: string) => {
+      const failedIndex = conversation.messages.findIndex(
+        (item) => item.id === failedId,
+      );
+      const question = conversation.messages[failedIndex - 1];
+      if (question?.role !== 'user') return null;
+      conversation.setMessages((prev) =>
+        prev.filter((item) => item.id !== failedId && item.id !== question.id),
+      );
+      return ask(question.content);
+    },
+    [ask, conversation],
+  );
+
+  const removeHistoryTurn = useCallback(
+    async (historyId: string) => {
+      const ok = await conversation.removeHistoryTurn(historyId);
+      if (!ok) showToast('Could not delete that message. Try again.', 'error');
+      return ok;
+    },
+    [conversation, showToast],
   );
 
   const clear = useCallback(async () => {
-    await conversation.clear();
-    showToast('Conversation cleared.');
+    const ok = await conversation.clear();
+    if (ok) showToast('Conversation cleared.');
+    else showToast('Could not delete the conversation. Try again.', 'error');
   }, [conversation, showToast]);
 
   return useMemo(
@@ -109,7 +122,9 @@ export function useAIChat() {
       close: () => setIsOpen(false),
       ask,
       clear,
-      removeHistoryTurn: conversation.removeHistoryTurn,
+      retry,
+      openHistory: conversation.openHistory,
+      removeHistoryTurn,
       isSending: sendState.isLoading,
       isStreaming: false,
       isTyping: sendState.isLoading,
@@ -121,9 +136,11 @@ export function useAIChat() {
       conversation.historyMeta,
       conversation.isHistoryLoading,
       conversation.messages,
-      conversation.removeHistoryTurn,
+      conversation.openHistory,
       conversation.sessionId,
       isOpen,
+      removeHistoryTurn,
+      retry,
       sendState.isLoading,
     ],
   );

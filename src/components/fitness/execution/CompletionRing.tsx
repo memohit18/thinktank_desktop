@@ -2,6 +2,8 @@
 
 type CompletionRingProps = {
   value: number;
+  /** Text shown in the ring; defaults to the rounded value. */
+  displayValue?: string;
   max?: number;
   size?: number;
   label?: string;
@@ -10,6 +12,7 @@ type CompletionRingProps = {
 
 export default function CompletionRing({
   value,
+  displayValue,
   max = 100,
   size = 112,
   label,
@@ -48,8 +51,8 @@ export default function CompletionRing({
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <p className="text-2xl font-bold text-foreground">
-            {Math.round(value)}
+          <p className={`${size < 100 ? 'text-lg' : 'text-2xl'} font-bold text-foreground`}>
+            {displayValue ?? Math.round(value)}
           </p>
           {label ? (
             <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">

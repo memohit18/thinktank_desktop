@@ -42,7 +42,7 @@ export default function TransformationDashboard({
         onRegenerate={onRegenerate}
       />
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <section className="grid grid-cols-2 gap-2 max-xl:[&>*:last-child:nth-child(odd)]:col-span-2 sm:gap-4 xl:grid-cols-5">
         {BODY_METRICS.map((metric) => (
           <MetricCard
             key={metric.id}
@@ -60,7 +60,7 @@ export default function TransformationDashboard({
         milestones={transformation.milestones}
       />
 
-      <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_0.8fr]">
         <div className="space-y-6">
           <WeightComparison
             currentWeightKg={transformation.currentWeightKg}

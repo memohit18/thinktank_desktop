@@ -99,7 +99,7 @@ export default function MealExecutionCard({
               type="button"
               disabled={isActing}
               onClick={() => void onUndo(meal.id)}
-              className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-[10px] font-semibold uppercase text-foreground hover:bg-muted disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-3 py-1.5 text-[11px] font-semibold uppercase text-foreground hover:bg-muted disabled:opacity-50"
             >
               <Undo2 className="size-3" />
               Undo
@@ -164,7 +164,7 @@ export default function MealExecutionCard({
                   type="button"
                   disabled={isActing}
                   onClick={() => void onLogPortion(meal.id, portion)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-accent-foreground disabled:opacity-50 dark:text-black"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2.5 text-xs font-semibold text-accent-foreground disabled:opacity-50 dark:text-black"
                 >
                   <Check className="size-3.5" />
                   {portion === 1
@@ -179,7 +179,7 @@ export default function MealExecutionCard({
                   type="button"
                   disabled={isActing}
                   onClick={() => void onHalf(meal.id)}
-                  className="inline-flex items-center justify-center rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50"
+                  className="inline-flex items-center justify-center rounded-xl border border-border bg-muted/30 px-3 py-2.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50"
                 >
                   Half Portion
                 </Button>
@@ -189,7 +189,7 @@ export default function MealExecutionCard({
                   type="button"
                   disabled={isActing}
                   onClick={() => void onSkip(meal.id)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/30 px-3 py-2.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50"
                 >
                   <SkipForward className="size-3.5" />
                   Skipped
@@ -200,7 +200,7 @@ export default function MealExecutionCard({
                   type="button"
                   disabled={isActing}
                   onClick={() => onReplace(meal.id)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs font-semibold text-accent hover:bg-muted disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/30 px-3 py-2.5 text-xs font-semibold text-accent hover:bg-muted disabled:opacity-50"
                 >
                   <Replace className="size-3.5" />
                   Replace
@@ -211,7 +211,7 @@ export default function MealExecutionCard({
                   type="button"
                   disabled={isActing}
                   onClick={() => onCustomFood(meal.id)}
-                  className="inline-flex items-center justify-center rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50"
+                  className="inline-flex items-center justify-center rounded-xl border border-border bg-muted/30 px-3 py-2.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50"
                 >
                   Custom Food
                 </Button>
@@ -220,7 +220,7 @@ export default function MealExecutionCard({
                 type="button"
                 disabled={isActing}
                 onClick={() => setNotesOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/30 px-3 py-2.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50"
               >
                 <NotebookPen className="size-3.5" />
                 Add Note

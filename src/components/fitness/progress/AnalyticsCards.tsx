@@ -37,7 +37,7 @@ export default function AnalyticsCards({ analytics }: AnalyticsCardsProps) {
           Momentum metrics derived from your logs and check-ins.
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <Card
           label="Weight Change"
           value={

@@ -1,6 +1,7 @@
 'use client';
 import Button from '@/components/ui/Button';
 
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import AppSidebar from '@/components/layout/AppSidebar';
 import MobileAppBar from '@/components/layout/MobileAppBar';
@@ -8,6 +9,13 @@ import RouteKeepAlive from '@/components/layout/RouteKeepAlive';
 import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { useSettings } from '@/providers/SettingsProvider';
 import { useSidebar } from '@/providers/SidebarProvider';
+
+// One coach for the whole fitness module. It lives outside RouteKeepAlive, which
+// would otherwise hide it or mount a separate copy for each page.
+const FloatingCoach = dynamic(
+  () => import('@/components/fitness/coach/FloatingCoach'),
+  { ssr: false },
+);
 
 function isFixedViewportRoute(pathname: string) {
   return (
@@ -61,7 +69,7 @@ export default function ProtectedShell({
         onPointerDown={() => {
           if (!isMobileNav && !sidebarFixed) unpin();
         }}
-        className={`flex min-w-0 flex-col ${
+        className={`flex min-w-0 flex-col pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${
           fixedViewport ? 'h-dvh min-h-0 overflow-hidden' : 'min-h-dvh'
         }`}
       >
@@ -85,6 +93,8 @@ export default function ProtectedShell({
           </div>
         </div>
       </div>
+
+      {pathname.startsWith('/fitness') ? <FloatingCoach /> : null}
     </div>
   );
 }

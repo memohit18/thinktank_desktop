@@ -48,7 +48,7 @@ export default function SuccessStep({ onContinue }: SuccessStepProps) {
         training recommendations tailored to your goals.
       </p>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <PlanCard
           icon={UtensilsCrossed}
           title="Nutrition Plan"

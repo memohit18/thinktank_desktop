@@ -22,11 +22,11 @@ type MealHeroProps = {
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-border bg-muted/20 px-4 py-3">
+    <div className="rounded-xl border border-border bg-muted/20 px-2.5 py-2.5 sm:px-4 sm:py-3">
       <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </p>
-      <p className="mt-1 text-sm font-semibold capitalize text-foreground">
+      <p className="mt-1 text-sm font-semibold text-foreground">
         {value}
       </p>
     </div>
@@ -52,7 +52,7 @@ export default function MealHero({
   const status = active?.status ?? 'ACTIVE';
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8">
+    <section className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-8">
       <div className="absolute inset-0 bg-gradient-to-br from-accent/15 via-transparent to-accent/5" />
       <div className="relative space-y-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -121,7 +121,8 @@ export default function MealHero({
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        {/* Phones already show these numbers in the score card above. */}
+        <div className="hidden grid-cols-3 gap-3 sm:grid">
           <StatCard
             label="Calories"
             value={
@@ -139,7 +140,7 @@ export default function MealHero({
             }
           />
           <StatCard
-            label="Meals Remaining"
+            label="Meals left"
             value={`${Math.max(0, mealsRemaining)}`}
           />
         </div>

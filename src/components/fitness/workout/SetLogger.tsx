@@ -18,6 +18,12 @@ type SetLoggerProps = {
   onLogSet: (values: { reps: number; weight: number }) => void | Promise<boolean>;
 };
 
+/** Targets can be ranges ("8-12"), which a number input cannot hold. */
+function initialReps(target?: string | number | null, last?: number | null) {
+  if (last != null && last > 0) return String(last);
+  return String(target ?? '').match(/\d+/)?.[0] ?? '10';
+}
+
 export default function SetLogger({
   exercise,
   disabled = false,
@@ -25,13 +31,14 @@ export default function SetLogger({
   onLogSet,
 }: SetLoggerProps) {
   const durationBased = isDurationPrescription(exercise.targetReps);
+  const lastSet = exercise.loggedSets[exercise.loggedSets.length - 1];
   const [reps, setReps] = useState(
     durationBased
       ? String(parseDurationMinutes(exercise.targetReps))
-      : String(exercise.targetReps ?? 10),
+      : initialReps(exercise.targetReps, lastSet?.reps),
   );
   const [weight, setWeight] = useState(
-    String(exercise.targetWeightKg ?? ''),
+    String(lastSet?.weightKg ?? exercise.targetWeightKg ?? ''),
   );
 
   const nextSet = exercise.loggedSets.length + 1;
@@ -98,14 +105,14 @@ export default function SetLogger({
 
       <Button variant="none"
         type="button"
-        disabled={disabled || isSubmitting || !reps}
+        disabled={disabled || isSubmitting || !(Number(reps) > 0)}
         onClick={() =>
           void onLogSet({
             reps: Number(reps) || 0,
             weight: durationBased ? 0 : Number(weight) || 0,
           })
         }
-        className="w-full rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-accent-foreground disabled:opacity-50 dark:text-black"
+        className="w-full rounded-xl bg-accent px-3 py-3 text-sm font-semibold text-accent-foreground disabled:opacity-50 dark:text-black"
       >
         {isSubmitting
           ? 'Saving…'

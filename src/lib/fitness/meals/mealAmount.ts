@@ -27,6 +27,8 @@ function parseGramsFromServing(servingSize: string): number | null {
 function pluralizeUnit(unit: string, amount: number) {
   const trimmed = unit.trim();
   if (!trimmed || amount === 1) return trimmed;
+  // Sizes are not countable units: "3 large", not "3 larges".
+  if (/^(small|medium|large|extra large)$/i.test(trimmed)) return trimmed;
   if (/ies$/i.test(trimmed)) return trimmed;
   if (/s$/i.test(trimmed)) return trimmed;
   if (/ch$/i.test(trimmed) || /sh$/i.test(trimmed) || /x$/i.test(trimmed)) {

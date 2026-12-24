@@ -61,7 +61,7 @@ export default function ProcessingStep() {
           />
         </div>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {TASKS.map((task, index) => {
             const isDone = index < completedCount;
 

@@ -46,7 +46,7 @@ export default function WeightComparison({
         />
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-xl border border-border bg-muted/20 p-4">
           <p className="text-xs text-muted-foreground">Currently</p>
           <p className="mt-1 text-xl font-bold text-foreground">{currentWeightKg} kg</p>

@@ -64,24 +64,39 @@ export default function WorkoutPage() {
           onOpenHistory={() => setHistoryOpen(true)}
         />
 
+        <HydrationWidget
+          compact
+          amountMl={hydration.amountMl}
+          goalMl={hydration.goalMl}
+          isLogging={hydration.isLogging}
+          onAdd={async (amount) => {
+            const ok = await hydration.add(amount);
+            if (ok) void checkin.refresh();
+            return ok;
+          }}
+        />
+
         {!workout.today ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/20 px-6 py-16 text-center">
             <h2 className="text-lg font-semibold text-foreground">
-              No workout plan yet
+              {workout.isError
+                ? 'Could not load your workout'
+                : 'No workout plan yet'}
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-              Generate an AI workout plan, then start today&apos;s session to
-              log sets, reps, and rest.
+              {workout.isError
+                ? 'Your plan is safe. Check your connection and try again.'
+                : "Generate an AI workout plan, then start today's session to log sets, reps, and rest."}
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Button variant="none"
+              {workout.isError ? null : <Button variant="none"
                 type="button"
                 disabled={workout.isGenerating}
                 onClick={() => void workout.generate()}
                 className="inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground shadow-[0_0_24px_var(--neon-glow)] transition-opacity hover:opacity-90 disabled:opacity-60 dark:text-black"
               >
                 {workout.isGenerating ? 'Generating…' : 'Generate Workout Plan'}
-              </Button>
+              </Button>}
               {workout.isError ? (
                 <Button variant="none"
                   type="button"
@@ -94,7 +109,7 @@ export default function WorkoutPage() {
             </div>
           </div>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr]">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_0.8fr]">
             <WorkoutPlayer
               exercises={workout.exercises}
               status={workout.status}
@@ -117,16 +132,18 @@ export default function WorkoutPage() {
             />
             <aside className="space-y-4">
               <WorkoutProgress analytics={workout.analytics} />
-              <HydrationWidget
-                amountMl={hydration.amountMl}
-                goalMl={hydration.goalMl}
-                isLogging={hydration.isLogging}
-                onAdd={async (amount) => {
-                  const ok = await hydration.add(amount);
-                  if (ok) void checkin.refresh();
-                  return ok;
-                }}
-              />
+              <div className="hidden lg:block">
+                <HydrationWidget
+                  amountMl={hydration.amountMl}
+                  goalMl={hydration.goalMl}
+                  isLogging={hydration.isLogging}
+                  onAdd={async (amount) => {
+                    const ok = await hydration.add(amount);
+                    if (ok) void checkin.refresh();
+                    return ok;
+                  }}
+                />
+              </div>
             </aside>
           </div>
         )}
@@ -153,18 +170,6 @@ export default function WorkoutPage() {
         items={history.items}
         isLoading={history.isLoading}
         onClose={() => setHistoryOpen(false)}
-      />
-
-      <HydrationWidget
-        compact
-        amountMl={hydration.amountMl}
-        goalMl={hydration.goalMl}
-        isLogging={hydration.isLogging}
-        onAdd={async (amount) => {
-          const ok = await hydration.add(amount);
-          if (ok) void checkin.refresh();
-          return ok;
-        }}
       />
     </FitnessModuleShell>
   );
