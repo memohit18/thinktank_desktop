@@ -176,6 +176,11 @@ export function normalizeMealItem(raw: unknown): MealItem | null {
     record.macros && typeof record.macros === 'object'
       ? (record.macros as Record<string, unknown>)
       : null;
+  // Weekly plan items carry the food's details in a nested object.
+  const food =
+    record.food && typeof record.food === 'object'
+      ? (record.food as Record<string, unknown>)
+      : null;
 
   const type = normalizeMealType(
     record.mealType ??
@@ -207,7 +212,8 @@ export function normalizeMealItem(raw: unknown): MealItem | null {
         record.name ??
         record.foodName ??
         firstItem?.foodName ??
-        firstItem?.name,
+        firstItem?.name ??
+        food?.name,
     ) ||
     (quantity !== null &&
     readString(firstItem?.foodName ?? record.foodName)
@@ -229,10 +235,16 @@ export function normalizeMealItem(raw: unknown): MealItem | null {
         record.imageUrl ??
           record.image_url ??
           firstItem?.imageUrl ??
-          firstItem?.image_url,
+          firstItem?.image_url ??
+          food?.imageUrl,
       ) || null,
     servingSize:
-      readString(record.servingSize ?? record.serving_size ?? firstItem?.servingSize) ||
+      readString(
+        record.servingSize ??
+          record.serving_size ??
+          firstItem?.servingSize ??
+          food?.servingSize,
+      ) ||
       (quantity !== null ? String(quantity) : null),
     scheduledTime:
       readString(record.scheduledTime ?? record.scheduled_time) || null,
