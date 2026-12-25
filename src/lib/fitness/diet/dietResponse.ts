@@ -993,6 +993,7 @@ export function normalizeDietPlanner(raw: unknown): DietPlanner | null {
     phase: readString(planRecord.phase ?? record.phase) || null,
     statusMessage:
       readString(planRecord.statusMessage ?? planRecord.status_message) || null,
+    targetNote: readString(planRecord.targetNote) || null,
     dailyCalories: targets.dailyCalories,
     dailyProtein: targets.dailyProtein,
     dailyCarbs: targets.dailyCarbs ?? undefined,

@@ -134,6 +134,8 @@ export type DietPlanner = {
   label?: string | null;
   phase?: string | null;
   statusMessage?: string | null;
+  /** Where the plan's daily average misses its targets, if it does. */
+  targetNote?: string | null;
   dailyCalories: number;
   dailyProtein: number;
   dailyCarbs?: number;

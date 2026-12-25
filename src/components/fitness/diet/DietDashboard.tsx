@@ -142,6 +142,15 @@ export default function DietDashboard({
         }}
       />
 
+      {planner?.targetNote ? (
+        <div className="rounded-2xl border border-border bg-card px-4 py-3">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Not quite on target
+          </p>
+          <p className="mt-1 text-sm text-foreground">{planner.targetNote}</p>
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,0.9fr)]">
         <section className="space-y-4">
           <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
