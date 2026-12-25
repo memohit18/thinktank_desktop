@@ -33,11 +33,14 @@ export const mealExecutionService = {
       method: 'POST' as const,
     };
   },
-  replace(mealId: string, foodId: string) {
+  replace(
+    mealId: string,
+    body: { foodId: string; quantity: number; skipRest: boolean },
+  ) {
     return {
       url: `/meals/${mealId}/replace`,
       method: 'POST' as const,
-      body: { foodId },
+      body,
     };
   },
   logEaten(body: {

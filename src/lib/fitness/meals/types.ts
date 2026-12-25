@@ -30,6 +30,11 @@ export type MealItem = {
   name: string;
   foodId?: string | null;
   imageUrl?: string | null;
+  imageCredit?: string | null;
+  /** The planned food, when something else was eaten. */
+  insteadOf?: string | null;
+  /** Eaten on top of the plan, today only. */
+  isExtra?: boolean;
   servingSize?: string | null;
   scheduledTime?: string | null;
   quantity?: number | null;

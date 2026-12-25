@@ -90,13 +90,16 @@ export function useMealExecution() {
   );
 
   const replace = useCallback(
-    async (mealId: string, foodId: string) => {
+    async (
+      mealId: string,
+      input: { foodId: string; quantity: number; skipRest: boolean },
+    ) => {
       try {
-        await replaceMeal({ mealId, foodId }).unwrap();
-        showToast('Meal replaced.');
+        await replaceMeal({ mealId, ...input }).unwrap();
+        showToast('Saved what you ate.');
         return true;
       } catch (error) {
-        showToast(getApiErrorMessage(error, 'Failed to replace meal.'), 'error');
+        showToast(getApiErrorMessage(error, 'Failed to save what you ate.'), 'error');
         return false;
       }
     },
@@ -159,4 +162,4 @@ export function useMealExecution() {
 
 type CompleteArgs = { mealId: string; consumedQuantity?: number; notes?: string };
 type PartialArgs = { mealId: string; consumedQuantity: number };
-type ReplaceArgs = { mealId: string; foodId: string };
+type ReplaceArgs = { mealId: string };

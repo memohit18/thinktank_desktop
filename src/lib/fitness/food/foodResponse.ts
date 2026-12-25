@@ -73,6 +73,7 @@ export function normalizeFood(raw: unknown): Food | null {
     dietType: readString(record.dietType ?? record.diet_type) || null,
     servingSize: readString(record.servingSize ?? record.serving_size) || null,
     imageUrl: readString(record.imageUrl ?? record.image_url) || null,
+    imageCredit: readString(record.imageCredit) || null,
     calories: readNullableNumber(record.calories),
     protein: readNullableNumber(record.protein),
     carbs: readNullableNumber(record.carbs),

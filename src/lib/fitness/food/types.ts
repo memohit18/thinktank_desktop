@@ -8,6 +8,8 @@ export type Food = {
   dietType?: string | null;
   servingSize?: string | null;
   imageUrl?: string | null;
+  /** Author and licence of a photo found online. */
+  imageCredit?: string | null;
   calories?: number | null;
   protein?: number | null;
   carbs?: number | null;
@@ -98,13 +100,38 @@ export type CreateFoodPayload = {
   category?: string | null;
   dietType?: string;
   servingSize?: string;
+  servingAmount?: number;
+  servingUnit?: string;
   calories?: number;
   protein?: number;
   carbs?: number;
   fats?: number;
   averageCost?: number;
   imageUrl?: string | null;
+  imageCredit?: string;
 };
+
+/** A food that is not saved yet. Nutrition is for one serving. */
+export type EstimatedFood = {
+  name: string;
+  category: string | null;
+  dietType: string | null;
+  servingSize: string;
+  servingAmount: number | null;
+  servingUnit: string | null;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fats: number;
+};
+
+/** What the server made of "3 sattu ke parathe". Quantity is in servings. */
+export type FoodLookup = { quantity: number; note: string | null } & (
+  | { source: 'list'; food: Food }
+  | { source: 'ai'; food: EstimatedFood }
+);
+
+export type FoodPhoto = { url: string; credit: string };
 
 export type UpdateFoodPayload = Partial<CreateFoodPayload> & {
   category?: string | null;

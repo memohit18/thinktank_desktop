@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FITNESS_PROFILE, FITNESS_RESPONSES } from './fitnessData';
-import { openSignedIn } from './shell';
+import { cutOffTexts, openSignedIn } from './shell';
 
 const PHONE = { width: 390, height: 844 };
 const SMALL_PHONE = { width: 360, height: 640 };
@@ -177,6 +177,66 @@ test.describe('phone', () => {
     await expect(bottomNav(page)).toBeVisible();
   });
 });
+
+const SATTU_PARATHA = {
+  source: 'ai',
+  quantity: 3,
+  note: 'Medium size with 1 tsp oil',
+  food: {
+    name: 'Sattu Paratha',
+    category: 'breakfast',
+    dietType: 'vegetarian',
+    servingSize: '1 piece (90 g)',
+    servingAmount: 1,
+    servingUnit: 'piece',
+    calories: 250,
+    protein: 8,
+    carbs: 36,
+    fats: 8,
+  },
+};
+
+for (const [name, viewport] of [
+  ['small phone', SMALL_PHONE],
+  ['desktop', DESKTOP],
+] as const) {
+  test(`something else eaten is estimated, checked and saved on a ${name}`, async ({
+    context,
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openSignedIn(context, page, '/fitness/meals', {
+      responses: {
+        ...FITNESS_RESPONSES,
+        '/api/foods/look-up': SATTU_PARATHA,
+        '/api/foods/photos': [],
+      },
+    });
+    const food = captureWrite(page, '/api/foods/custom', {
+      ...SATTU_PARATHA.food,
+      id: 'sattu',
+    });
+    const replaced = captureWrite(page, '/api/meals/meal-3/replace', {});
+
+    await button(page, /ate something else/i).first().click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByLabel('What did you eat?').fill('3 sattu ke parathe');
+    await sheet.getByLabel('What did you eat?').press('Enter');
+    await expect(sheet.getByText('AI estimate')).toBeVisible();
+    await expect(sheet.getByText('No free photo found.')).toBeVisible();
+    await expect(sheet.getByText(/750 kcal/)).toBeVisible();
+    expect(await cutOffTexts(page)).toEqual([]);
+    await button(page, 'Save meal').click();
+
+    expect(await food).toMatchObject({ name: 'Sattu Paratha', calories: 250 });
+    expect(await replaced).toEqual({
+      foodId: 'sattu',
+      quantity: 3,
+      skipRest: false,
+    });
+    await expect(sheet).toBeHidden();
+  });
+}
 
 test('desktop keeps its own fitness pages', async ({ context, page }) => {
   await page.setViewportSize(DESKTOP);

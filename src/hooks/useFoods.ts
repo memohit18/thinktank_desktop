@@ -8,9 +8,12 @@ import {
 
 const DEFAULT_PAGE_SIZE = 20;
 
-export function useFoods({ pageSize = DEFAULT_PAGE_SIZE } = {}) {
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+export function useFoods({
+  pageSize = DEFAULT_PAGE_SIZE,
+  initialSearch = '',
+} = {}) {
+  const [search, setSearch] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [categoryId, setCategoryId] = useState<string>('all');
   const [page, setPage] = useState(1);
 

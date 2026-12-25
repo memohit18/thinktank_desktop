@@ -7,13 +7,15 @@ import FitnessModuleShell from '@/components/fitness/FitnessModuleShell';
 import DailyScore from '@/components/fitness/execution/DailyScore';
 import HydrationWidget from '@/components/fitness/execution/HydrationWidget';
 import MealExecutionCard from '@/components/fitness/execution/MealExecutionCard';
-import AddEatenMealDialog from '@/components/fitness/meals/AddEatenMealDialog';
+import {
+  AddMealSheet,
+  AteSomethingElseSheet,
+} from '@/components/fitness/meals/EatenFoodSheet';
 import HistoryDrawer from '@/components/fitness/meals/HistoryDrawer';
 import LoadingSkeleton from '@/components/fitness/meals/LoadingSkeleton';
 import MealHero from '@/components/fitness/meals/MealHero';
 import MealTabs from '@/components/fitness/meals/MealTabs';
 import NutritionSummary from '@/components/fitness/meals/NutritionSummary';
-import ReplaceMealDialog from '@/components/fitness/meals/ReplaceMealDialog';
 import WeeklyCalendar from '@/components/fitness/meals/WeeklyCalendar';
 import PhoneMeals from '@/components/fitness/phone/PhoneMeals';
 import { LoadingCards } from '@/components/phone/kit';
@@ -332,7 +334,6 @@ export default function MealsPage() {
                         })
                       }
                       onReplace={(id) => setReplaceMealId(id)}
-                      onCustomFood={(id) => setReplaceMealId(id)}
                     />
                   ))}
                 </div>
@@ -377,35 +378,38 @@ export default function MealsPage() {
           onActivate={(id) => void activate(id)}
         />
 
-        <ReplaceMealDialog
-          open={Boolean(replaceMealId)}
-          mealName={replaceTarget?.name}
-          isSubmitting={execution.isReplacing}
-          onClose={() => setReplaceMealId(null)}
-          onConfirm={(foodId) => {
-            if (!replaceMealId) return;
-            void execution.replace(replaceMealId, foodId).then((ok) => {
+        {replaceTarget ? (
+          <AteSomethingElseSheet
+            key={replaceTarget.id}
+            meal={replaceTarget}
+            meals={meals}
+            isSubmitting={execution.isReplacing}
+            onClose={() => setReplaceMealId(null)}
+            onConfirm={async (input) => {
+              const ok = await execution.replace(replaceTarget.id, input);
               if (ok) {
                 setReplaceMealId(null);
                 void checkin.refresh();
               }
-            });
-          }}
-        />
+              return ok;
+            }}
+          />
+        ) : null}
 
-        <AddEatenMealDialog
-          open={addEatenOpen}
-          isSubmitting={execution.isLoggingEaten}
-          onClose={() => setAddEatenOpen(false)}
-          onConfirm={async (input) => {
-            const ok = await execution.logEaten(input);
-            if (ok) {
-              setAddEatenOpen(false);
-              void refreshAll();
-            }
-            return ok;
-          }}
-        />
+        {addEatenOpen ? (
+          <AddMealSheet
+            isSubmitting={execution.isLoggingEaten}
+            onClose={() => setAddEatenOpen(false)}
+            onConfirm={async (input) => {
+              const ok = await execution.logEaten(input);
+              if (ok) {
+                setAddEatenOpen(false);
+                void refreshAll();
+              }
+              return ok;
+            }}
+          />
+        ) : null}
       </div>
     </FitnessModuleShell>
   );

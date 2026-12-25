@@ -79,3 +79,47 @@ export function formatMealAmount(
 
   return qty === 1 ? '1 serving' : `${formatFriendlyNumber(qty)} servings`;
 }
+
+/** What one serving is counted in: "2 pieces" -> 2 "pieces", "100 g" -> 100 "g". */
+export function servingUnit(servingSize?: string | null) {
+  const serving = servingSize?.trim() ?? '';
+  const measure = serving.match(/^(\d+(?:\.\d+)?)\s*(g|gm|grams?|ml)\b/i);
+  if (measure && Number(measure[1]) > 0) {
+    const unit = measure[2].toLowerCase() === 'ml' ? 'ml' : 'g';
+    return { base: Number(measure[1]), unit, isMeasure: true };
+  }
+  const [, count, label] =
+    serving.replace(/\(.*$/, '').match(/^(\d+(?:\.\d+)?)?\s*(.*)$/) ?? [];
+  return {
+    base: Number(count) > 0 ? Number(count) : 1,
+    unit: label?.trim() || 'serving',
+    isMeasure: false,
+  };
+}
+
+/** Splits "250 g curd" into 250, "g" and "curd". */
+export function splitAmount(text: string) {
+  const [, count, unit, name] =
+    text
+      .trim()
+      .match(
+        /^(\d+(?:[.,]\d+)?)?\s*(?:(kg|gms?|g|grams?|ml|l|lit(?:re|er)s?)\b)?\s*(.*)$/i,
+      ) ?? [];
+  if (!count) return { count: null, unit: null, name: text.trim() };
+  const value = Number(count.replace(',', '.'));
+  if (!unit) return { count: value, unit: null, name };
+  const isLiquid = /^(ml|l)/i.test(unit);
+  const factor = /^(kg|l)/i.test(unit) ? 1000 : 1;
+  return { count: value * factor, unit: isLiquid ? 'ml' : 'g', name };
+}
+
+/** Servings of a food from a typed amount. One when the units do not match. */
+export function servingsOf(
+  { count, unit }: { count: number | null; unit: string | null },
+  servingSize?: string | null,
+) {
+  const serving = servingUnit(servingSize);
+  if (count == null) return 1;
+  if (unit) return unit === serving.unit ? count / serving.base : 1;
+  return serving.isMeasure ? count : count / serving.base;
+}

@@ -166,7 +166,13 @@ function readTargets(record: Record<string, unknown>) {
 export function normalizeMealItem(raw: unknown): MealItem | null {
   if (!raw || typeof raw !== 'object') return null;
 
-  const record = raw as Record<string, unknown>;
+  const planned = raw as Record<string, unknown>;
+  // Something else was eaten: show that food instead of the planned one.
+  const eaten =
+    planned.eaten && typeof planned.eaten === 'object'
+      ? (planned.eaten as Record<string, unknown>)
+      : null;
+  const record = eaten ? { ...planned, ...eaten } : planned;
   const items = Array.isArray(record.items) ? record.items : [];
   const firstItem =
     items[0] && typeof items[0] === 'object'
@@ -238,6 +244,9 @@ export function normalizeMealItem(raw: unknown): MealItem | null {
           firstItem?.image_url ??
           food?.imageUrl,
       ) || null,
+    imageCredit: readString(record.imageCredit) || null,
+    insteadOf: eaten ? readString(planned.foodName) || null : null,
+    isExtra: record.isExtra === true,
     servingSize:
       readString(
         record.servingSize ??
@@ -340,6 +349,31 @@ function normalizeDays(raw: unknown, fallbackItems: MealItem[] = []): MealDayPla
   return normalizeDaysFromItems(fallbackItems);
 }
 
+/**
+ * The nutrition summary sends plain numbers: `calories` is what was eaten and
+ * `calorieTarget` the goal. Without this, the amount eaten is read as the goal.
+ */
+function withTargets(record: Record<string, unknown>) {
+  if (record.calorieTarget == null || typeof record.calories === 'object') {
+    return record;
+  }
+  const { calories, protein, carbs, fats } = record;
+  return {
+    ...record,
+    calories: { consumed: calories },
+    protein: { consumed: protein },
+    carbs: { consumed: carbs },
+    fats: { consumed: fats },
+    mealsAssigned: record.mealsAssigned ?? record.mealsTotal,
+    targets: {
+      calories: record.calorieTarget,
+      protein: record.proteinTarget,
+      carbs: record.carbsTarget,
+      fats: record.fatsTarget,
+    },
+  };
+}
+
 export function normalizeNutritionSummary(
   raw: unknown,
   targetsFallback?: {
@@ -359,7 +393,7 @@ export function normalizeNutritionSummary(
     };
   }
 
-  const record = raw as Record<string, unknown>;
+  const record = withTargets(raw as Record<string, unknown>);
   const nestedTargets =
     record.targets && typeof record.targets === 'object'
       ? (record.targets as Record<string, unknown>)

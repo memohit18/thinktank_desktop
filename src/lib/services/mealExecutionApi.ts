@@ -19,6 +19,9 @@ type PartialArgs = {
 type ReplaceArgs = {
   mealId: string;
   foodId: string;
+  quantity: number;
+  /** Marks the other pending foods of that meal as skipped. */
+  skipRest: boolean;
 };
 
 type LogEatenArgs = {
@@ -119,7 +122,12 @@ export const mealExecutionApi = apiSlice.injectEndpoints({
             if (!draft) return;
             const meal = draft.meals.find((item) => item.id === mealId);
             if (!meal) return;
-            meal.status = 'pending';
+            if (meal.isExtra) {
+              // Not planned, so there is nothing to go back to.
+              draft.meals = draft.meals.filter((item) => item.id !== mealId);
+            } else {
+              meal.status = 'pending';
+            }
             draft.mealsRemaining = draft.meals.filter(
               (item) =>
                 item.status !== 'completed' &&
@@ -189,8 +197,8 @@ export const mealExecutionApi = apiSlice.injectEndpoints({
       ]),
     }),
     executeReplaceMeal: builder.mutation<TodayMeals | null, ReplaceArgs>({
-      query: ({ mealId, foodId }) =>
-        mealExecutionService.replace(mealId, foodId),
+      query: ({ mealId, ...body }) =>
+        mealExecutionService.replace(mealId, body),
       transformResponse: (response: unknown) => unwrapTodayMeals(response),
       invalidatesTags: invalidateTagsOnSuccess([
         'MealPlan',

@@ -11,9 +11,9 @@ import {
 } from 'lucide-react';
 import {
   AddMealSheet,
-  PortionSheet,
-  ReplaceMealSheet,
-} from '@/components/fitness/phone/MealSheets';
+  AteSomethingElseSheet,
+} from '@/components/fitness/meals/EatenFoodSheet';
+import { PortionSheet } from '@/components/fitness/phone/MealSheets';
 import PlanHistorySheet from '@/components/fitness/phone/PlanHistorySheet';
 import {
   Bar,
@@ -159,6 +159,7 @@ export default function PhoneMeals({
                 onSkip={() => run(execution.skip(meal.id))}
                 onUndo={() => run(execution.undo(meal.id))}
                 onMore={() => setPortionMealId(meal.id)}
+                onSomethingElse={() => plan.setReplaceMealId(meal.id)}
               />
             </li>
           ))}
@@ -227,22 +228,20 @@ export default function PhoneMeals({
             );
             if (ok) setPortionMealId(null);
           }}
-          onReplace={() => {
-            setPortionMealId(null);
-            plan.setReplaceMealId(portionMeal.id);
-          }}
         />
       ) : null}
 
       {replaceMeal ? (
-        <ReplaceMealSheet
+        <AteSomethingElseSheet
           key={replaceMeal.id}
           meal={replaceMeal}
+          meals={meals}
           isSubmitting={execution.isReplacing}
           onClose={() => plan.setReplaceMealId(null)}
-          onConfirm={async (foodId) => {
-            const ok = await run(execution.replace(replaceMeal.id, foodId));
+          onConfirm={async (input) => {
+            const ok = await run(execution.replace(replaceMeal.id, input));
             if (ok) plan.setReplaceMealId(null);
+            return ok;
           }}
         />
       ) : null}
@@ -292,7 +291,7 @@ const DONE_LABELS: Record<string, string> = {
   completed: 'Eaten',
   partial: 'Partly eaten',
   skipped: 'Skipped',
-  replaced: 'Replaced',
+  replaced: 'Ate something else',
 };
 
 function MealCard({
@@ -302,6 +301,7 @@ function MealCard({
   onSkip,
   onUndo,
   onMore,
+  onSomethingElse,
 }: {
   meal: MealItem;
   isActing: boolean;
@@ -309,13 +309,26 @@ function MealCard({
   onSkip: () => Promise<boolean>;
   onUndo: () => Promise<boolean>;
   onMore: () => void;
+  onSomethingElse: () => void;
 }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const doneLabel = DONE_LABELS[meal.status];
-  const wasEaten = meal.status === 'completed' || meal.status === 'partial';
+  const wasEaten = Boolean(doneLabel) && meal.status !== 'skipped';
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
-        <IconTile large icon={MEAL_ICONS[meal.type]} tone="accent" />
+        {meal.imageUrl && meal.imageUrl !== failedUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={meal.imageUrl}
+            alt=""
+            title={meal.imageCredit ?? undefined}
+            className="size-[52px] shrink-0 rounded-2xl object-cover"
+            onError={() => setFailedUrl(meal.imageUrl ?? null)}
+          />
+        ) : (
+          <IconTile large icon={MEAL_ICONS[meal.type]} tone="accent" />
+        )}
         <div className="min-w-0">
           <p className={`text-muted-foreground ${SMALL_CLASS}`}>
             {[MEAL_TYPE_LABELS[meal.type], meal.scheduledTime]
@@ -323,6 +336,11 @@ function MealCard({
               .join(', ')}
           </p>
           <h2 className="text-base font-semibold leading-[22px]">{meal.name}</h2>
+          {meal.insteadOf ? (
+            <p className={`text-muted-foreground ${SMALL_CLASS}`}>
+              Instead of {meal.insteadOf}
+            </p>
+          ) : null}
         </div>
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -342,51 +360,63 @@ function MealCard({
               await onUndo();
             }}
           >
-            Undo
+            {meal.isExtra ? 'Remove' : 'Undo'}
           </TextButton>
         </div>
       ) : (
-        <div className="flex gap-2">
-          <PhoneButton
-            size="sm"
-            icon={Check}
-            disabled={isActing}
-            onClick={async () => {
-              await onLog(1);
-            }}
-          >
-            Ate it
-          </PhoneButton>
-          <PhoneButton
-            tone="soft"
-            size="sm"
-            disabled={isActing}
-            onClick={async () => {
-              await onLog(0.5);
-            }}
-          >
-            Half
-          </PhoneButton>
-          <PhoneButton
-            tone="soft"
-            size="sm"
-            disabled={isActing}
-            onClick={async () => {
-              await onSkip();
-            }}
-          >
-            Skip
-          </PhoneButton>
-          <PhoneButton
-            tone="soft"
-            size="sm"
-            icon={Ellipsis}
-            debounce={false}
-            disabled={isActing}
-            aria-label={`More for ${meal.name}`}
-            onClick={onMore}
-          />
-        </div>
+        <>
+          <div className="flex gap-2">
+            <PhoneButton
+              size="sm"
+              icon={Check}
+              disabled={isActing}
+              onClick={async () => {
+                await onLog(1);
+              }}
+            >
+              Ate it
+            </PhoneButton>
+            <PhoneButton
+              tone="soft"
+              size="sm"
+              disabled={isActing}
+              onClick={async () => {
+                await onLog(0.5);
+              }}
+            >
+              Half
+            </PhoneButton>
+            <PhoneButton
+              tone="soft"
+              size="sm"
+              disabled={isActing}
+              onClick={async () => {
+                await onSkip();
+              }}
+            >
+              Skip
+            </PhoneButton>
+            <PhoneButton
+              tone="soft"
+              size="sm"
+              icon={Ellipsis}
+              debounce={false}
+              disabled={isActing}
+              aria-label={`More for ${meal.name}`}
+              onClick={onMore}
+            />
+          </div>
+          {meal.canSwap !== false ? (
+            <TextButton
+              debounce={false}
+              className="-mb-2 self-start py-2"
+              disabled={isActing}
+              onClick={onSomethingElse}
+            >
+              I ate something else
+            </TextButton>
+          ) : null}
+        </>
       )}
     </Card>
   );

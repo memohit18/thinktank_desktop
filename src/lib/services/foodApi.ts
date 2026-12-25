@@ -15,6 +15,8 @@ import type {
   AddFoodPreferencePayload,
   CreateFoodPayload,
   Food,
+  FoodLookup,
+  FoodPhoto,
   FoodCategoriesResult,
   FoodPreferences,
   FoodsListResult,
@@ -178,6 +180,16 @@ export const foodApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: invalidateTagsOnSuccess(['FoodPreferences']),
     }),
+    lookUpFood: builder.mutation<FoodLookup, string>({
+      query: (text) => foodsService.lookUp(text),
+      transformResponse: (response: unknown) =>
+        unwrapFitnessData(response) as FoodLookup,
+    }),
+    findFoodPhotos: builder.query<FoodPhoto[], string>({
+      query: (name) => foodsService.photos(name),
+      transformResponse: (response: unknown) =>
+        unwrapFitnessData(response) as FoodPhoto[],
+    }),
     createCustomFood: builder.mutation<Food, CreateFoodPayload>({
       query: (body) => foodsService.createCustom(body),
       transformResponse: (response: unknown) => {
@@ -238,6 +250,8 @@ export const {
   useAddFoodPreferenceMutation,
   useUpdateFoodPreferencesMutation,
   useRemoveFoodPreferenceMutation,
+  useLookUpFoodMutation,
+  useLazyFindFoodPhotosQuery,
   useCreateCustomFoodMutation,
   useCreateCatalogFoodMutation,
   useUpdateFoodMutation,

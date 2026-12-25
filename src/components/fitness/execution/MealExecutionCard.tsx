@@ -28,7 +28,6 @@ type MealExecutionCardProps = {
   onSkip?: (mealId: string) => void | Promise<boolean>;
   onUndo?: (mealId: string) => void | Promise<boolean>;
   onReplace?: (mealId: string) => void;
-  onCustomFood?: (mealId: string) => void;
 };
 
 function MacroChip({ label, value }: { label: string; value: string }) {
@@ -44,7 +43,7 @@ function MacroChip({ label, value }: { label: string; value: string }) {
 
 function statusStyles(status: string) {
   const normalized = status.toLowerCase();
-  if (normalized === 'completed' || normalized === 'partial') {
+  if (['completed', 'partial', 'replaced'].includes(normalized)) {
     return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
   }
   if (normalized === 'skipped') {
@@ -61,7 +60,6 @@ export default function MealExecutionCard({
   onSkip,
   onUndo,
   onReplace,
-  onCustomFood,
 }: MealExecutionCardProps) {
   const [portion, setPortion] = useState(1);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -92,7 +90,7 @@ export default function MealExecutionCard({
           <span
             className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase ${statusStyles(meal.status)}`}
           >
-            {meal.status}
+            {meal.status === 'replaced' ? 'Ate something else' : meal.status}
           </span>
           {isDone && onUndo ? (
             <Button variant="none"
@@ -102,7 +100,7 @@ export default function MealExecutionCard({
               className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-3 py-1.5 text-[11px] font-semibold uppercase text-foreground hover:bg-muted disabled:opacity-50"
             >
               <Undo2 className="size-3" />
-              Undo
+              {meal.isExtra ? 'Remove' : 'Undo'}
             </Button>
           ) : null}
         </div>
@@ -115,6 +113,7 @@ export default function MealExecutionCard({
             <img
               src={meal.imageUrl}
               alt={meal.name}
+              title={meal.imageCredit ?? undefined}
               className="size-full object-cover"
               onError={() => setFailedUrl(meal.imageUrl ?? null)}
             />
@@ -135,6 +134,11 @@ export default function MealExecutionCard({
                 meal.servingSize,
               )}
             </p>
+            {meal.insteadOf ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Instead of {meal.insteadOf}
+              </p>
+            ) : null}
           </div>
 
           {!isDone ? (
@@ -200,20 +204,10 @@ export default function MealExecutionCard({
                   type="button"
                   disabled={isActing}
                   onClick={() => onReplace(meal.id)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/30 px-3 py-2.5 text-xs font-semibold text-accent hover:bg-muted disabled:opacity-50"
+                  className="sm:col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/30 px-3 py-2.5 text-xs font-semibold text-accent hover:bg-muted disabled:opacity-50"
                 >
                   <Replace className="size-3.5" />
-                  Replace
-                </Button>
-              ) : null}
-              {onCustomFood && meal.canSwap !== false ? (
-                <Button variant="none"
-                  type="button"
-                  disabled={isActing}
-                  onClick={() => onCustomFood(meal.id)}
-                  className="inline-flex items-center justify-center rounded-xl border border-border bg-muted/30 px-3 py-2.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50"
-                >
-                  Custom Food
+                  Ate something else
                 </Button>
               ) : null}
               <Button variant="none"
