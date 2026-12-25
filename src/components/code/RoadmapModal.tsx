@@ -1,15 +1,9 @@
 'use client';
-import Button from '@/components/ui/Button';
 
 import { useEffect, useState } from 'react';
-import type { Roadmap } from '@/lib/code/roadmapTypes';
-import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
-import {
-  useActivateRoadmapMutation,
-  useGetRoadmapsQuery,
-} from '@/lib/services/roadmapsApi';
 import RoadmapCreateForm from '@/components/code/RoadmapCreateForm';
-import { useToast } from '@/components/ui/Toast';
+import Button from '@/components/ui/Button';
+import { useRoadmaps } from '@/hooks/useRoadmaps';
 
 type RoadmapModalProps = {
   open: boolean;
@@ -19,16 +13,11 @@ type RoadmapModalProps = {
 type ModalTab = 'list' | 'create';
 
 export default function RoadmapModal({ open, onClose }: RoadmapModalProps) {
-  const { showToast } = useToast();
   const [tab, setTab] = useState<ModalTab>('list');
-  const [activatingId, setActivatingId] = useState<string | null>(null);
   const [createFormKey, setCreateFormKey] = useState(0);
 
-  const { data, isLoading, isError, refetch } = useGetRoadmapsQuery(
-    { page: 1, limit: 20 },
-    { skip: !open },
-  );
-  const [activateRoadmap] = useActivateRoadmapMutation();
+  const { roadmaps, isLoading, isError, refetch, activatingId, activate } =
+    useRoadmaps({ skip: !open });
 
   useEffect(() => {
     if (!open) return;
@@ -50,25 +39,6 @@ export default function RoadmapModal({ open, onClose }: RoadmapModalProps) {
 
   if (!open) return null;
 
-  async function handleActivate(roadmap: Roadmap) {
-    if (roadmap.isActive || activatingId) return;
-
-    setActivatingId(roadmap.roadmapId);
-
-    try {
-      await activateRoadmap(roadmap.roadmapId).unwrap();
-      showToast(`"${roadmap.name}" is now active.`);
-      void refetch();
-    } catch (error) {
-      showToast(
-        getApiErrorMessage(error, 'Failed to activate roadmap.'),
-        'error',
-      );
-    } finally {
-      setActivatingId(null);
-    }
-  }
-
   function handleCreated() {
     setCreateFormKey((value) => value + 1);
     setTab('list');
@@ -76,14 +46,14 @@ export default function RoadmapModal({ open, onClose }: RoadmapModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="ui-overlay fixed inset-0 z-50 flex items-center justify-center p-4">
       <Button variant="none"
         type="button"
         aria-label="Close roadmap dialog"
         className="absolute inset-0 bg-black/60"
         onClick={onClose}
       />
-      <div className="relative z-10 flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+      <div className="ui-sheet relative z-10 flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
         <div className="border-b border-border px-5 py-4">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -124,12 +94,12 @@ export default function RoadmapModal({ open, onClose }: RoadmapModalProps) {
                   Failed to load roadmaps.
                 </p>
               ) : null}
-              {!isLoading && !isError && (data?.items.length ?? 0) === 0 ? (
+              {!isLoading && !isError && roadmaps.length === 0 ? (
                 <p className="py-8 text-center text-sm text-muted-foreground">
                   No roadmaps yet. Create one to get started.
                 </p>
               ) : null}
-              {data?.items.map((roadmap) => (
+              {roadmaps.map((roadmap) => (
                 <div
                   key={roadmap.roadmapId}
                   className={`rounded-xl border p-4 ${
@@ -161,7 +131,7 @@ export default function RoadmapModal({ open, onClose }: RoadmapModalProps) {
                     {!roadmap.isActive ? (
                       <Button variant="none"
                         type="button"
-                        onClick={() => void handleActivate(roadmap)}
+                        onClick={() => void activate(roadmap)}
                         disabled={activatingId === roadmap.roadmapId}
                         className="shrink-0 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
                       >

@@ -5,6 +5,9 @@ import { useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
+import PhonePreferences from '@/components/career/phone/PhonePreferences';
+import { LoadingCards } from '@/components/phone/kit';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import Select from '@/components/ui/Select';
 import {
   EMPLOYMENT_OPTIONS,
@@ -17,6 +20,8 @@ import {
 import { useCareerPreferences } from '@/hooks/useCareerPreferences';
 
 export default function CareerPreferencesPage() {
+  const isPhone = useIsMobileNav();
+  const data = useCareerPreferences();
   const {
     preferences,
     isLoading,
@@ -34,10 +39,22 @@ export default function CareerPreferencesPage() {
     toggleWorkAuthCountry,
     setRemoteOnly,
     setAutoApply,
-  } = useCareerPreferences();
+  } = data;
 
   const [preferredInput, setPreferredInput] = useState('');
   const [blockedInput, setBlockedInput] = useState('');
+
+  if (isPhone && !isError) {
+    return (
+      <CareerModuleShell activeNav="preferences">
+        {isLoading ? (
+          <LoadingCards label="Loading preferences" />
+        ) : (
+          <PhonePreferences data={data} />
+        )}
+      </CareerModuleShell>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -105,7 +122,7 @@ export default function CareerPreferencesPage() {
             type="button"
             disabled={isSaving}
             onClick={() => void save()}
-            className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground shadow-[0_0_20px_var(--neon-glow)] transition-opacity hover:opacity-90 disabled:opacity-60 dark:text-black"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground shadow-[0_0_20px_var(--neon-glow)] transition-opacity hover:opacity-90 disabled:opacity-60 dark:text-black"
           >
             {isSaving ? 'Saving…' : 'Save preferences'}
           </Button>

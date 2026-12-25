@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { usePermissions } from '@/hooks/usePermissions';
 import {
   PORTAL_MODULES,
@@ -23,6 +24,8 @@ import {
   appearanceForColorTheme,
   applyColorTheme,
   persistColorTheme,
+  persistPhoneColorTheme,
+  readPhoneColorTheme,
   readStoredColorTheme,
 } from '@/lib/settings/colorTheme';
 import { DEFAULT_PORTAL_SETTINGS, DEFAULT_USER_PROFILE } from '@/lib/settings/defaults';
@@ -79,6 +82,9 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     ...DEFAULT_PORTAL_SETTINGS,
     colorTheme: readStoredColorTheme(DEFAULT_PORTAL_SETTINGS.colorTheme),
   }));
+  const isPhone = useIsMobileNav();
+  const [phoneTheme, setPhoneTheme] = useState(readPhoneColorTheme);
+  const activeTheme = isPhone ? phoneTheme : settings.colorTheme;
   const [userProfile, setUserProfile] = useState<UserProfileDetail>(
     DEFAULT_USER_PROFILE,
   );
@@ -107,10 +113,13 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   }, [isPermissionsSuccess, isPermissionsError, remoteEntries]);
 
   useEffect(() => {
-    applyColorTheme(settings.colorTheme);
     persistColorTheme(settings.colorTheme);
-    setTheme(appearanceForColorTheme(settings.colorTheme));
-  }, [settings.colorTheme, setTheme]);
+  }, [settings.colorTheme]);
+
+  useEffect(() => {
+    applyColorTheme(activeTheme);
+    setTheme(appearanceForColorTheme(activeTheme));
+  }, [activeTheme, setTheme]);
 
   // Persist workspace layout + theme via POST /api/permissions
   useEffect(() => {
@@ -219,13 +228,21 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
-  const setColorTheme = useCallback((colorTheme: ColorThemeId) => {
-    setSettings((current) =>
-      current.colorTheme === colorTheme
-        ? current
-        : { ...current, colorTheme },
-    );
-  }, []);
+  const setColorTheme = useCallback(
+    (colorTheme: ColorThemeId) => {
+      if (isPhone) {
+        setPhoneTheme(colorTheme);
+        persistPhoneColorTheme(colorTheme);
+        return;
+      }
+      setSettings((current) =>
+        current.colorTheme === colorTheme
+          ? current
+          : { ...current, colorTheme },
+      );
+    },
+    [isPhone],
+  );
 
   const updateUserProfile = useCallback((patch: Partial<UserProfileDetail>) => {
     setUserProfile((current) => ({ ...current, ...patch }));
@@ -237,7 +254,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(
     () => ({
-      settings,
+      settings: { ...settings, colorTheme: activeTheme },
       userProfile,
       activeSection,
       setActiveSection,
@@ -256,6 +273,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       settings,
+      activeTheme,
       userProfile,
       activeSection,
       visibleModules,

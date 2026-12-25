@@ -213,6 +213,12 @@ html.theme-black-white {
   --color-pastel-lavender: var(--pastel-lavender);
   --color-pastel-sky: var(--pastel-sky);
   --color-sidebar-active-fg: var(--sidebar-active-fg);
+  --color-difficulty-easy-bg: var(--difficulty-easy-bg);
+  --color-difficulty-easy-text: var(--difficulty-easy-text);
+  --color-difficulty-medium-bg: var(--difficulty-medium-bg);
+  --color-difficulty-medium-text: var(--difficulty-medium-text);
+  --color-difficulty-hard-bg: var(--difficulty-hard-bg);
+  --color-difficulty-hard-text: var(--difficulty-hard-text);
   --font-sans: var(--font-dm-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -441,10 +447,18 @@ html.theme-studio .sidebar-link-active {
   box-shadow: none;
 }
 
+/*
+ * Lime text is unreadable on Studio's white cards, so words use dark lime.
+ * The sign-in panel is charcoal, where lime is fine.
+ */
+html.theme-studio .text-accent:not(.bg-auth-panel *) {
+  color: var(--difficulty-easy-text);
+}
+
 /* Phones and tablets: space taken by the fixed bottom bar, when it is on screen. */
 @media (width < 1024px) {
   :root:has([data-bottom-nav]) {
-    --bottom-nav-h: 5rem;
+    --bottom-nav-h: 5.5rem;
   }
 }
 
@@ -485,5 +499,144 @@ div.fixed.inset-0 {
   select,
   textarea {
     font-size: 16px;
+  }
+}
+
+/*
+ * Phone and tablet sizes from the mobile design, in one place. Tailwind's
+ * rounded-* classes read these variables, so every button, field and card
+ * follows without page changes. Desktop (1024px and up) is untouched.
+ */
+@media (width < 1024px) {
+  :root {
+    --radius-lg: 0.875rem;
+    --radius-xl: 1rem;
+    --radius-2xl: 1.375rem;
+  }
+
+  .ui-card,
+  .ui-card-inverse {
+    border-radius: var(--radius-2xl);
+  }
+}
+
+/* In a layer, so a page can still opt out with a min-h-* class. */
+@layer components {
+  @media (width < 1024px) {
+    /* Buttons are at least 44px tall to be easy to tap; round chips are 38px. */
+    :is(button, a.flex, a.inline-flex):is(.rounded-lg, .rounded-xl, .rounded-2xl) {
+      min-height: 2.75rem;
+    }
+
+    :is(button, a.inline-flex).rounded-full {
+      min-height: 2.375rem;
+    }
+
+    /* Icon-only buttons are 44px square. */
+    :is(button, a):is(.size-8, .size-9, .size-10) {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
+
+    button:is(.p-1\.5, .p-2, .p-2\.5):has(> svg:only-child) {
+      display: inline-grid;
+      place-items: center;
+      min-width: 2.75rem;
+    }
+
+    :is(input, select):is(.rounded-lg, .rounded-xl, .rounded-2xl) {
+      min-height: 3.125rem;
+      border-radius: var(--radius-xl);
+    }
+
+    textarea:is(.rounded-lg, .rounded-xl) {
+      border-radius: var(--radius-xl);
+    }
+  }
+}
+
+/* Dialogs and side drawers become bottom sheets on phones. */
+@media (width < 640px) {
+  div.ui-overlay {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+    border-bottom-width: 0;
+  }
+
+  .ui-sheet {
+    height: auto;
+    max-width: none;
+    max-height: 88dvh;
+    border-width: 0;
+    /* Clears the home bar; the sheet's background still reaches the edge. */
+    border-bottom: env(safe-area-inset-bottom) solid transparent;
+    border-radius: 1.75rem 1.75rem 0 0;
+    animation: ui-sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .ui-sheet::before {
+    content: '';
+    display: block;
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 0.25rem;
+    margin: 0.625rem auto 0.25rem;
+    border-radius: 999px;
+    background: var(--input);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-sheet {
+      animation: none;
+    }
+  }
+}
+
+/* Full-screen phone flows (fitness setup, coach) replace the app's own bars. */
+body:has([data-phone-fullscreen]:not([inert] *))
+  :is([data-bottom-nav], [data-app-bar], [data-coach-button]) {
+  display: none;
+}
+
+.phone-slider {
+  width: 100%;
+  height: 1.75rem;
+  appearance: none;
+  background: linear-gradient(
+      to right,
+      var(--foreground) var(--slider-fill),
+      color-mix(in srgb, var(--foreground) 10%, transparent) 0
+    )
+    center / 100% 0.5rem no-repeat;
+  cursor: pointer;
+}
+
+.phone-slider::-webkit-slider-thumb {
+  width: 1.75rem;
+  height: 1.75rem;
+  appearance: none;
+  border: 3px solid var(--foreground);
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.phone-slider::-moz-range-thumb {
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 3px solid var(--foreground);
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+@keyframes ui-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes session-loading-in {
+  from {
+    opacity: 0;
   }
 }

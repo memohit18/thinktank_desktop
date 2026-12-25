@@ -24,9 +24,10 @@ export function useFitnessSetup(options: UseFitnessSetupOptions = {}) {
   const [currentStep, setCurrentStep] = useState<FitnessSetupStepId>(
     'welcome',
   );
-  const [stepErrors, setStepErrors] = useState<
-    Partial<Record<keyof FitnessSetupFormValues, string>>
-  >({});
+  // Errors show once the person has tried to leave the step.
+  const [attemptedStep, setAttemptedStep] = useState<FitnessSetupStepId | null>(
+    null,
+  );
 
   const form = useForm<FitnessSetupFormValues>({
     resolver: zodResolver(fitnessSetupSchema) as Resolver<FitnessSetupFormValues>,
@@ -38,6 +39,10 @@ export function useFitnessSetup(options: UseFitnessSetupOptions = {}) {
   });
 
   const values = form.watch();
+  const stepErrors: Partial<Record<keyof FitnessSetupFormValues, string>> =
+    attemptedStep === currentStep
+      ? validateFitnessSetupStep(currentStep, values).errors
+      : {};
 
   useEffect(() => {
     if (currentStep === 'welcome') return;
@@ -61,14 +66,13 @@ export function useFitnessSetup(options: UseFitnessSetupOptions = {}) {
   }, [currentStep, currentStepIndex]);
 
   const validateCurrentStep = useCallback(() => {
-    const result = validateFitnessSetupStep(currentStep, form.getValues());
-    setStepErrors(result.errors);
-    return result.success;
+    setAttemptedStep(currentStep);
+    return validateFitnessSetupStep(currentStep, form.getValues()).success;
   }, [currentStep, form]);
 
   const goToStep = useCallback(
     (step: FitnessSetupStepId) => {
-      setStepErrors({});
+      setAttemptedStep(null);
       setCurrentStep(step);
     },
     [],

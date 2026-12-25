@@ -111,7 +111,7 @@ export default function PhysiqueGoalFormModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+    <div className="ui-overlay fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <Button variant="none"
         type="button"
         aria-label="Close goal dialog"
@@ -122,7 +122,7 @@ export default function PhysiqueGoalFormModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-background p-6 shadow-2xl"
+        className="ui-sheet relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-background p-6 shadow-2xl"
       >
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>

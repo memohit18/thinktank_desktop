@@ -107,6 +107,15 @@ export function groupPortalModules<T extends { group: PortalModuleGroupId }>(
   })).filter((group) => group.items.length > 0);
 }
 
+/** Where a bottom bar tab opens, when that is not the module's own link. */
+const BOTTOM_NAV_HREFS: Partial<Record<PortalModuleId, string>> = {
+  fitforge: '/fitness/dashboard',
+};
+
+export function getBottomNavHref(module: Pick<PortalModule, 'id' | 'href'>) {
+  return BOTTOM_NAV_HREFS[module.id] ?? module.href;
+}
+
 /** Tab order in the phone bottom bar. */
 const BOTTOM_NAV_ORDER: readonly PortalModuleId[] = [
   'dashboard',
@@ -127,14 +136,12 @@ export function sortForBottomNav<T extends { id: PortalModuleId }>(
 /**
  * How the phone shell frames a route:
  * - tabs: top bar and bottom bar
- * - guided: top bar with a way out, no bottom bar (step-by-step setup)
  * - workspace: neither, because the page fills the screen and has its own back link
  */
-export type MobileChrome = 'tabs' | 'guided' | 'workspace';
+export type MobileChrome = 'tabs' | 'workspace';
 
 export function getMobileChrome(pathname: string): MobileChrome {
   if (/^\/code\/[^/]+$/.test(pathname)) return 'workspace';
   if (pathname.startsWith('/design/board/')) return 'workspace';
-  if (pathname.startsWith('/fitness/setup')) return 'guided';
   return 'tabs';
 }

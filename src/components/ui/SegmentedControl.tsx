@@ -79,7 +79,7 @@ export default function SegmentedControl<T extends string>({
             onClick={() => onChange(option.value)}
             className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
               isActive
-                ? 'bg-accent text-accent-foreground dark:text-black'
+                ? 'bg-accent text-accent-foreground max-lg:bg-card max-lg:text-foreground max-lg:shadow-sm lg:dark:text-black'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             } ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
           >

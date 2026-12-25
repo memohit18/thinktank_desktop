@@ -1,7 +1,9 @@
 'use client';
 import Button from '@/components/ui/Button';
 
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, CloudOff, RefreshCw } from 'lucide-react';
+import { EmptyCard, PhoneButton } from '@/components/phone/kit';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 
 type FitnessApiErrorStateProps = {
   title: string;
@@ -16,6 +18,23 @@ export default function FitnessApiErrorState({
   isRetrying = false,
   onRetry,
 }: FitnessApiErrorStateProps) {
+  if (useIsMobileNav()) {
+    return (
+      <EmptyCard icon={CloudOff} title={title} message={message}>
+        {onRetry ? (
+          <PhoneButton
+            tone="ink"
+            icon={RefreshCw}
+            disabled={isRetrying}
+            onClick={onRetry}
+          >
+            Try again
+          </PhoneButton>
+        ) : null}
+      </EmptyCard>
+    );
+  }
+
   return (
     <section className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-red-500/30 bg-red-500/5 px-6 py-12 text-center">
       <AlertCircle className="size-10 text-red-500" />

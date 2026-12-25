@@ -21,12 +21,12 @@ export function FormField({
 
   return (
     <label className="block" htmlFor={fieldId}>
-      <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground max-lg:mb-1.5 max-lg:text-[13px] max-lg:normal-case max-lg:tracking-normal max-lg:text-foreground">
         {label}
       </span>
       <input
         id={fieldId}
-        className={`w-full rounded-xl border border-border bg-card px-4 py-3 text-base font-medium text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+        className={`w-full rounded-xl border border-border bg-card max-lg:bg-background px-4 py-3 text-base font-medium text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
         {...props}
       />
       {hint ? (
@@ -69,7 +69,7 @@ export function FormTextarea({
         rows={rows}
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full resize-y rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-accent focus:ring-2 focus:ring-accent/20"
+        className="w-full resize-y rounded-xl border border-border bg-card max-lg:bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-accent focus:ring-2 focus:ring-accent/20"
       />
       {hint ? (
         <span className="mt-1.5 block text-xs text-muted-foreground">{hint}</span>
@@ -100,7 +100,7 @@ export function FormSelect({
 
   return (
     <label className="block" htmlFor={fieldId}>
-      <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground max-lg:mb-1.5 max-lg:text-[13px] max-lg:normal-case max-lg:tracking-normal max-lg:text-foreground">
         {label}
       </span>
       <select
@@ -108,7 +108,7 @@ export function FormSelect({
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60"
+        className="w-full rounded-xl border border-border bg-card max-lg:bg-background px-4 py-3 text-sm text-foreground outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <option value="">Select...</option>
         {options.map((option) => (

@@ -5,7 +5,6 @@ import { useEffect, useRef } from 'react';
 import {
   ImageIcon,
   LayoutTemplate,
-  LogOut,
   Palette,
   UserRound,
 } from 'lucide-react';
@@ -13,7 +12,8 @@ import ProfileImagesSection from '@/components/settings/ProfileImagesSection';
 import ProfileSettingsSection from '@/components/settings/ProfileSettingsSection';
 import ThemeSettingsSection from '@/components/settings/ThemeSettingsSection';
 import WorkspaceLayoutSection from '@/components/settings/WorkspaceLayoutSection';
-import { useSignOut } from '@/hooks/useSignOut';
+import PhoneSettings from '@/components/settings/phone/PhoneSettings';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { colorThemeDisplayName } from '@/lib/settings/colorTheme';
 import type { SettingsSectionId } from '@/lib/settings/types';
 import { useSettings } from '@/providers/SettingsProvider';
@@ -30,9 +30,12 @@ const SECTION_NAV: {
 ];
 
 export default function SettingsPage() {
+  return useIsMobileNav() ? <PhoneSettings /> : <DesktopSettings />;
+}
+
+function DesktopSettings() {
   const { settings, activeSection, setActiveSection } = useSettings();
   const scrollingRef = useRef(false);
-  const signOut = useSignOut();
 
   useEffect(() => {
     const observers: IntersectionObserver[] = [];
@@ -72,7 +75,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+    <main className="flex-1 overflow-y-auto py-2 sm:p-6">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 sm:gap-8">
         <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
           <div className="min-w-0">
@@ -143,17 +146,6 @@ export default function SettingsPage() {
             <WorkspaceLayoutSection />
             <ProfileImagesSection />
             <ThemeSettingsSection />
-
-            {/* Desktop signs out from the sidebar. */}
-            <Button
-              variant="danger"
-              size="lg"
-              onClick={signOut}
-              className="min-h-12 w-full lg:hidden"
-            >
-              <LogOut className="size-4" aria-hidden />
-              Sign out
-            </Button>
           </div>
         </div>
       </div>

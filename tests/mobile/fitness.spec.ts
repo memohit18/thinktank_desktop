@@ -1,0 +1,191 @@
+import { expect, test, type Page } from '@playwright/test';
+import { FITNESS_PROFILE, FITNESS_RESPONSES } from './fitnessData';
+import { openSignedIn } from './shell';
+
+const PHONE = { width: 390, height: 844 };
+const SMALL_PHONE = { width: 360, height: 640 };
+const DESKTOP = { width: 1440, height: 900 };
+
+const bottomNav = (page: Page) => page.locator('[data-bottom-nav]');
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: typeof name === 'string' });
+
+/** Answers one write and returns what the app sent. */
+function captureWrite(page: Page, path: string, answer: unknown) {
+  return new Promise<unknown>((resolve) => {
+    void page.route(`**${path}`, (route) => {
+      if (route.request().method() === 'GET') return route.fallback();
+      resolve(route.request().postDataJSON());
+      return route.fulfill({ json: { success: true, data: answer } });
+    });
+  });
+}
+
+test.describe('phone', () => {
+  test.use({ viewport: PHONE });
+
+  for (const [path, text] of [
+    ['dashboard', 'On track today'],
+    ['meals', 'Add a meal you ate'],
+    ['workout', 'Incline dumbbell press'],
+    ['diet', 'Weekly plan'],
+    ['progress', 'Add progress'],
+    ['progress?view=photos', 'Add this week'],
+    ['transformation', 'Milestones'],
+    ['food-preferences', 'Never suggest'],
+    ['setup?mode=edit', 'Physique goal'],
+  ]) {
+    test(`${path} fits a small phone`, async ({ context, page }) => {
+      await page.setViewportSize(SMALL_PHONE);
+      await openSignedIn(context, page, `/fitness/${path}`, {
+        responses: FITNESS_RESPONSES,
+      });
+      await expect(page.getByText(text, { exact: true })).toBeVisible();
+      await expect(bottomNav(page)).toBeVisible();
+
+      const cutOff = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-fitness-scroll] *')]
+          .filter((el) => el.checkVisibility() && !el.closest('.overflow-x-auto'))
+          .filter((el) => el.getBoundingClientRect().right > window.innerWidth)
+          .map((el) => el.textContent?.trim().slice(0, 40)),
+      );
+      expect(cutOff).toEqual([]);
+    });
+  }
+
+  test('setup collects every answer and sends it', async ({ context, page }) => {
+    const responses = { ...FITNESS_RESPONSES };
+    delete responses['/api/fitness/profile'];
+    await openSignedIn(context, page, '/fitness/setup', {
+      fitnessSetupDone: false,
+      responses,
+    });
+    const sent = captureWrite(page, '/api/fitness/profile', FITNESS_PROFILE);
+
+    await button(page, 'Get started').click();
+    await button(page, 'Next').click();
+    await expect(page.getByText('Age is required')).toBeVisible();
+    await button(page, 'Male').click();
+    await page.getByLabel('Age').fill('28');
+    await expect(page.getByText('Age is required')).toBeHidden();
+    await page.getByLabel('Height (cm)').fill('178');
+    await page.getByLabel('Weight').fill('76.5');
+    await button(page, 'Next').click();
+    await button(page, /Moderate/).click();
+    await button(page, 'Next').click();
+    await button(page, /Athletic/).click();
+    await button(page, 'Next').click();
+    await button(page, 'Vegetarian').click();
+    await button(page, 'Intermediate').click();
+    await button(page, '4').click();
+    await button(page, 'Next').click();
+    await button(page, 'Shellfish').click();
+    await button(page, 'Next').click();
+
+    // A change from the review comes straight back to it.
+    await button(page, 'Edit activity').click();
+    await button(page, /Light/).click();
+    await button(page, 'Review and save').click();
+    await button(page, 'Generate my plan').click();
+
+    expect(await sent).toMatchObject({
+      age: 28,
+      gender: 'male',
+      heightCm: 178,
+      weightKg: 76.5,
+      activityLevel: 'light',
+      physiqueGoalId: 'athletic',
+      dietType: 'vegetarian',
+      workoutExperience: 'intermediate',
+      workoutDaysPerWeek: 4,
+      allergies: 'Shellfish',
+    });
+    await expect(page.getByText('Your plan is ready.')).toBeVisible();
+  });
+
+  test('editing one profile answer can be undone, and the bar comes back', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/setup?mode=edit', {
+      responses: FITNESS_RESPONSES,
+    });
+    await button(page, 'Edit diet type').click();
+    await expect(bottomNav(page)).toBeHidden();
+    await button(page, 'Vegan').click();
+    await button(page, 'Back').click();
+    await expect(page.getByText('Vegetarian')).toBeVisible();
+    await expect(bottomNav(page)).toBeVisible();
+  });
+
+  test('food preferences save both sections', async ({ context, page }) => {
+    await openSignedIn(context, page, '/fitness/food-preferences', {
+      responses: FITNESS_RESPONSES,
+    });
+    const foods = captureWrite(page, '/api/food-preferences', {});
+    const setup = captureWrite(page, '/api/nutrition-preferences', {});
+
+    await button(page, 'Favourite Home paneer curry').click();
+    await button(page, 'Never suggest Banana').click();
+    await button(page, 'Meal setup').click();
+    await button(page, '5').click();
+    await button(page, 'Save preferences').click();
+
+    expect(await foods).toMatchObject({
+      favorites: ['paneer', 'oats', 'curry'],
+      restricted: ['peanuts', 'banana'],
+      available: [],
+    });
+    expect(await setup).toMatchObject({ mealsPerDay: 5 });
+  });
+
+  test('progress saves only the filled fields', async ({ context, page }) => {
+    await openSignedIn(context, page, '/fitness/progress', {
+      responses: FITNESS_RESPONSES,
+    });
+    const sent = captureWrite(page, '/api/progress', { id: 'new' });
+    await button(page, 'Add progress').click();
+    await expect(button(page, 'Save progress')).toBeDisabled();
+    await page.getByLabel('Weight (kg)').fill('74.2');
+    await button(page, 'Save progress').click();
+    expect(await sent).toMatchObject({ weightKg: 74.2 });
+    expect(await sent).not.toHaveProperty('waistCm');
+    await expect(page.getByRole('dialog')).toBeHidden();
+  });
+
+  test('a meal can be marked as eaten', async ({ context, page }) => {
+    await openSignedIn(context, page, '/fitness/meals', {
+      responses: FITNESS_RESPONSES,
+    });
+    const request = page.waitForRequest(
+      (item) => item.method() !== 'GET' && item.url().includes('/meal-3/'),
+    );
+    await button(page, 'Ate it').first().click();
+    expect(new URL((await request).url()).pathname).toMatch(/\/complete$/);
+  });
+
+  test('the coach fills the screen and answers', async ({ context, page }) => {
+    await openSignedIn(context, page, '/fitness/meals', {
+      responses: FITNESS_RESPONSES,
+    });
+    await button(page, 'Ask AI').click();
+    await expect(bottomNav(page)).toBeHidden();
+    await page.getByLabel('Message', { exact: true }).fill('Travel protein?');
+    await button(page, 'Send message').click();
+    await expect(page.getByText('two servings')).toBeVisible();
+    await button(page, 'Close coach').click();
+    await expect(bottomNav(page)).toBeVisible();
+  });
+});
+
+test('desktop keeps its own fitness pages', async ({ context, page }) => {
+  await page.setViewportSize(DESKTOP);
+  await openSignedIn(context, page, '/fitness/food-preferences', {
+    responses: FITNESS_RESPONSES,
+  });
+  await expect(
+    page.getByRole('heading', { name: 'Nutrition Preferences' }).first(),
+  ).toBeVisible();
+  await expect(button(page, 'Save & Continue')).toBeVisible();
+  await expect(bottomNav(page)).toBeHidden();
+});

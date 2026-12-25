@@ -4,8 +4,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { User } from 'lucide-react';
+import ModuleTabs from '@/components/layout/ModuleTabs';
 import {
   FITNESS_MODULE_NAV_ITEMS,
+  FITNESS_PHONE_TABS,
   FITNESS_SETUP_NAV_ITEMS,
   type FitnessModuleNavId,
 } from '@/lib/fitness/navConfig';
@@ -49,27 +51,7 @@ export default function FitnessModuleShell({
 }: FitnessModuleShellProps) {
   const pathname = usePathname();
   const footerRef = useRef<HTMLDivElement>(null);
-  const navStripRef = useRef<HTMLDivElement>(null);
   const hasFooter = Boolean(footer);
-
-  // Bring the active tab into view on phones. Observing size also covers
-  // keep-alive pages, which are hidden (zero width) until they are shown.
-  useEffect(() => {
-    const strip = navStripRef.current;
-    if (!strip) return;
-    const reveal = () => {
-      const active = strip.querySelector<HTMLElement>('[aria-current="page"]');
-      if (!active || strip.clientWidth === 0) return;
-      const stripBox = strip.getBoundingClientRect();
-      const box = active.getBoundingClientRect();
-      strip.scrollLeft +=
-        box.left + box.width / 2 - (stripBox.left + stripBox.width / 2);
-    };
-    reveal();
-    const observer = new ResizeObserver(reveal);
-    observer.observe(strip);
-    return () => observer.disconnect();
-  }, [pathname]);
 
   // Publish the footer height so the floating coach and toasts can sit above it.
   useEffect(() => {
@@ -101,7 +83,7 @@ export default function FitnessModuleShell({
         : activeNav;
 
   return (
-    <div className="flex h-full min-h-0 overflow-hidden bg-background">
+    <div className="flex h-full min-h-0 overflow-hidden bg-background max-sm:-mx-5">
       <aside className="hidden h-full w-56 shrink-0 flex-col overflow-hidden border-r border-border bg-card/50 p-4 lg:flex">
         <div className="mb-8">
           <p className="text-lg font-bold text-accent">Fitness</p>
@@ -169,7 +151,7 @@ export default function FitnessModuleShell({
         </div>
       </aside>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden max-sm:px-5">
         {typeof progressPercent === 'number' ? (
           <div className="h-1 overflow-hidden bg-muted">
             <div
@@ -179,36 +161,16 @@ export default function FitnessModuleShell({
           </div>
         ) : null}
 
-        {/* Mobile/tablet module nav — desktop keeps the left rail above. */}
-        <div className="shrink-0 border-b border-border px-1 pb-2 lg:hidden">
-          <div ref={navStripRef} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = item.id === resolvedActiveNav;
-              if (item.disabled) return null;
-              return (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-colors ${
-                    isActive
-                      ? 'bg-accent text-accent-foreground dark:text-black'
-                      : 'bg-muted/60 text-muted-foreground'
-                  }`}
-                >
-                  <Icon className="size-3.5" />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
+        <ModuleTabs
+          label="Fitness pages"
+          items={mode === 'setup' ? FITNESS_SETUP_NAV_ITEMS : FITNESS_PHONE_TABS}
+          activeId={resolvedActiveNav}
+        />
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden max-sm:-mx-5">
           <div
             data-fitness-scroll
-            className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-0 pt-3 pb-24 sm:px-6 sm:pt-6 lg:px-8 lg:py-8"
+            className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-5 pt-3 pb-24 sm:px-6 sm:pt-6 lg:px-8 lg:py-8"
           >
             <div className="mx-auto w-full max-w-6xl">{children}</div>
           </div>

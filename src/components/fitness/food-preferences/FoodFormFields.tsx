@@ -54,8 +54,8 @@ export default function FoodFormFields({
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <div className="sm:col-span-2">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4">
+      <div className="col-span-2">
         <FormField
           label="Food name"
           value={values.name}
@@ -66,7 +66,7 @@ export default function FoodFormFields({
         />
       </div>
 
-      <div className="sm:col-span-2">
+      <div className="col-span-2">
         <ImageUrlField
           label="Food image"
           value={values.imageUrl || null}

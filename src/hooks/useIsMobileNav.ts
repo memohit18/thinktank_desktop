@@ -1,20 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
+import { isPhoneLayout, PHONE_LAYOUT_QUERY } from '@/lib/settings/colorTheme';
 
-/** Matches Tailwind `lg` breakpoint (1024px). Desktop shell starts here. */
-const DESKTOP_MIN = 1024;
+function subscribe(onChange: () => void) {
+  const media = window.matchMedia(PHONE_LAYOUT_QUERY);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
 
+/** True below Tailwind's `lg` breakpoint, where the desktop shell starts. */
 export function useIsMobileNav() {
-  const [isMobileNav, setIsMobileNav] = useState(false);
-
-  useEffect(() => {
-    const media = window.matchMedia(`(max-width: ${DESKTOP_MIN - 1}px)`);
-    const sync = () => setIsMobileNav(media.matches);
-    sync();
-    media.addEventListener('change', sync);
-    return () => media.removeEventListener('change', sync);
-  }, []);
-
-  return isMobileNav;
+  return useSyncExternalStore(subscribe, isPhoneLayout, () => false);
 }

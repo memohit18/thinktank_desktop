@@ -3,11 +3,13 @@ import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import { AlertCircle, Plus, RefreshCw } from 'lucide-react';
+import { PhoneGoalCards } from '@/components/fitness/phone/PhoneSetup';
 import CardSelector from '@/components/fitness/setup/CardSelector';
 import PhysiqueGoalFormModal from '@/components/fitness/setup/PhysiqueGoalFormModal';
 import { StepSection } from '@/components/fitness/setup/FormFields';
 import { useToast } from '@/components/ui/Toast';
 import { useExclusiveAction } from '@/hooks/useExclusiveAction';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { mapPhysiqueGoalToFitnessGoal } from '@/lib/fitness/goalFitnessMapper';
 import type { FitnessSetupForm } from '@/hooks/useFitnessSetup';
@@ -41,6 +43,7 @@ export default function GoalStep({
   const { setValue, watch } = form;
   const physiqueGoalId = watch('physiqueGoalId');
   const isAdmin = useIsAdmin();
+  const GoalCards = useIsMobileNav() ? PhoneGoalCards : CardSelector;
   const { showToast } = useToast();
   const { runExclusive, isLocked } = useExclusiveAction({ cooldownMs: 500 });
   const [createGoal, createState] = useCreateFitnessGoalMutation();
@@ -95,7 +98,7 @@ export default function GoalStep({
   if (isLoading) {
     return (
       <StepSection>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           {Array.from({ length: 6 }).map((_, index) => (
             <div
               key={index}
@@ -122,7 +125,7 @@ export default function GoalStep({
             Unable to load fitness goals
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Could not reach `GET /api/fitness/goals`. Check your connection and try again.
+            Check your connection and try again.
           </p>
           <Button variant="none"
             type="button"
@@ -183,7 +186,7 @@ export default function GoalStep({
           )}
         </div>
       ) : (
-        <CardSelector
+        <GoalCards
           value={physiqueGoalId}
           variant="goal"
           options={goals.map((goal) => ({

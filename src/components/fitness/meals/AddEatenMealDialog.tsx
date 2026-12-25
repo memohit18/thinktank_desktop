@@ -1,29 +1,18 @@
 'use client';
 import Button from '@/components/ui/Button';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect } from 'react';
 import { Loader2, Search, X } from 'lucide-react';
+import { useEatenMealForm, type EatenMealInput } from '@/hooks/useEatenMealForm';
 import { useFoods } from '@/hooks/useFoods';
-import { useCreateCustomFoodMutation } from '@/lib/services/foodApi';
 import { MEAL_TYPE_ORDER, MEAL_TYPE_LABELS } from '@/lib/fitness/meals/constants';
-import type { MealType } from '@/lib/fitness/meals/types';
-import type { Food } from '@/lib/fitness/food/types';
-import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 
 type AddEatenMealDialogProps = {
   open: boolean;
   isSubmitting?: boolean;
   onClose: () => void;
-  onConfirm: (input: {
-    foodId: string;
-    mealType: MealType;
-    quantity: number;
-  }) => void | Promise<boolean | void>;
+  onConfirm: (input: EatenMealInput) => void | Promise<boolean | void>;
 };
-
-function scale(value: number | null | undefined, quantity: number) {
-  return Math.round((value ?? 0) * quantity * 10) / 10;
-}
 
 export default function AddEatenMealDialog({
   open,
@@ -40,121 +29,44 @@ export default function AddEatenMealDialog({
     isError,
     refetch,
   } = useFoods({ pageSize: 100 });
-  const [createCustomFood, customState] = useCreateCustomFoodMutation();
-  const [mealType, setMealType] = useState<MealType>('snack');
-  const [selectedFood, setSelectedFood] = useState<Food | null>(null);
-  const [quantity, setQuantity] = useState('1');
-  const [customOpen, setCustomOpen] = useState(false);
-  const [customName, setCustomName] = useState('');
-  const [servingSize, setServingSize] = useState('');
-  const [calories, setCalories] = useState('');
-  const [protein, setProtein] = useState('');
-  const [carbs, setCarbs] = useState('');
-  const [fats, setFats] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const form = useEatenMealForm(onConfirm);
+  const {
+    mealType,
+    setMealType,
+    selectedFood,
+    setSelectedFood,
+    quantity,
+    setQuantity,
+    quantityValue,
+    isOwnFood,
+    setIsOwnFood,
+    ownFood,
+    setOwnFoodValue,
+    total,
+    error,
+  } = form;
 
   useEffect(() => {
     if (!open) return;
-    setMealType('snack');
-    setSelectedFood(null);
-    setQuantity('1');
-    setCustomOpen(false);
-    setCustomName('');
-    setServingSize('');
-    setCalories('');
-    setProtein('');
-    setCarbs('');
-    setFats('');
-    setError(null);
+    form.reset();
     setSearch('');
-  }, [open, setSearch]);
-
-  const quantityValue = useMemo(() => {
-    const parsed = Number(quantity);
-    return Number.isFinite(parsed) && parsed >= 0.1 ? parsed : null;
-  }, [quantity]);
-
-  const previewBase = customOpen
-    ? {
-        calories: Number(calories) || 0,
-        protein: Number(protein) || 0,
-        carbs: Number(carbs) || 0,
-        fats: Number(fats) || 0,
-      }
-    : selectedFood
-      ? {
-          calories: selectedFood.calories ?? 0,
-          protein: selectedFood.protein ?? 0,
-          carbs: selectedFood.carbs ?? 0,
-          fats: selectedFood.fats ?? 0,
-        }
-      : null;
-
-  const preview =
-    previewBase && quantityValue != null
-      ? {
-          calories: Math.round(previewBase.calories * quantityValue),
-          protein: scale(previewBase.protein, quantityValue),
-          carbs: scale(previewBase.carbs, quantityValue),
-          fats: scale(previewBase.fats, quantityValue),
-        }
-      : null;
+    // Start fresh each time the dialog opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   if (!open) return null;
 
-  const saving = isSubmitting || customState.isLoading;
-
-  const handleSave = async () => {
-    setError(null);
-    if (quantityValue == null) {
-      setError('Enter an amount of at least 0.1.');
-      return;
-    }
-    try {
-      let foodId = selectedFood?.id;
-      if (customOpen) {
-        if (customName.trim().length < 2) {
-          setError('Food name needs at least 2 characters.');
-          return;
-        }
-        if (!Number.isFinite(Number(calories))) {
-          setError('Enter calories for one serving.');
-          return;
-        }
-        const food = await createCustomFood({
-          name: customName.trim(),
-          servingSize: servingSize.trim() || undefined,
-          calories: Math.round(Number(calories)),
-          protein: Number(protein) || 0,
-          carbs: Number(carbs) || 0,
-          fats: Number(fats) || 0,
-        }).unwrap();
-        foodId = food.id;
-      }
-      if (!foodId) {
-        setError('Choose a food, or add one that is not listed.');
-        return;
-      }
-      const ok = await onConfirm({
-        foodId,
-        mealType,
-        quantity: quantityValue,
-      });
-      if (ok === false) return;
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Unable to save meal.'));
-    }
-  };
+  const saving = isSubmitting || form.isCreatingFood;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 backdrop-blur-sm sm:items-center">
+    <div className="ui-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 backdrop-blur-sm sm:items-center">
       <Button variant="none"
         type="button"
         aria-label="Close add eaten meal dialog"
         className="absolute inset-0"
         onClick={onClose}
       />
-      <div className="relative z-10 flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
+      <div className="ui-sheet relative z-10 flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl">
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div>
             <h2 className="text-base font-semibold text-foreground">
@@ -207,14 +119,14 @@ export default function AddEatenMealDialog({
               onChange={(event) => {
                 setSearch(event.target.value);
                 setSelectedFood(null);
-                setCustomOpen(false);
+                setIsOwnFood(false);
               }}
               placeholder="Search oats, paneer, rice…"
               className="w-full rounded-xl border border-border bg-card py-2.5 pl-10 pr-3 text-sm text-foreground outline-none ring-accent focus:ring-2"
             />
           </label>
 
-          {!customOpen ? (
+          {!isOwnFood ? (
             <div className="min-h-32">
               {isLoading || isFetching ? (
                 <div className="flex min-h-32 items-center justify-center text-muted-foreground">
@@ -247,7 +159,7 @@ export default function AddEatenMealDialog({
                           type="button"
                           onClick={() => {
                             setSelectedFood(food);
-                            setCustomOpen(false);
+                            setIsOwnFood(false);
                           }}
                           className={`flex w-full items-start justify-between gap-3 rounded-xl border px-3 py-3 text-left transition-colors ${
                             isSelected
@@ -285,29 +197,29 @@ export default function AddEatenMealDialog({
           <Button variant="none"
             type="button"
             onClick={() => {
-              setCustomOpen((value) => !value);
+              setIsOwnFood((value) => !value);
               setSelectedFood(null);
             }}
             className="text-xs font-semibold text-accent hover:underline"
           >
-            {customOpen ? 'Use a listed food' : 'Can’t find it? Add the food'}
+            {isOwnFood ? 'Use a listed food' : 'Can’t find it? Add the food'}
           </Button>
 
-          {customOpen ? (
+          {isOwnFood ? (
             <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
               <label className="block text-xs text-muted-foreground">
                 Name
                 <input
-                  value={customName}
-                  onChange={(event) => setCustomName(event.target.value)}
+                  value={ownFood.name}
+                  onChange={(event) => setOwnFoodValue('name', event.target.value)}
                   className="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none ring-accent focus:ring-2"
                 />
               </label>
               <label className="block text-xs text-muted-foreground">
                 One serving
                 <input
-                  value={servingSize}
-                  onChange={(event) => setServingSize(event.target.value)}
+                  value={ownFood.servingSize}
+                  onChange={(event) => setOwnFoodValue('servingSize', event.target.value)}
                   placeholder="1 bowl"
                   className="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none ring-accent focus:ring-2"
                 />
@@ -315,12 +227,12 @@ export default function AddEatenMealDialog({
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {(
                   [
-                    ['Kcal', calories, setCalories],
-                    ['Protein', protein, setProtein],
-                    ['Carbs', carbs, setCarbs],
-                    ['Fats', fats, setFats],
+                    ['Kcal', 'calories'],
+                    ['Protein', 'protein'],
+                    ['Carbs', 'carbs'],
+                    ['Fats', 'fats'],
                   ] as const
-                ).map(([label, value, setter]) => (
+                ).map(([label, key]) => (
                   <label
                     key={label}
                     className="block text-xs text-muted-foreground"
@@ -330,8 +242,10 @@ export default function AddEatenMealDialog({
                       type="number"
                       min="0"
                       step="0.1"
-                      value={value}
-                      onChange={(event) => setter(event.target.value)}
+                      value={ownFood[key]}
+                      onChange={(event) =>
+                        setOwnFoodValue(key, event.target.value)
+                      }
                       className="mt-1 w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none ring-accent focus:ring-2"
                     />
                   </label>
@@ -352,10 +266,10 @@ export default function AddEatenMealDialog({
             />
           </label>
 
-          {preview ? (
+          {total ? (
             <p className="text-xs font-semibold text-accent">
-              {quantityValue} × serving = {preview.calories} kcal · P{' '}
-              {preview.protein}g · C {preview.carbs}g · F {preview.fats}g
+              {quantityValue} × serving = {total.calories} kcal · P{' '}
+              {total.protein}g · C {total.carbs}g · F {total.fats}g
             </p>
           ) : null}
           {error ? (
@@ -374,7 +288,7 @@ export default function AddEatenMealDialog({
           <Button variant="none"
             type="button"
             disabled={saving}
-            onClick={() => void handleSave()}
+            onClick={() => void form.save()}
             className="flex-1 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground shadow-[0_0_16px_var(--neon-glow)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 dark:text-black"
           >
             {saving ? 'Saving…' : 'Save meal'}

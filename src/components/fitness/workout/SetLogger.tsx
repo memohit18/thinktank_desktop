@@ -1,15 +1,11 @@
 'use client';
 import Button from '@/components/ui/Button';
 
-import { useState } from 'react';
 import LoggedSetRow from '@/components/fitness/workout/LoggedSetRow';
 import RepInput from '@/components/fitness/workout/RepInput';
 import WeightInput from '@/components/fitness/workout/WeightInput';
-import {
-  formatExerciseTarget,
-  isDurationPrescription,
-  parseDurationMinutes,
-} from '@/lib/fitness/workout/exercisePrescription';
+import { useNextSet } from '@/hooks/useNextSet';
+import { formatExerciseTarget } from '@/lib/fitness/workout/exercisePrescription';
 import type { WorkoutExercise } from '@/lib/fitness/workout/types';
 
 type SetLoggerProps = {
@@ -19,30 +15,14 @@ type SetLoggerProps = {
   onLogSet: (values: { reps: number; weight: number }) => void | Promise<boolean>;
 };
 
-/** Targets can be ranges ("8-12"), which a number input cannot hold. */
-function initialReps(target?: string | number | null, last?: number | null) {
-  if (last != null && last > 0) return String(last);
-  return String(target ?? '').match(/\d+/)?.[0] ?? '10';
-}
-
 export default function SetLogger({
   exercise,
   disabled = false,
   isSubmitting = false,
   onLogSet,
 }: SetLoggerProps) {
-  const durationBased = isDurationPrescription(exercise.targetReps);
-  const lastSet = exercise.loggedSets[exercise.loggedSets.length - 1];
-  const [reps, setReps] = useState(
-    durationBased
-      ? String(parseDurationMinutes(exercise.targetReps))
-      : initialReps(exercise.targetReps, lastSet?.reps),
-  );
-  const [weight, setWeight] = useState(
-    String(lastSet?.weightKg ?? exercise.targetWeightKg ?? ''),
-  );
-
-  const nextSet = exercise.loggedSets.length + 1;
+  const { durationBased, nextSet, reps, setReps, weight, setWeight, values } =
+    useNextSet(exercise);
 
   return (
     <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
@@ -100,13 +80,10 @@ export default function SetLogger({
 
       <Button variant="none"
         type="button"
-        disabled={disabled || isSubmitting || !(Number(reps) > 0)}
-        onClick={() =>
-          void onLogSet({
-            reps: Number(reps) || 0,
-            weight: durationBased ? 0 : Number(weight) || 0,
-          })
-        }
+        disabled={disabled || isSubmitting || !values}
+        onClick={() => {
+          if (values) void onLogSet(values);
+        }}
         className="w-full rounded-xl bg-accent px-3 py-3 text-sm font-semibold text-accent-foreground disabled:opacity-50 dark:text-black"
       >
         {isSubmitting

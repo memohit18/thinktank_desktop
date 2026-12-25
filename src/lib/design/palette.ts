@@ -26,6 +26,11 @@ export type PaletteItem = {
   resources: PaletteResource[];
 };
 
+export type PaletteSelection = {
+  item: PaletteItem;
+  resource: PaletteResource;
+};
+
 export const DESIGN_PALETTE: PaletteItem[] = [
   {
     type: 'client',

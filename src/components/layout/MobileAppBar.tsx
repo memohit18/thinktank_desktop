@@ -2,20 +2,15 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { X } from 'lucide-react';
+import { APP_BAR_ACTIONS_ID } from '@/components/layout/AppBarActions';
 import UserAvatar from '@/components/layout/UserAvatar';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { prefetchLazyPage } from '@/lib/lazy/pages';
 import { isModuleNavActive } from '@/lib/navigation/portalModules';
 import { useSettings } from '@/providers/SettingsProvider';
 
-type MobileAppBarProps = {
-  /** Shows a close button for pages that have no bottom bar. */
-  closeHref?: string;
-};
-
 /** Mobile/tablet only — desktop shell is unchanged. */
-export default function MobileAppBar({ closeHref }: MobileAppBarProps) {
+export default function MobileAppBar() {
   const pathname = usePathname();
   const { visibleModules } = useSettings();
   const user = useCurrentUser();
@@ -27,20 +22,15 @@ export default function MobileAppBar({ closeHref }: MobileAppBarProps) {
         ?.shortName ?? 'Veyron');
 
   return (
-    <header className="sticky top-0 z-30 flex shrink-0 items-center justify-between gap-3 bg-background px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] lg:hidden">
-      <p className="min-w-0 truncate text-xl font-bold tracking-tight text-foreground">
+    <header
+      data-app-bar
+      className="sticky top-0 z-30 flex shrink-0 items-center justify-between gap-3 bg-background px-5 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] sm:px-4 lg:hidden"
+    >
+      <p className="min-w-0 truncate text-[28px] font-bold leading-[34px] tracking-[-0.6px] text-foreground">
         {title}
       </p>
-
-      {closeHref ? (
-        <Link
-          href={closeHref}
-          aria-label="Close"
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-card text-foreground"
-        >
-          <X className="size-5" aria-hidden />
-        </Link>
-      ) : (
+      <div className="flex shrink-0 items-center gap-2">
+        <div id={APP_BAR_ACTIONS_ID} className="flex gap-2" />
         <Link
           href="/settings"
           aria-label="Open settings"
@@ -50,17 +40,17 @@ export default function MobileAppBar({ closeHref }: MobileAppBarProps) {
           className="inline-flex size-11 shrink-0 items-center justify-center rounded-full"
         >
           {user.isLoading ? (
-            <span className="size-9 rounded-full bg-muted" />
+            <span className="size-11 rounded-full bg-muted" />
           ) : (
             <UserAvatar
               name={user.name}
               email={user.email}
               avatar={user.avatar}
-              size={36}
+              size={44}
             />
           )}
         </Link>
-      )}
+      </div>
     </header>
   );
 }

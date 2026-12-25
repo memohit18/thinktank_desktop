@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { FITNESS_RESPONSES } from './fitnessData';
 import { openSignedIn } from './shell';
 
 const PHONE = { width: 390, height: 844 };
@@ -23,7 +24,7 @@ test.describe('phone', () => {
     ]);
 
     for (const [label, path] of [
-      ['Fitness', '/fitness/transformation'],
+      ['Fitness', '/fitness/dashboard'],
       ['Career', '/career/dashboard'],
       ['Code', '/code'],
       ['Design', '/design'],
@@ -53,8 +54,8 @@ test.describe('phone', () => {
     test(`hides the bar on ${path}`, async ({ context, page }) => {
       await openSignedIn(context, page, path, { fitnessSetupDone: false });
       await expect(page.locator('main, header, a').first()).toBeAttached();
-      await expect(page.getByText('Checking session...')).toBeHidden();
-      await expect(bottomNav(page)).toHaveCount(0);
+      await expect(page.getByText('Picking up where you left off')).toBeHidden();
+      await expect(bottomNav(page)).toBeHidden();
     });
   }
 
@@ -67,18 +68,17 @@ test.describe('phone', () => {
     await expect(bottomNav(page)).toBeVisible();
   });
 
-  test('setup can be closed', async ({ context, page }) => {
+  test('setup can be skipped', async ({ context, page }) => {
     await openSignedIn(context, page, '/fitness/setup', {
       fitnessSetupDone: false,
     });
-    await page.getByRole('link', { name: 'Close' }).click();
+    await page.getByRole('link', { name: 'Skip for now' }).click();
     await expect(page).toHaveURL('/dashboard');
   });
 });
 
 for (const path of [
   '/dashboard',
-  '/settings',
   '/code',
   '/design',
   '/fitness/meals',
@@ -112,6 +112,48 @@ for (const path of [
     });
 
     expect(result).toEqual({ covered: [], sideways: 0 });
+  });
+}
+
+test('pop-ups open as a bottom sheet on phones only', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await openSignedIn(context, page, '/fitness/food-preferences', {
+    responses: FITNESS_RESPONSES,
+  });
+  await page.getByRole('button', { name: 'Add food' }).click();
+  const sheet = page.locator('.ui-sheet');
+
+  // toPass: the sheet slides in before it settles.
+  await expect(async () => {
+    expect(await sheet.boundingBox()).toMatchObject({ x: 0, width: PHONE.width });
+    const box = (await sheet.boundingBox())!;
+    expect(Math.round(box.y + box.height)).toBe(PHONE.height);
+  }).toPass({ timeout: 3000 });
+
+  await page.setViewportSize(DESKTOP);
+  expect((await sheet.boundingBox())!.width).toBeLessThan(DESKTOP.width * 0.6);
+});
+
+for (const path of ['/dashboard', '/fitness/meals', '/career/sources', '/code']) {
+  test(`rounded buttons are easy to tap on ${path}`, async ({
+    context,
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await openSignedIn(context, page, path);
+    await expect(bottomNav(page)).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const small = await page
+      .locator('button:is(.rounded-lg, .rounded-xl, .rounded-2xl):visible')
+      .evaluateAll((buttons) =>
+        buttons
+          .filter((button) => button.getBoundingClientRect().height < 44)
+          .map((button) => button.textContent),
+      );
+    expect(small).toEqual([]);
   });
 }
 

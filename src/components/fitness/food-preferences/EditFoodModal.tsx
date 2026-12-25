@@ -92,15 +92,15 @@ export default function EditFoodModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+    <div className="ui-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-background p-6 shadow-2xl"
+        className="ui-sheet max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-background p-6 max-lg:bg-card max-sm:p-5 max-sm:pt-0 shadow-2xl"
       >
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-foreground">Edit food</h2>
+            <h2 className="text-lg font-semibold text-foreground max-lg:text-xl max-lg:font-bold">Edit food</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Update food details or change its category. Set category to none to
               remove it.
@@ -110,7 +110,7 @@ export default function EditFoodModal({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+            className="rounded-lg border border-border p-2 text-muted-foreground max-lg:grid max-lg:size-11 max-lg:shrink-0 max-lg:place-items-center max-lg:rounded-full max-lg:border-0 max-lg:bg-muted max-lg:p-0 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
             aria-label="Close"
           >
             <X className="size-4" />
@@ -179,7 +179,7 @@ export default function EditFoodModal({
       </div>
 
       {confirmDelete ? (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
+        <div className="ui-overlay fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
           <Button variant="none"
             type="button"
             aria-label="Close delete confirmation"
@@ -193,7 +193,7 @@ export default function EditFoodModal({
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-food-title"
-            className="relative z-10 w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-2xl"
+            className="ui-sheet relative z-10 w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-2xl"
           >
             <h3
               id="delete-food-title"

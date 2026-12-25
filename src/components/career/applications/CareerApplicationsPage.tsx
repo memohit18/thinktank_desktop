@@ -5,36 +5,28 @@ import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
-import { useToast } from '@/components/ui/Toast';
-import { useExclusiveAction } from '@/hooks/useExclusiveAction';
+import PhoneApplications from '@/components/career/phone/PhoneApplications';
+import { LoadingCards } from '@/components/phone/kit';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
+import { useJobApplications } from '@/hooks/useJobApplications';
 import type { JobApplication } from '@/lib/job-agent/types';
-import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
-import {
-  useApproveJobApplicationMutation,
-  useGetJobApplicationsQuery,
-  useMarkJobApplicationSubmittedMutation,
-  usePrepareJobApplicationSyncMutation,
-  useRequestJobApplicationApprovalMutation,
-} from '@/lib/services/jobAgentApi';
-import { RTK_QUERY_FRESH_CACHE } from '@/lib/services/rtkQueryDefaults';
 
 export default function CareerApplicationsPage() {
-  const { showToast } = useToast();
-  const { isLocked, runExclusive } = useExclusiveAction({ cooldownMs: 500 });
-  const appsQuery = useGetJobApplicationsQuery(undefined, RTK_QUERY_FRESH_CACHE);
-  const [prepareSync, prepareState] = usePrepareJobApplicationSyncMutation();
-  const [requestApproval, requestState] =
-    useRequestJobApplicationApprovalMutation();
-  const [approveApp, approveState] = useApproveJobApplicationMutation();
-  const [markSubmitted, submitState] = useMarkJobApplicationSubmittedMutation();
+  const isPhone = useIsMobileNav();
+  const applications = useJobApplications();
+  const { items, busy } = applications;
 
-  const items = appsQuery.data ?? [];
-  const busy =
-    isLocked ||
-    prepareState.isLoading ||
-    requestState.isLoading ||
-    approveState.isLoading ||
-    submitState.isLoading;
+  if (isPhone && !applications.isError) {
+    return (
+      <CareerModuleShell activeNav="applications">
+        {applications.isLoading ? (
+          <LoadingCards label="Loading applications" />
+        ) : (
+          <PhoneApplications applications={applications} />
+        )}
+      </CareerModuleShell>
+    );
+  }
 
   return (
     <CareerModuleShell activeNav="applications">
@@ -52,15 +44,15 @@ export default function CareerApplicationsPage() {
           </p>
         </header>
 
-        {appsQuery.isLoading ? (
+        {applications.isLoading ? (
           <div className="flex min-h-[180px] items-center justify-center">
             <Loader2 className="size-5 animate-spin text-muted-foreground" />
           </div>
-        ) : appsQuery.isError ? (
+        ) : applications.isError ? (
           <CareerApiErrorState
             title="Could not load applications"
             message="Applications could not be loaded."
-            onRetry={() => void appsQuery.refetch()}
+            onRetry={() => void applications.refetch()}
           />
         ) : items.length === 0 ? (
           <p className="text-sm text-muted-foreground">
@@ -73,64 +65,12 @@ export default function CareerApplicationsPage() {
                 key={app.id}
                 app={app}
                 busy={busy}
-                onPrepare={() => {
-                  void runExclusive(async () => {
-                    try {
-                      await prepareSync(app.id).unwrap();
-                      showToast('Application prepared', 'success');
-                    } catch (error) {
-                      showToast(
-                        getApiErrorMessage(error, 'Prepare failed'),
-                        'error',
-                      );
-                    }
-                  });
-                }}
-                onRequestApproval={() => {
-                  void runExclusive(async () => {
-                    try {
-                      await requestApproval(app.id).unwrap();
-                      showToast('Awaiting your approval', 'success');
-                    } catch (error) {
-                      showToast(
-                        getApiErrorMessage(error, 'Approval request failed'),
-                        'error',
-                      );
-                    }
-                  });
-                }}
-                onApprove={() => {
-                  void runExclusive(async () => {
-                    try {
-                      await approveApp(app.id).unwrap();
-                      showToast(
-                        'Approved — submit externally, then mark submitted',
-                        'success',
-                      );
-                    } catch (error) {
-                      showToast(
-                        getApiErrorMessage(error, 'Approve failed'),
-                        'error',
-                      );
-                    }
-                  });
-                }}
-                onMarkSubmitted={() => {
-                  void runExclusive(async () => {
-                    try {
-                      await markSubmitted({
-                        id: app.id,
-                        note: 'Confirmed external submission from Career UI',
-                      }).unwrap();
-                      showToast('Marked submitted', 'success');
-                    } catch (error) {
-                      showToast(
-                        getApiErrorMessage(error, 'Mark submitted failed'),
-                        'error',
-                      );
-                    }
-                  });
-                }}
+                onPrepare={() => void applications.prepare(app.id)}
+                onRequestApproval={() =>
+                  void applications.requestApproval(app.id)
+                }
+                onApprove={() => void applications.approve(app.id)}
+                onMarkSubmitted={() => void applications.markSubmitted(app.id)}
               />
             ))}
           </ul>

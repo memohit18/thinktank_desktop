@@ -7,11 +7,12 @@ import { Pencil, Sparkles, Trash2 } from 'lucide-react';
 import ReviewCard from '@/components/fitness/setup/ReviewCard';
 import { getPhysiqueGoalFallbackImage } from '@/lib/fitness/physiqueGoalMapper';
 import { buildFitnessReviewSectionsFromProfile } from '@/lib/fitness/reviewLabels';
-import type { FitnessProfile } from '@/lib/fitness/types';
+import type { FitnessProfile, FitnessSetupStepId } from '@/lib/fitness/types';
 
-type FitnessProfileViewProps = {
+export type FitnessProfileViewProps = {
   profile: FitnessProfile;
-  onEdit: () => void;
+  /** The step to open. Without one, editing starts at the first step. */
+  onEdit: (step?: FitnessSetupStepId) => void;
   onDelete: () => void | Promise<void>;
   isDeleting?: boolean;
 };
@@ -70,7 +71,7 @@ export default function FitnessProfileView({
           </Link>
           <Button variant="none"
             type="button"
-            onClick={onEdit}
+            onClick={() => onEdit()}
             className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground shadow-[0_0_20px_var(--neon-glow)] transition-opacity hover:opacity-90 dark:text-black"
           >
             <Pencil className="size-4" />

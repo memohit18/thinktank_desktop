@@ -1,3 +1,5 @@
+import { toPythonLiteral } from '@/lib/code/questionMappers';
+
 function prettyPrintJsonLikeLiteral(value: string) {
   const trimmed = value.trim();
 
@@ -73,4 +75,29 @@ export function formatDisplayValue(value: unknown) {
   }
 
   return formatSingleAssignment(trimmed);
+}
+
+function toCompact(value: string) {
+  try {
+    return toPythonLiteral(JSON.parse(value));
+  } catch {
+    return value;
+  }
+}
+
+/** One line per value, for narrow screens: "nums = [2, 7]". */
+export function formatCompactValue(value: unknown) {
+  if (value === undefined || value === null) return '—';
+  if (typeof value === 'object' && !Array.isArray(value)) {
+    return Object.entries(value)
+      .map(([name, entry]) => `${name} = ${toPythonLiteral(entry)}`)
+      .join('\n');
+  }
+  if (typeof value !== 'string') return toPythonLiteral(value);
+  return splitTopLevelAssignments(value)
+    .map((part) => {
+      const [, name, entry] = part.match(/^(\w+)\s*=\s*([^=][\s\S]*)$/) ?? [];
+      return name ? `${name} = ${toCompact(entry)}` : toCompact(part);
+    })
+    .join('\n');
 }

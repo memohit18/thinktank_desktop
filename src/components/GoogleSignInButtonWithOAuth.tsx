@@ -171,7 +171,7 @@ export default function GoogleSignInButtonWithOAuth({
           type="button"
           disabled={disabled}
           onClick={() => onErrorRef.current?.()}
-          className="flex w-full items-center justify-center gap-3 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-3 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium max-lg:h-[3.125rem] max-lg:rounded-2xl max-lg:border-input max-lg:bg-card max-lg:text-[15px] max-lg:font-semibold text-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <GoogleIcon />
           {label}

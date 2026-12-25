@@ -1,69 +1,37 @@
 'use client';
 import Button from '@/components/ui/Button';
 
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
-import { useToast } from '@/components/ui/Toast';
-import { useExclusiveAction } from '@/hooks/useExclusiveAction';
-import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
+import PhoneOutreach from '@/components/career/phone/PhoneOutreach';
+import { LoadingCards } from '@/components/phone/kit';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import {
-  useApproveOutreachSendMutation,
-  useCancelOutreachDraftMutation,
-  useConnectGmailMutation,
-  useDisconnectGmailMutation,
-  useGetGmailStatusQuery,
-  useGetOutreachDraftsQuery,
-  useRequestOutreachApprovalMutation,
-  useReviseOutreachDraftMutation,
-  useTestGmailSendMutation,
-} from '@/lib/services/jobAgentApi';
-import { RTK_QUERY_FRESH_CACHE } from '@/lib/services/rtkQueryDefaults';
+  canCancelDraft,
+  canReviseDraft,
+  useOutreach,
+} from '@/hooks/useOutreach';
 
 export default function CareerOutreachPage() {
-  const { showToast } = useToast();
-  const { isLocked, runExclusive } = useExclusiveAction({ cooldownMs: 500 });
-  const searchParams = useSearchParams();
-  const draftsQuery = useGetOutreachDraftsQuery(undefined, RTK_QUERY_FRESH_CACHE);
-  const gmailQuery = useGetGmailStatusQuery(undefined, RTK_QUERY_FRESH_CACHE);
-  const [requestApproval, requestState] = useRequestOutreachApprovalMutation();
-  const [approveSend, approveState] = useApproveOutreachSendMutation();
-  const [reviseDraft, reviseState] = useReviseOutreachDraftMutation();
-  const [cancelDraft, cancelState] = useCancelOutreachDraftMutation();
-  const [connectGmail, connectState] = useConnectGmailMutation();
-  const [disconnectGmail, disconnectState] = useDisconnectGmailMutation();
-  const [testGmailSend, testState] = useTestGmailSendMutation();
+  const isPhone = useIsMobileNav();
+  const outreach = useOutreach();
+  const { items, gmail, busy } = outreach;
   const [feedbackById, setFeedbackById] = useState<Record<string, string>>({});
   const [openFeedbackId, setOpenFeedbackId] = useState<string | null>(null);
 
-  const items = draftsQuery.data ?? [];
-  const gmail = gmailQuery.data;
-
-  useEffect(() => {
-    const status = searchParams.get('gmail');
-    if (!status) return;
-    if (status === 'connected') {
-      showToast(
-        `Gmail connected${searchParams.get('email') ? `: ${searchParams.get('email')}` : ''}`,
-        'success',
-      );
-      void gmailQuery.refetch();
-    } else if (status === 'error') {
-      showToast(
-        `Gmail connect failed (${searchParams.get('reason') || 'unknown'})`,
-        'error',
-      );
-    }
-    // Clean query params without full reload.
-    const url = new URL(window.location.href);
-    url.searchParams.delete('gmail');
-    url.searchParams.delete('email');
-    url.searchParams.delete('reason');
-    window.history.replaceState({}, '', url.pathname + url.search);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- toast once on return from OAuth
-  }, [searchParams]);
+  if (isPhone && !outreach.isError) {
+    return (
+      <CareerModuleShell activeNav="outreach">
+        {outreach.isLoading ? (
+          <LoadingCards label="Loading outreach" />
+        ) : (
+          <PhoneOutreach outreach={outreach} />
+        )}
+      </CareerModuleShell>
+    );
+  }
 
   return (
     <CareerModuleShell activeNav="outreach">
@@ -90,9 +58,9 @@ export default function CareerOutreachPage() {
                 Gmail send-as-you
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                {gmailQuery.isLoading && !gmail
+                {outreach.isGmailLoading && !gmail
                   ? 'Checking connection…'
-                  : gmailQuery.isError
+                  : outreach.isGmailError
                     ? 'Could not load Gmail status — retry or refresh.'
                     : gmail?.connected
                       ? `Connected as ${gmail.connection?.email}${
@@ -109,26 +77,13 @@ export default function CareerOutreachPage() {
               {gmail?.connected && gmail.needsReconnectForAlerts ? (
                 <Button variant="none"
                   type="button"
-                  disabled={isLocked || connectState.isLoading}
-                  onClick={() => {
-                    void runExclusive(async () => {
-                      try {
-                        const result = await connectGmail().unwrap();
-                        window.location.assign(result.authUrl);
-                      } catch (error) {
-                        showToast(
-                          getApiErrorMessage(
-                            error,
-                            'Could not start Gmail reconnect',
-                          ),
-                          'error',
-                        );
-                      }
-                    });
-                  }}
+                  disabled={busy}
+                  onClick={() =>
+                    void outreach.connect('Could not start Gmail reconnect')
+                  }
                   className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                 >
-                  {connectState.isLoading
+                  {outreach.isConnecting
                     ? 'Opening Google…'
                     : 'Reconnect for job alerts'}
                 </Button>
@@ -137,75 +92,30 @@ export default function CareerOutreachPage() {
                 <Button variant="none"
                   type="button"
                   disabled={
-                    isLocked ||
-                    connectState.isLoading ||
-                    (gmail ? !gmail.configured : gmailQuery.isLoading)
+                    busy ||
+                    (gmail ? !gmail.configured : outreach.isGmailLoading)
                   }
-                  onClick={() => {
-                    void runExclusive(async () => {
-                      try {
-                        const result = await connectGmail().unwrap();
-                        window.location.assign(result.authUrl);
-                      } catch (error) {
-                        showToast(
-                          getApiErrorMessage(
-                            error,
-                            'Could not start Gmail connect',
-                          ),
-                          'error',
-                        );
-                      }
-                    });
-                  }}
+                  onClick={() => void outreach.connect()}
                   className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                 >
-                  {connectState.isLoading ? 'Opening Google…' : 'Connect Gmail'}
+                  {outreach.isConnecting ? 'Opening Google…' : 'Connect Gmail'}
                 </Button>
               ) : (
                 <>
                   <Button variant="none"
                     type="button"
-                    disabled={isLocked || testState.isLoading}
-                    onClick={() => {
-                      void runExclusive(async () => {
-                        try {
-                          const result = await testGmailSend({
-                            to: 'mohit2010sm@gmail.com',
-                          }).unwrap();
-                          showToast(
-                            `Test sent From ${result.from} → ${result.to}`,
-                            'success',
-                          );
-                        } catch (error) {
-                          showToast(
-                            getApiErrorMessage(error, 'Test send failed'),
-                            'error',
-                          );
-                        }
-                      });
-                    }}
+                    disabled={busy}
+                    onClick={() => void outreach.sendTest('mohit2010sm@gmail.com')}
                     className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                   >
-                    {testState.isLoading
+                    {outreach.isTesting
                       ? 'Sending test…'
                       : 'Send test to mohit2010sm@gmail.com'}
                   </Button>
                   <Button variant="none"
                     type="button"
-                    disabled={isLocked || disconnectState.isLoading}
-                    onClick={() => {
-                      void runExclusive(async () => {
-                        try {
-                          await disconnectGmail().unwrap();
-                          showToast('Gmail disconnected', 'success');
-                        } catch (error) {
-                          showToast(
-                            getApiErrorMessage(error, 'Disconnect failed'),
-                            'error',
-                          );
-                        }
-                      });
-                    }}
+                    disabled={busy}
+                    onClick={() => void outreach.disconnect()}
                     className="rounded-xl border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60"
                   >
                     Disconnect
@@ -216,15 +126,15 @@ export default function CareerOutreachPage() {
           </div>
         </section>
 
-        {draftsQuery.isLoading ? (
+        {outreach.isLoading ? (
           <div className="flex min-h-[180px] items-center justify-center">
             <Loader2 className="size-5 animate-spin text-muted-foreground" />
           </div>
-        ) : draftsQuery.isError ? (
+        ) : outreach.isError ? (
           <CareerApiErrorState
             title="Could not load outreach"
             message="Outreach drafts could not be loaded."
-            onRetry={() => void draftsQuery.refetch()}
+            onRetry={() => void outreach.refetch()}
           />
         ) : items.length === 0 ? (
           <p className="text-sm text-muted-foreground">
@@ -233,15 +143,8 @@ export default function CareerOutreachPage() {
         ) : (
           <ul className="space-y-4">
             {items.map((draft) => {
-              const canRevise =
-                draft.status === 'draft' ||
-                draft.status === 'failed' ||
-                draft.status === 'awaiting_approval';
-              const canCancel =
-                draft.status === 'draft' ||
-                draft.status === 'failed' ||
-                draft.status === 'awaiting_approval' ||
-                draft.status === 'approved';
+              const canRevise = canReviseDraft(draft.status);
+              const canCancel = canCancelDraft(draft.status);
               const feedback = feedbackById[draft.id] ?? '';
               const feedbackOpen = openFeedbackId === draft.id;
 
@@ -280,20 +183,8 @@ export default function CareerOutreachPage() {
                       {draft.status === 'draft' || draft.status === 'failed' ? (
                         <Button variant="none"
                           type="button"
-                          disabled={isLocked || requestState.isLoading}
-                          onClick={() => {
-                            void runExclusive(async () => {
-                              try {
-                                await requestApproval(draft.id).unwrap();
-                                showToast('Awaiting your approval', 'success');
-                              } catch (error) {
-                                showToast(
-                                  getApiErrorMessage(error, 'Request failed'),
-                                  'error',
-                                );
-                              }
-                            });
-                          }}
+                          disabled={busy}
+                          onClick={() => void outreach.requestApproval(draft.id)}
                           className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                         >
                           Request approval
@@ -302,27 +193,8 @@ export default function CareerOutreachPage() {
                       {draft.status === 'awaiting_approval' ? (
                         <Button variant="none"
                           type="button"
-                          disabled={isLocked || approveState.isLoading}
-                          onClick={() => {
-                            void runExclusive(async () => {
-                              try {
-                                const result = await approveSend(
-                                  draft.id,
-                                ).unwrap();
-                                showToast(
-                                  result.sendDeferred
-                                    ? 'Approved — connect Gmail to send as you'
-                                    : `Sent from ${result.emailFrom || 'your Gmail'}`,
-                                  'success',
-                                );
-                              } catch (error) {
-                                showToast(
-                                  getApiErrorMessage(error, 'Approve failed'),
-                                  'error',
-                                );
-                              }
-                            });
-                          }}
+                          disabled={busy}
+                          onClick={() => void outreach.approveSend(draft.id)}
                           className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                         >
                           Approve send
@@ -331,23 +203,8 @@ export default function CareerOutreachPage() {
                       {canCancel ? (
                         <Button variant="none"
                           type="button"
-                          disabled={isLocked || cancelState.isLoading}
-                          onClick={() => {
-                            void runExclusive(async () => {
-                              try {
-                                await cancelDraft(draft.id).unwrap();
-                                showToast(
-                                  'Outreach draft cancelled',
-                                  'success',
-                                );
-                              } catch (error) {
-                                showToast(
-                                  getApiErrorMessage(error, 'Cancel failed'),
-                                  'error',
-                                );
-                              }
-                            });
-                          }}
+                          disabled={busy}
+                          onClick={() => void outreach.cancel(draft.id)}
                           className="rounded-xl border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60"
                         >
                           Cancel draft
@@ -382,37 +239,24 @@ export default function CareerOutreachPage() {
                       <Button variant="none"
                         type="button"
                         disabled={
-                          isLocked ||
-                          reviseState.isLoading ||
+                          busy ||
                           !feedback.trim()
                         }
-                        onClick={() => {
-                          void runExclusive(async () => {
-                            try {
-                              await reviseDraft({
-                                id: draft.id,
-                                feedback: feedback.trim(),
-                              }).unwrap();
-                              setFeedbackById((prev) => ({
-                                ...prev,
-                                [draft.id]: '',
-                              }));
-                              setOpenFeedbackId(null);
-                              showToast(
-                                'Draft revised from your feedback',
-                                'success',
-                              );
-                            } catch (error) {
-                              showToast(
-                                getApiErrorMessage(error, 'Revision failed'),
-                                'error',
-                              );
-                            }
-                          });
+                        onClick={async () => {
+                          const revised = await outreach.revise(
+                            draft.id,
+                            feedback,
+                          );
+                          if (!revised) return;
+                          setFeedbackById((prev) => ({
+                            ...prev,
+                            [draft.id]: '',
+                          }));
+                          setOpenFeedbackId(null);
                         }}
                         className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                       >
-                        {reviseState.isLoading
+                        {outreach.isRevising
                           ? 'Revising…'
                           : 'Apply feedback'}
                       </Button>

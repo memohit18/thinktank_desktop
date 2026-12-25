@@ -26,7 +26,7 @@ export default function GoogleSignInButton({
         type="button"
         disabled
         title="Add NEXT_PUBLIC_GOOGLE_CLIENT_ID to .env"
-        className="flex w-full cursor-not-allowed items-center justify-center gap-3 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium text-muted-foreground opacity-70"
+        className="flex w-full cursor-not-allowed items-center justify-center gap-3 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium max-lg:h-[3.125rem] max-lg:rounded-2xl max-lg:border-input max-lg:bg-card max-lg:text-[15px] max-lg:font-semibold text-muted-foreground opacity-70"
       >
         <GoogleIcon />
         {label}

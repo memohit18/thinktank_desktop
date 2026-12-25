@@ -19,8 +19,13 @@ import ProcessingStep from '@/components/fitness/setup/steps/ProcessingStep';
 import ReviewStep from '@/components/fitness/setup/steps/ReviewStep';
 import SuccessStep from '@/components/fitness/setup/steps/SuccessStep';
 import WelcomeStep from '@/components/fitness/setup/steps/WelcomeStep';
+import PhoneProfile from '@/components/fitness/phone/PhoneProfile';
+import PhoneSetup, { SkipHeader } from '@/components/fitness/phone/PhoneSetup';
+import { LoadingCards } from '@/components/phone/kit';
+import PhoneFullScreen from '@/components/phone/PhoneFullScreen';
 import { useToast } from '@/components/ui/Toast';
 import { useFitnessSetup } from '@/hooks/useFitnessSetup';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { FITNESS_SETUP_STEPS } from '@/lib/fitness/constants';
 import { isMissingFitnessProfileError } from '@/lib/fitness/fitnessResponse';
 import { getInitialFitnessSetupValues, hasCompletedFitnessOnboarding } from '@/lib/fitness/profileMapper';
@@ -30,6 +35,7 @@ import {
   EMPTY_FITNESS_SETUP_VALUES,
   readFitnessSetupDraft,
 } from '@/lib/fitness/setupStorage';
+import type { FitnessSetupStepId } from '@/lib/fitness/types';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
   useCreateFitnessProfileMutation,
@@ -49,6 +55,9 @@ export default function FitnessSetupWizard() {
   const [hasHydratedProfile, setHasHydratedProfile] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [isEditingWizard, setIsEditingWizard] = useState(false);
+  // Phones: a step opened from the review goes straight back to it.
+  const [cameFromReview, setCameFromReview] = useState(false);
+  const isPhone = useIsMobileNav();
 
   const [savedProfileId, setSavedProfileId] = useState<string | null>(null);
 
@@ -209,9 +218,10 @@ export default function FitnessSetupWizard() {
     goNext();
   }
 
-  function handleStartEdit() {
+  function handleStartEdit(step: FitnessSetupStepId = 'basic-info') {
     setIsEditingWizard(true);
-    goToStep('basic-info');
+    setCameFromReview(false);
+    goToStep(step);
   }
 
   function handleExitEditWizard() {
@@ -237,7 +247,41 @@ export default function FitnessSetupWizard() {
     goPrevious();
   }
 
+  // Editing one answer on a phone skips the other steps.
+  const isSingleStep =
+    (isEditingWizard || cameFromReview) && currentStep !== 'review';
+
+  function handlePhoneNext() {
+    if (isSingleStep) {
+      if (setup.validateCurrentStep()) {
+        setCameFromReview(false);
+        goToStep('review');
+      }
+      return;
+    }
+    handleNext();
+  }
+
+  function handlePhoneBack() {
+    if (cameFromReview) {
+      setCameFromReview(false);
+      goToStep('review');
+    } else if (isEditingWizard) {
+      handleExitEditWizard();
+    } else {
+      goPrevious();
+    }
+  }
+
   if (isProfileLoading || isProfileFetching || !hasHydratedProfile || isRedirecting) {
+    if (isPhone) {
+      const loading = <LoadingCards label="Loading your profile" />;
+      return isEditMode ? (
+        <FitnessModuleShell activeNav="setup">{loading}</FitnessModuleShell>
+      ) : (
+        <PhoneFullScreen header={<SkipHeader />}>{loading}</PhoneFullScreen>
+      );
+    }
     return (
       <FitnessSetupSkeleton
         message={
@@ -250,6 +294,17 @@ export default function FitnessSetupWizard() {
   }
 
   if (isProfileError && !profileIsMissing) {
+    if (isPhone) {
+      return (
+        <PhoneFullScreen header={<SkipHeader />}>
+          <FitnessApiErrorState
+            title="Your profile did not load"
+            message="Check your connection and try again."
+            onRetry={() => void refetchProfile()}
+          />
+        </PhoneFullScreen>
+      );
+    }
     return (
       <FitnessSetupShell
         currentStep={currentStep}
@@ -266,9 +321,10 @@ export default function FitnessSetupWizard() {
   }
 
   if (profileIsComplete && isEditMode && !isEditingWizard && profile) {
+    const ProfileView = isPhone ? PhoneProfile : FitnessProfileView;
     return (
       <FitnessModuleShell activeNav="setup">
-        <FitnessProfileView
+        <ProfileView
           profile={profile}
           isDeleting={isDeleting}
           onEdit={handleStartEdit}
@@ -279,6 +335,7 @@ export default function FitnessSetupWizard() {
   }
 
   if (isProcessing) {
+    if (isPhone) return <ProcessingStep />;
     return (
       <FitnessSetupShell
         currentStep={currentStep}
@@ -291,25 +348,57 @@ export default function FitnessSetupWizard() {
   }
 
   if (isSuccess) {
+    const success = (
+      <SuccessStep
+        onContinue={() => {
+          if (isEditMode) {
+            setIsSuccess(false);
+            setIsEditingWizard(false);
+            void refetchProfile();
+            return;
+          }
+
+          router.replace(
+            isPhone ? '/fitness/dashboard' : '/fitness/transformation',
+          );
+        }}
+      />
+    );
+    if (isPhone) return success;
     return (
       <FitnessSetupShell
         currentStep={currentStep}
         progressPercent={100}
         footer={<div />}
       >
-        <SuccessStep
-          onContinue={() => {
-            if (isEditMode) {
-              setIsSuccess(false);
-              setIsEditingWizard(false);
-              void refetchProfile();
-              return;
-            }
-
-            router.replace('/fitness/transformation');
-          }}
-        />
+        {success}
       </FitnessSetupShell>
+    );
+  }
+
+  if (isPhone) {
+    let nextLabel = 'Next';
+    if (currentStep === 'welcome') nextLabel = 'Get started';
+    else if (isLastStep) nextLabel = 'Generate my plan';
+    else if (isSingleStep) nextLabel = 'Review and save';
+    return (
+      <PhoneSetup
+        form={form}
+        step={currentStep}
+        errors={stepErrors}
+        goals={fitnessGoals}
+        isGoalsLoading={isGoalsLoading}
+        isGoalsError={isGoalsError}
+        onRetryGoals={() => void refetchGoals()}
+        nextLabel={nextLabel}
+        isSubmitting={isCreating || isUpdating}
+        onBack={handlePhoneBack}
+        onNext={handlePhoneNext}
+        onEditStep={(step) => {
+          setCameFromReview(true);
+          goToStep(step);
+        }}
+      />
     );
   }
 

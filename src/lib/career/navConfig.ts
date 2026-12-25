@@ -1,3 +1,4 @@
+import { toPhoneTabs } from '@/lib/navigation/phoneTabs';
 import {
   Bot,
   Briefcase,
@@ -96,5 +97,19 @@ export const CAREER_MODULE_NAV_ITEMS = [
     disabled: false,
   },
 ] as const;
+
+/** Same pages in the order and wording of the mobile design. */
+export const CAREER_PHONE_TABS = toPhoneTabs(CAREER_MODULE_NAV_ITEMS, {
+  dashboard: 'Overview',
+  jobs: 'Jobs',
+  outreach: 'Outreach',
+  applications: 'Applications',
+  sources: 'Discovery',
+  tasks: 'Tasks',
+  agents: 'Agents',
+  profile: 'Profile',
+  preferences: 'Preferences',
+  resume: 'Resume',
+});
 
 export const CAREER_COMPANY_ICON = Building2;

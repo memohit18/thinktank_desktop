@@ -30,9 +30,9 @@ const VARIANT_CLASS: Record<Exclude<ButtonVariant, 'none'>, string> = {
 };
 
 const SIZE_CLASS: Record<ButtonSize, string> = {
-  sm: 'rounded-lg px-2.5 py-1.5 text-xs',
+  sm: 'rounded-lg px-2.5 py-1.5 text-xs max-lg:px-3.5 max-lg:text-[13px]',
   md: 'rounded-xl px-3 py-2 text-sm',
-  lg: 'rounded-xl px-4 py-2.5 text-sm',
+  lg: 'rounded-xl px-4 py-2.5 text-sm max-lg:min-h-[3.125rem] max-lg:text-[15px]',
 };
 
 export type ButtonProps = Omit<
@@ -52,7 +52,7 @@ export type ButtonProps = Omit<
   children?: ReactNode;
   onClick?: (
     event: MouseEvent<HTMLButtonElement>,
-  ) => void | Promise<void>;
+  ) => void | Promise<unknown>;
 };
 
 /**

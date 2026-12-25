@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { Dumbbell, Loader2 } from 'lucide-react';
 import DailyActivityCalendar from '@/components/code/DailyActivityCalendar';
 import HomeFitnessDashboard from '@/components/dashboard/HomeFitnessDashboard';
+import PhoneHome from '@/components/dashboard/phone/PhoneHome';
 import TodaysTasks from '@/components/fitness/dashboard/TodaysTasks';
 import type { DashboardTask } from '@/lib/fitness/dashboard/types';
 import { hasCompletedFitnessOnboarding } from '@/lib/fitness/profileMapper';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { useGetFitnessProfileQuery } from '@/lib/services/fitnessApi';
 import { useGetProfileQuery } from '@/lib/services/profileApi';
 import { RTK_QUERY_STABLE_CACHE } from '@/lib/services/rtkQueryDefaults';
@@ -52,6 +54,7 @@ export default function DashboardHomePage() {
     isError: isFitnessProfileError,
   } = useGetFitnessProfileQuery(undefined, RTK_QUERY_STABLE_CACHE);
 
+  const isPhone = useIsMobileNav();
   const firstName = (profile?.name ?? 'there').split(' ')[0];
   const hasFitnessProfile = hasCompletedFitnessOnboarding(fitnessProfile);
   const isCheckingFitnessProfile =
@@ -60,6 +63,21 @@ export default function DashboardHomePage() {
     (isFitnessProfileFetching &&
       fitnessProfile === undefined &&
       !isFitnessProfileError);
+
+  if (isPhone) {
+    return (
+      <PhoneHome
+        firstName={firstName}
+        fitness={
+          isCheckingFitnessProfile
+            ? 'checking'
+            : hasFitnessProfile
+              ? 'ready'
+              : 'setup'
+        }
+      />
+    );
+  }
 
   return (
     <main className="flex-1 overflow-y-auto pb-4">

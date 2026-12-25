@@ -32,14 +32,14 @@ export default function FinishWorkoutDialog({
   const blocked = remainingRequired > 0 && !force;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
+    <div className="ui-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
       <Button variant="none"
         type="button"
         aria-label="Close finish dialog"
         className="absolute inset-0 cursor-default"
         onClick={onClose}
       />
-      <div className="relative z-10 w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-xl">
+      <div className="ui-sheet relative z-10 w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-xl">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h3 className="text-base font-semibold text-foreground">

@@ -1,13 +1,10 @@
 'use client';
 
-import { useState } from 'react';
 import { Pencil } from 'lucide-react';
 import RepInput from '@/components/fitness/workout/RepInput';
 import WeightInput from '@/components/fitness/workout/WeightInput';
 import Button from '@/components/ui/Button';
-import { useToast } from '@/components/ui/Toast';
-import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
-import { useUpdateWorkoutSetMutation } from '@/lib/services/workoutApi';
+import { useSetEditor } from '@/hooks/useSetEditor';
 import type { WorkoutSetLog } from '@/lib/fitness/workout/types';
 
 type LoggedSetRowProps = {
@@ -23,38 +20,20 @@ export default function LoggedSetRow({
   durationBased,
   disabled = false,
 }: LoggedSetRowProps) {
-  const { showToast } = useToast();
-  const [updateSet, { isLoading }] = useUpdateWorkoutSetMutation();
-  const [editing, setEditing] = useState(false);
-  const [reps, setReps] = useState('');
-  const [weight, setWeight] = useState('');
-
-  const label = `${durationBased ? 'Session' : 'Set'} ${set.setNumber}`;
-  // A set still being saved has a temporary id the server does not know.
-  const canEdit = !disabled && !set.id.startsWith('temp-');
-  const isValid =
-    Number.isInteger(Number(reps)) && Number(reps) > 0 && Number(weight) >= 0;
-
-  const startEditing = () => {
-    setReps(String(set.reps ?? ''));
-    setWeight(String(set.weightKg ?? ''));
-    setEditing(true);
-  };
-
-  const save = async () => {
-    try {
-      await updateSet({
-        exerciseId,
-        setId: set.id,
-        reps: Number(reps),
-        ...(durationBased ? {} : { weight: Number(weight) || 0 }),
-      }).unwrap();
-      setEditing(false);
-      showToast(`${label} updated.`);
-    } catch (error) {
-      showToast(getApiErrorMessage(error, 'Failed to update set.'), 'error');
-    }
-  };
+  const {
+    label,
+    editing,
+    reps,
+    setReps,
+    weight,
+    setWeight,
+    canEdit,
+    isValid,
+    isLoading,
+    startEditing,
+    stopEditing,
+    save,
+  } = useSetEditor({ set, exerciseId, durationBased, disabled });
 
   if (editing && !disabled) {
     return (
@@ -94,7 +73,7 @@ export default function LoggedSetRow({
             variant="none"
             type="button"
             disabled={isLoading}
-            onClick={() => setEditing(false)}
+            onClick={() => stopEditing()}
             className="rounded-lg border border-border px-3 py-2.5 text-xs font-semibold text-foreground disabled:opacity-50"
           >
             Cancel

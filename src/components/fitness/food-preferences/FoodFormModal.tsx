@@ -73,21 +73,21 @@ export default function FoodFormModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+    <div className="ui-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-background p-6 shadow-2xl"
+        className="ui-sheet max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-background p-6 max-lg:bg-card max-sm:p-5 max-sm:pt-0 shadow-2xl"
       >
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+            <h2 className="text-lg font-semibold text-foreground max-lg:text-xl max-lg:font-bold">{title}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{description}</p>
           </div>
           <Button variant="none"
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-border p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="rounded-lg border border-border p-2 text-muted-foreground max-lg:grid max-lg:size-11 max-lg:shrink-0 max-lg:place-items-center max-lg:rounded-full max-lg:border-0 max-lg:bg-muted max-lg:p-0 transition-colors hover:bg-muted hover:text-foreground"
             aria-label="Close"
           >
             <X className="size-4" />

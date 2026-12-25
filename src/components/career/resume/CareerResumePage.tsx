@@ -20,6 +20,9 @@ import {
 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
+import PhoneResume from '@/components/career/phone/PhoneResume';
+import { LoadingCards } from '@/components/phone/kit';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import CvPreviewDialog from '@/components/career/CvPreviewDialog';
 import Button from '@/components/ui/Button';
 import { useCareerResumes } from '@/hooks/useCareerResumes';
@@ -39,6 +42,8 @@ function formatUploadedDate(value: string) {
 }
 
 export default function CareerResumePage() {
+  const isPhone = useIsMobileNav();
+  const cv = useCareerResumes();
   const {
     resumes,
     accept,
@@ -54,7 +59,7 @@ export default function CareerResumePage() {
     remove,
     preview,
     exportDraft,
-  } = useCareerResumes();
+  } = cv;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState('');
   const [previewResume, setPreviewResume] = useState<CareerResume | null>(null);
@@ -85,6 +90,18 @@ export default function CareerResumePage() {
     setDraft(null);
     setAts(null);
   }, [selected?.id]);
+
+  if (isPhone && !isError) {
+    return (
+      <CareerModuleShell activeNav="resume">
+        {isLoading ? (
+          <LoadingCards label="Loading resumes" />
+        ) : (
+          <PhoneResume cv={cv} />
+        )}
+      </CareerModuleShell>
+    );
+  }
 
   if (isLoading) {
     return (

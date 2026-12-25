@@ -1,3 +1,4 @@
+import { toPhoneTabs } from '@/lib/navigation/phoneTabs';
 import {
   Activity,
   CalendarDays,
@@ -78,6 +79,23 @@ export const FITNESS_MODULE_NAV_ITEMS = [
     disabled: false,
   },
 ] as const;
+
+/** Same pages in the order and wording of the mobile design. */
+const FITNESS_PHONE_TAB_LABELS: Partial<Record<FitnessModuleNavId, string>> = {
+  dashboard: 'Today',
+  meals: 'Meals',
+  workout: 'Workout',
+  diet: 'Diet',
+  progress: 'Progress',
+  transformation: 'Plan',
+  nutrition: 'Food',
+  setup: 'Profile',
+};
+
+export const FITNESS_PHONE_TABS = toPhoneTabs(
+  FITNESS_MODULE_NAV_ITEMS,
+  FITNESS_PHONE_TAB_LABELS,
+);
 
 /** Browser tab title for a fitness page, e.g. "Diet — Veyron". */
 export function getFitnessPageTitle(id: FitnessModuleNavId): string {

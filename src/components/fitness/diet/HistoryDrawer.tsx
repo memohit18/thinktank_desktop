@@ -31,14 +31,14 @@ export default function HistoryDrawer({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm">
+    <div className="ui-overlay fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm">
       <Button variant="none"
         type="button"
         aria-label="Close history drawer backdrop"
         className="absolute inset-0"
         onClick={onClose}
       />
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-border bg-background shadow-2xl">
+      <aside className="ui-sheet relative z-10 flex h-full w-full max-w-md flex-col border-l border-border bg-background shadow-2xl">
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div>
             <h2 className="text-base font-semibold text-foreground">Diet History</h2>

@@ -10,7 +10,7 @@ import type {
   DesignNode,
 } from '@/lib/design/types';
 
-const LINE_STYLES: Array<{ value: DesignEdgeLineStyle; label: string }> = [
+export const LINE_STYLES: Array<{ value: DesignEdgeLineStyle; label: string }> = [
   { value: 'solid', label: 'Solid' },
   { value: 'dashed', label: 'Dashed' },
   { value: 'animated', label: 'Animated' },

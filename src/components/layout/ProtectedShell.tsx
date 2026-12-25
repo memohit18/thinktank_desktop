@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import AppSidebar from '@/components/layout/AppSidebar';
@@ -8,6 +9,7 @@ import MobileAppBar from '@/components/layout/MobileAppBar';
 import RouteKeepAlive from '@/components/layout/RouteKeepAlive';
 import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { getMobileChrome } from '@/lib/navigation/portalModules';
+import { rememberPageBeforeSettings } from '@/lib/navigation/settingsPages';
 import { useSettings } from '@/providers/SettingsProvider';
 import { useSidebar } from '@/providers/SidebarProvider';
 
@@ -36,8 +38,11 @@ export default function ProtectedShell({
   const { settings } = useSettings();
   const pathname = usePathname();
   const isMobileNav = useIsMobileNav();
+  useEffect(() => rememberPageBeforeSettings(pathname), [pathname]);
   const fixedViewport = isFixedViewportRoute(pathname);
   const mobileChrome = getMobileChrome(pathname);
+  // Home has its own greeting in place of the top bar.
+  const hidesTopBar = mobileChrome === 'workspace' || pathname === '/dashboard';
   const sidebarFixed = settings.workspace.sidebarMode === 'fixed';
   const centered =
     settings.workspace.contentAlignment === 'centered' && !fixedViewport;
@@ -61,19 +66,17 @@ export default function ProtectedShell({
         className={`flex min-w-0 flex-col pb-[calc(var(--bottom-nav-h,0px)+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${
           fixedViewport ? 'h-dvh min-h-0 overflow-hidden' : 'min-h-dvh'
         } ${
-          mobileChrome === 'workspace'
+          hidesTopBar
             ? 'max-lg:pt-[env(safe-area-inset-top)]'
             : ''
         }`}
       >
-        {mobileChrome === 'workspace' ? null : (
-          <MobileAppBar
-            closeHref={mobileChrome === 'guided' ? '/dashboard' : undefined}
-          />
-        )}
+        {hidesTopBar ? null : <MobileAppBar />}
 
         <div
-          className={`min-w-0 flex-1 px-3 py-3 sm:px-4 sm:py-4 ${
+          className={`min-w-0 flex-1 sm:px-4 sm:py-4 ${
+            mobileChrome === 'workspace' ? '' : 'max-sm:px-5 max-sm:pb-3'
+          } ${
             fixedViewport ? 'flex min-h-0 flex-col overflow-hidden' : ''
           }`}
         >
@@ -82,7 +85,10 @@ export default function ProtectedShell({
               centered ? 'mx-auto w-full max-w-6xl' : ''
             } ${
               fixedViewport
-                ? 'flex h-full min-h-0 flex-col overflow-hidden'
+                ? `flex h-full min-h-0 flex-col overflow-hidden ${
+                    // Room for strips that scroll to the screen edge.
+                    mobileChrome === 'workspace' ? '' : 'max-sm:-mx-5 max-sm:px-5'
+                  }`
                 : ''
             }`}
           >

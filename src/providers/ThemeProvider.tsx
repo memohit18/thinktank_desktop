@@ -11,7 +11,9 @@ import {
 import {
   appearanceForColorTheme,
   applyColorTheme,
+  isPhoneLayout,
   persistColorTheme,
+  readPhoneColorTheme,
   readStoredColorTheme,
 } from '@/lib/settings/colorTheme';
 
@@ -60,9 +62,10 @@ export default function ThemeProvider({
   }, []);
 
   useEffect(() => {
-    const colorTheme = readStoredColorTheme('studio');
+    const desktopTheme = readStoredColorTheme('studio');
+    persistColorTheme(desktopTheme);
+    const colorTheme = isPhoneLayout() ? readPhoneColorTheme() : desktopTheme;
     applyColorTheme(colorTheme);
-    persistColorTheme(colorTheme);
     setTheme(appearanceForColorTheme(colorTheme));
   }, [setTheme]);
 

@@ -3,44 +3,13 @@ import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
-import { useToast } from '@/components/ui/Toast';
-import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
-  useCreateCareerEducationMutation,
-  useCreateCareerExperienceMutation,
-  useCreateCareerProjectMutation,
-  useCreateCareerSkillMutation,
-  useDeleteCareerEducationMutation,
-  useDeleteCareerExperienceMutation,
-  useDeleteCareerProjectMutation,
-  useDeleteCareerSkillMutation,
-  useGetCareerEducationsQuery,
-  useGetCareerExperiencesQuery,
-  useGetCareerProjectsQuery,
-  useGetCareerSkillsQuery,
-} from '@/lib/services/careerApi';
-import { RTK_QUERY_FRESH_CACHE } from '@/lib/services/rtkQueryDefaults';
+  useCareerFoundation,
+  type CareerFoundation,
+} from '@/hooks/useCareerFoundation';
 
 export default function CareerProfileFoundationSection() {
-  const experiencesQuery = useGetCareerExperiencesQuery(
-    undefined,
-    RTK_QUERY_FRESH_CACHE,
-  );
-  const skillsQuery = useGetCareerSkillsQuery(undefined, RTK_QUERY_FRESH_CACHE);
-  const educationsQuery = useGetCareerEducationsQuery(
-    undefined,
-    RTK_QUERY_FRESH_CACHE,
-  );
-  const projectsQuery = useGetCareerProjectsQuery(
-    undefined,
-    RTK_QUERY_FRESH_CACHE,
-  );
-
-  const loading =
-    experiencesQuery.isLoading ||
-    skillsQuery.isLoading ||
-    educationsQuery.isLoading ||
-    projectsQuery.isLoading;
+  const foundation = useCareerFoundation();
 
   return (
     <section className="space-y-6">
@@ -57,28 +26,16 @@ export default function CareerProfileFoundationSection() {
         </p>
       </header>
 
-      {loading ? (
+      {foundation.isLoading ? (
         <div className="flex min-h-[120px] items-center justify-center">
           <Loader2 className="size-5 animate-spin text-muted-foreground" />
         </div>
       ) : (
         <div className="space-y-6">
-          <ExperienceBlock
-            items={experiencesQuery.data ?? []}
-            onChanged={() => void experiencesQuery.refetch()}
-          />
-          <SkillBlock
-            items={skillsQuery.data ?? []}
-            onChanged={() => void skillsQuery.refetch()}
-          />
-          <EducationBlock
-            items={educationsQuery.data ?? []}
-            onChanged={() => void educationsQuery.refetch()}
-          />
-          <ProjectBlock
-            items={projectsQuery.data ?? []}
-            onChanged={() => void projectsQuery.refetch()}
-          />
+          <ExperienceBlock foundation={foundation} />
+          <SkillBlock foundation={foundation} />
+          <EducationBlock foundation={foundation} />
+          <ProjectBlock foundation={foundation} />
         </div>
       )}
     </section>
@@ -86,38 +43,19 @@ export default function CareerProfileFoundationSection() {
 }
 
 function ExperienceBlock({
-  items,
-  onChanged,
+  foundation,
 }: {
-  items: Array<{
-    id: string;
-    company: string;
-    title: string;
-    isCurrent: boolean;
-  }>;
-  onChanged: () => void;
+  foundation: CareerFoundation;
 }) {
-  const { showToast } = useToast();
-  const [createItem, createState] = useCreateCareerExperienceMutation();
-  const [deleteItem, deleteState] = useDeleteCareerExperienceMutation();
+  const items = foundation.experiences;
   const [company, setCompany] = useState('');
   const [title, setTitle] = useState('');
 
   async function add() {
     if (!company.trim() || !title.trim()) return;
-    try {
-      await createItem({
-        company: company.trim(),
-        title: title.trim(),
-        isCurrent: false,
-      }).unwrap();
-      setCompany('');
-      setTitle('');
-      showToast('Experience added', 'success');
-      onChanged();
-    } catch (error) {
-      showToast(getApiErrorMessage(error, 'Could not add experience'), 'error');
-    }
+    if (!(await foundation.addExperience(company, title))) return;
+    setCompany('');
+    setTitle('');
   }
 
   return (
@@ -141,19 +79,8 @@ function ExperienceBlock({
                 </p>
               </div>
               <IconDelete
-                disabled={deleteState.isLoading}
-                onClick={async () => {
-                  try {
-                    await deleteItem(item.id).unwrap();
-                    showToast('Experience removed', 'success');
-                    onChanged();
-                  } catch (error) {
-                    showToast(
-                      getApiErrorMessage(error, 'Could not delete experience'),
-                      'error',
-                    );
-                  }
-                }}
+                disabled={foundation.busy}
+                onClick={() => void foundation.removeExperience(item.id)}
               />
             </li>
           ))
@@ -172,34 +99,24 @@ function ExperienceBlock({
           placeholder="Title"
           className={inputClass}
         />
-        <AddButton disabled={createState.isLoading} onClick={() => void add()} />
+        <AddButton disabled={foundation.busy} onClick={() => void add()} />
       </div>
     </FoundationCard>
   );
 }
 
 function SkillBlock({
-  items,
-  onChanged,
+  foundation,
 }: {
-  items: Array<{ id: string; name: string; proficiency: string | null }>;
-  onChanged: () => void;
+  foundation: CareerFoundation;
 }) {
-  const { showToast } = useToast();
-  const [createItem, createState] = useCreateCareerSkillMutation();
-  const [deleteItem, deleteState] = useDeleteCareerSkillMutation();
+  const items = foundation.skills;
   const [name, setName] = useState('');
 
   async function add() {
     if (!name.trim()) return;
-    try {
-      await createItem({ name: name.trim() }).unwrap();
-      setName('');
-      showToast('Skill added', 'success');
-      onChanged();
-    } catch (error) {
-      showToast(getApiErrorMessage(error, 'Could not add skill'), 'error');
-    }
+    if (!(await foundation.addSkill(name))) return;
+    setName('');
   }
 
   return (
@@ -212,19 +129,8 @@ function SkillBlock({
             <Button variant="none"
               key={item.id}
               type="button"
-              disabled={deleteState.isLoading}
-              onClick={async () => {
-                try {
-                  await deleteItem(item.id).unwrap();
-                  showToast('Skill removed', 'success');
-                  onChanged();
-                } catch (error) {
-                  showToast(
-                    getApiErrorMessage(error, 'Could not delete skill'),
-                    'error',
-                  );
-                }
-              }}
+              disabled={foundation.busy}
+              onClick={() => void foundation.removeSkill(item.id)}
               className="rounded-lg border border-border bg-muted/30 px-2.5 py-1 text-xs font-medium text-foreground hover:border-red-500/40 hover:text-red-500"
               title="Remove"
             >
@@ -247,44 +153,26 @@ function SkillBlock({
           placeholder="Skill name"
           className={inputClass}
         />
-        <AddButton disabled={createState.isLoading} onClick={() => void add()} />
+        <AddButton disabled={foundation.busy} onClick={() => void add()} />
       </div>
     </FoundationCard>
   );
 }
 
 function EducationBlock({
-  items,
-  onChanged,
+  foundation,
 }: {
-  items: Array<{
-    id: string;
-    institution: string;
-    degree: string | null;
-    field: string | null;
-  }>;
-  onChanged: () => void;
+  foundation: CareerFoundation;
 }) {
-  const { showToast } = useToast();
-  const [createItem, createState] = useCreateCareerEducationMutation();
-  const [deleteItem, deleteState] = useDeleteCareerEducationMutation();
+  const items = foundation.educations;
   const [institution, setInstitution] = useState('');
   const [degree, setDegree] = useState('');
 
   async function add() {
     if (!institution.trim()) return;
-    try {
-      await createItem({
-        institution: institution.trim(),
-        degree: degree.trim() || undefined,
-      }).unwrap();
-      setInstitution('');
-      setDegree('');
-      showToast('Education added', 'success');
-      onChanged();
-    } catch (error) {
-      showToast(getApiErrorMessage(error, 'Could not add education'), 'error');
-    }
+    if (!(await foundation.addEducation(institution, degree))) return;
+    setInstitution('');
+    setDegree('');
   }
 
   return (
@@ -307,19 +195,8 @@ function EducationBlock({
                 </p>
               </div>
               <IconDelete
-                disabled={deleteState.isLoading}
-                onClick={async () => {
-                  try {
-                    await deleteItem(item.id).unwrap();
-                    showToast('Education removed', 'success');
-                    onChanged();
-                  } catch (error) {
-                    showToast(
-                      getApiErrorMessage(error, 'Could not delete education'),
-                      'error',
-                    );
-                  }
-                }}
+                disabled={foundation.busy}
+                onClick={() => void foundation.removeEducation(item.id)}
               />
             </li>
           ))
@@ -338,39 +215,26 @@ function EducationBlock({
           placeholder="Degree (optional)"
           className={inputClass}
         />
-        <AddButton disabled={createState.isLoading} onClick={() => void add()} />
+        <AddButton disabled={foundation.busy} onClick={() => void add()} />
       </div>
     </FoundationCard>
   );
 }
 
 function ProjectBlock({
-  items,
-  onChanged,
+  foundation,
 }: {
-  items: Array<{ id: string; name: string; description: string | null }>;
-  onChanged: () => void;
+  foundation: CareerFoundation;
 }) {
-  const { showToast } = useToast();
-  const [createItem, createState] = useCreateCareerProjectMutation();
-  const [deleteItem, deleteState] = useDeleteCareerProjectMutation();
+  const items = foundation.projects;
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
 
   async function add() {
     if (!name.trim()) return;
-    try {
-      await createItem({
-        name: name.trim(),
-        description: description.trim() || undefined,
-      }).unwrap();
-      setName('');
-      setDescription('');
-      showToast('Project added', 'success');
-      onChanged();
-    } catch (error) {
-      showToast(getApiErrorMessage(error, 'Could not add project'), 'error');
-    }
+    if (!(await foundation.addProject(name, description))) return;
+    setName('');
+    setDescription('');
   }
 
   return (
@@ -391,19 +255,8 @@ function ProjectBlock({
                 </p>
               </div>
               <IconDelete
-                disabled={deleteState.isLoading}
-                onClick={async () => {
-                  try {
-                    await deleteItem(item.id).unwrap();
-                    showToast('Project removed', 'success');
-                    onChanged();
-                  } catch (error) {
-                    showToast(
-                      getApiErrorMessage(error, 'Could not delete project'),
-                      'error',
-                    );
-                  }
-                }}
+                disabled={foundation.busy}
+                onClick={() => void foundation.removeProject(item.id)}
               />
             </li>
           ))
@@ -422,7 +275,7 @@ function ProjectBlock({
           placeholder="Short description"
           className={inputClass}
         />
-        <AddButton disabled={createState.isLoading} onClick={() => void add()} />
+        <AddButton disabled={foundation.busy} onClick={() => void add()} />
       </div>
     </FoundationCard>
   );

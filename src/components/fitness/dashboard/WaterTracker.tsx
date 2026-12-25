@@ -53,7 +53,7 @@ export default function WaterTracker({
                 type="button"
                 disabled={isLogging}
                 onClick={() => void onAdd(amount)}
-                className="rounded-md border border-border bg-muted/40 px-2.5 py-2 text-xs font-semibold text-foreground transition hover:bg-muted disabled:opacity-50"
+                className="rounded-lg border border-border bg-muted/40 px-2.5 py-2 text-xs font-semibold text-foreground transition hover:bg-muted disabled:opacity-50"
               >
                 +{amount}ml
               </Button>

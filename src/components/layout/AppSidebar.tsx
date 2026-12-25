@@ -108,7 +108,7 @@ export default function AppSidebar() {
               if (!sidebarFixed) pin();
               window.setTimeout(() => searchRef.current?.focus(), 0);
             }}
-            className="flex w-full items-center justify-center rounded-2xl border border-sidebar-border bg-panel-elevated/60 py-2.5 text-sidebar-text transition-colors hover:bg-sidebar-hover-bg hover:text-sidebar-hover-fg"
+            className="flex w-full items-center justify-center rounded-2xl border border-sidebar-border bg-sidebar-hover-bg/60 py-2.5 text-sidebar-text transition-colors hover:bg-sidebar-hover-bg hover:text-sidebar-hover-fg"
           >
             <Search className="size-4" />
           </Button>
@@ -122,7 +122,7 @@ export default function AppSidebar() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Quick jump..."
-              className="w-full rounded-2xl border border-sidebar-border bg-panel-elevated/70 py-2.5 pl-9 pr-14 text-sm text-sidebar-brand outline-none transition placeholder:text-sidebar-muted focus:border-sidebar-active-border"
+              className="w-full rounded-2xl border border-sidebar-border bg-sidebar-hover-bg/60 py-2.5 pl-9 pr-14 text-sm text-sidebar-brand outline-none transition placeholder:text-sidebar-muted focus:border-sidebar-active-border"
             />
             <kbd className="pointer-events-none absolute right-2.5 top-1/2 inline-flex -translate-y-1/2 items-center rounded-md border border-sidebar-border bg-sidebar-bg px-1.5 py-0.5 text-[10px] font-semibold text-sidebar-muted">
               ⌘K

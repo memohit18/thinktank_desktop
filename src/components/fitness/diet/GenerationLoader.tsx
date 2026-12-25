@@ -1,6 +1,9 @@
 'use client';
 import Button from '@/components/ui/Button';
 
+import PhoneBuilding from '@/components/fitness/phone/PhoneBuilding';
+import { Hero, PhoneButton, StartHero } from '@/components/phone/kit';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Leaf, Loader2 } from 'lucide-react';
 import { DIET_GENERATION_STEPS } from '@/lib/fitness/diet/constants';
@@ -14,6 +17,7 @@ export default function GenerationLoader({
   isComplete = false,
   onViewPlan,
 }: GenerationLoaderProps) {
+  const isPhone = useIsMobileNav();
   const [stepIndex, setStepIndex] = useState(0);
   const [progress, setProgress] = useState(8);
 
@@ -39,6 +43,28 @@ export default function GenerationLoader({
       window.clearInterval(progressTimer);
     };
   }, [isComplete]);
+
+  if (isPhone) {
+    return isComplete ? (
+      <StartHero
+        icon={CheckCircle2}
+        title="Your diet plan is ready"
+        message="Seven days of meals and a grocery list."
+      >
+        <PhoneButton tone="ink" onClick={onViewPlan}>
+          Open diet plan
+        </PhoneButton>
+      </StartHero>
+    ) : (
+      <Hero tone="ink">
+        <PhoneBuilding
+          title="Making your diet plan"
+          message={DIET_GENERATION_STEPS[stepIndex]}
+          percent={progress}
+        />
+      </Hero>
+    );
+  }
 
   if (isComplete) {
     return (

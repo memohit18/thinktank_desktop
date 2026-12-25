@@ -4,10 +4,12 @@ import Button from '@/components/ui/Button';
 import { useEffect, useRef, useState } from 'react';
 import { Eraser, Send, Sparkles, X } from 'lucide-react';
 import ConversationHistory from '@/components/fitness/coach/ConversationHistory';
+import PhoneCoach from '@/components/fitness/phone/PhoneCoach';
 import PromptSuggestions from '@/components/fitness/coach/PromptSuggestions';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import type { AiChatMessage, AiHistoryItem } from '@/lib/fitness/coach/types';
 
-type ChatDrawerProps = {
+export type ChatDrawerProps = {
   open: boolean;
   messages: AiChatMessage[];
   history?: AiHistoryItem[];
@@ -34,6 +36,7 @@ export default function ChatDrawer({
   onRetry,
   onOpenHistory,
 }: ChatDrawerProps) {
+  const isPhone = useIsMobileNav();
   const [draft, setDraft] = useState('');
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -59,6 +62,27 @@ export default function ChatDrawer({
     setDraft('');
     await onSend(value);
   };
+
+  if (isPhone) {
+    return (
+      <PhoneCoach
+        messages={messages}
+        history={history}
+        isSending={isSending}
+        isHistoryLoading={isHistoryLoading}
+        onClose={onClose}
+        onSend={onSend}
+        onClear={onClear}
+        onDeleteTurn={onDeleteTurn}
+        onRetry={onRetry}
+        onOpenHistory={onOpenHistory}
+        draft={draft}
+        onDraft={setDraft}
+        onSubmit={() => void submit()}
+        bottomRef={bottomRef}
+      />
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-stretch sm:justify-end">

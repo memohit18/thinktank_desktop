@@ -146,7 +146,7 @@ export function useCareerResumes() {
         resumeId,
         context,
       }).unwrap();
-      showToast('Draft ready — review beside your current PDF', 'success');
+      showToast('Draft ready to review', 'success');
       return result;
     } catch (error) {
       showToast(

@@ -1,14 +1,13 @@
 'use client';
 import Button from '@/components/ui/Button';
 
-import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
-import { useToast } from '@/components/ui/Toast';
-import { useExclusiveAction } from '@/hooks/useExclusiveAction';
-import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
+import PhoneJobDetail from '@/components/career/phone/PhoneJobDetail';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
+import { useJobDetail } from '@/hooks/useJobDetail';
 import { htmlToPlainText } from '@/lib/job-agent/htmlToPlainText';
 import {
   fitBadgeClass,
@@ -21,48 +20,19 @@ import {
   presentSalary,
   presentSourceName,
 } from '@/lib/job-agent/jobPresentation';
-import {
-  useCreateJobApplicationMutation,
-  useCreateOutreachDraftMutation,
-  useGetCompanyIntelByJobQuery,
-  useGetJobMatchQuery,
-  useMatchJobSyncMutation,
-  useRecordJobExploreMutation,
-  useRefreshCompanyIntelMutation,
-} from '@/lib/services/jobAgentApi';
-import { RTK_QUERY_FRESH_CACHE } from '@/lib/services/rtkQueryDefaults';
 
 export default function CareerJobDetailPage({
   jobPostingId,
 }: {
   jobPostingId: string;
 }) {
-  const { showToast } = useToast();
-  const { isLocked, runExclusive } = useExclusiveAction({ cooldownMs: 500 });
-  const jobQuery = useGetJobMatchQuery(jobPostingId, RTK_QUERY_FRESH_CACHE);
-  const intelQuery = useGetCompanyIntelByJobQuery(
-    jobPostingId,
-    RTK_QUERY_FRESH_CACHE,
-  );
-  const [matchSync, matchState] = useMatchJobSyncMutation();
-  const [refreshIntel, refreshState] = useRefreshCompanyIntelMutation();
-  const [createDraft, draftState] = useCreateOutreachDraftMutation();
-  const [createApplication, applicationState] =
-    useCreateJobApplicationMutation();
-  const [recordExplore] = useRecordJobExploreMutation();
-  const exploredRef = useRef(false);
+  const job = useJobDetail(jobPostingId);
+  const { match, intel } = job;
+  const isPhone = useIsMobileNav();
 
-  useEffect(() => {
-    exploredRef.current = false;
-  }, [jobPostingId]);
+  if (isPhone) return <PhoneJobDetail job={job} />;
 
-  useEffect(() => {
-    if (!jobQuery.data || exploredRef.current) return;
-    exploredRef.current = true;
-    void recordExplore({ jobPostingId, channel: 'view_role' });
-  }, [jobPostingId, jobQuery.data, recordExplore]);
-
-  if (jobQuery.isLoading) {
+  if (job.isLoading) {
     return (
       <CareerModuleShell activeNav="jobs">
         <div className="flex min-h-[280px] items-center justify-center">
@@ -72,21 +42,19 @@ export default function CareerJobDetailPage({
     );
   }
 
-  if (jobQuery.isError || !jobQuery.data) {
+  if (!match) {
     return (
       <CareerModuleShell activeNav="jobs">
         <CareerApiErrorState
           title="Could not load job"
           message="This matched job could not be loaded."
-          onRetry={() => void jobQuery.refetch()}
+          onRetry={() => void job.refetch()}
         />
       </CareerModuleShell>
     );
   }
 
-  const match = jobQuery.data;
   const posting = match.jobPosting;
-  const intel = intelQuery.data;
   const fit = presentFit(match.recommendation, match.scoreTotal);
   const applyStatus = presentApplicationStatus(match);
   const alreadyApplied = applyStatus?.key === 'applied';
@@ -137,20 +105,8 @@ export default function CareerJobDetailPage({
           <div className="mt-3 flex flex-wrap gap-2">
             <Button variant="none"
               type="button"
-              disabled={isLocked || matchState.isLoading}
-              onClick={() => {
-                void runExclusive(async () => {
-                  try {
-                    await matchSync(posting.id).unwrap();
-                    showToast('Match refreshed', 'success');
-                  } catch (error) {
-                    showToast(
-                      getApiErrorMessage(error, 'Match failed'),
-                      'error',
-                    );
-                  }
-                });
-              }}
+              disabled={job.isRematching}
+              onClick={() => void job.rematch()}
               className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
             >
               Rematch
@@ -158,23 +114,8 @@ export default function CareerJobDetailPage({
             {intel ? (
               <Button variant="none"
                 type="button"
-                disabled={isLocked || refreshState.isLoading}
-                onClick={() => {
-                  void runExclusive(async () => {
-                    try {
-                      await refreshIntel({
-                        companyId: intel.id,
-                        jobPostingId: posting.id,
-                      }).unwrap();
-                      showToast('Intel refresh queued', 'success');
-                    } catch (error) {
-                      showToast(
-                        getApiErrorMessage(error, 'Intel refresh failed'),
-                        'error',
-                      );
-                    }
-                  });
-                }}
+                disabled={job.isRefreshingIntel}
+                onClick={() => void job.refreshIntel(intel.id)}
                 className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
               >
                 Refresh company intel
@@ -187,26 +128,8 @@ export default function CareerJobDetailPage({
             ) : (
               <Button variant="none"
                 type="button"
-                disabled={isLocked || applicationState.isLoading}
-                onClick={() => {
-                  void runExclusive(async () => {
-                    try {
-                      await createApplication({
-                        jobPostingId: posting.id,
-                      }).unwrap();
-                      showToast(
-                        'Application created — open Applications to prepare',
-                        'success',
-                      );
-                      void jobQuery.refetch();
-                    } catch (error) {
-                      showToast(
-                        getApiErrorMessage(error, 'Application create failed'),
-                        'error',
-                      );
-                    }
-                  });
-                }}
+                disabled={job.isPreparing}
+                onClick={() => void job.prepareApplication()}
                 className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
               >
                 {applyStatus?.key === 'in_progress'
@@ -259,12 +182,7 @@ export default function CareerJobDetailPage({
               href={posting.applyUrl || posting.sourceUrl || '#'}
               target="_blank"
               rel="noreferrer"
-              onClick={() => {
-                void recordExplore({
-                  jobPostingId: posting.id,
-                  channel: 'open_listing',
-                });
-              }}
+              onClick={job.openListing}
               className="mt-4 inline-block text-sm font-medium text-accent"
             >
               Open listing
@@ -277,9 +195,9 @@ export default function CareerJobDetailPage({
           <p className="mt-1 text-xs text-muted-foreground">
             Potential employees and verified referrals are shown separately.
           </p>
-          {intelQuery.isLoading ? (
+          {job.isIntelLoading ? (
             <p className="mt-3 text-sm text-muted-foreground">Loading intel…</p>
-          ) : intelQuery.isError || !intel ? (
+          ) : !intel ? (
             <p className="mt-3 text-sm text-muted-foreground">
               Intel unavailable yet. Open this job after company resolve, then
               refresh.
@@ -348,25 +266,8 @@ export default function CareerJobDetailPage({
                         </div>
                         <Button variant="none"
                           type="button"
-                          disabled={isLocked || draftState.isLoading}
-                          onClick={() => {
-                            void runExclusive(async () => {
-                              try {
-                                await createDraft({
-                                  jobPostingId: posting.id,
-                                  companyId: intel.id,
-                                  contactId: contact.id,
-                                  kind: 'job_specific',
-                                }).unwrap();
-                                showToast('Outreach draft created', 'success');
-                              } catch (error) {
-                                showToast(
-                                  getApiErrorMessage(error, 'Draft failed'),
-                                  'error',
-                                );
-                              }
-                            });
-                          }}
+                          disabled={job.isDrafting}
+                          onClick={() => void job.draftOutreach(intel.id, contact.id)}
                           className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-muted disabled:opacity-60"
                         >
                           Draft outreach

@@ -14,7 +14,7 @@ import GenerateButton from '@/components/fitness/transformation/GenerateButton';
 import type { FitnessProfile } from '@/lib/fitness/types';
 import { buildFitnessReviewSectionsFromProfile } from '@/lib/fitness/reviewLabels';
 
-type TransformationGenerateViewProps = {
+export type TransformationGenerateViewProps = {
   profile?: FitnessProfile | null;
   isGenerating?: boolean;
   onGenerate: () => void;

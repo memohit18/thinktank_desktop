@@ -47,7 +47,7 @@ export default function ImageUrlField({
 
   return (
     <div>
-      <p className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground max-lg:text-[13px] max-lg:normal-case max-lg:tracking-normal max-lg:text-foreground">
         {label}
       </p>
 

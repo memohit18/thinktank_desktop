@@ -15,8 +15,11 @@ import MealTabs from '@/components/fitness/meals/MealTabs';
 import NutritionSummary from '@/components/fitness/meals/NutritionSummary';
 import ReplaceMealDialog from '@/components/fitness/meals/ReplaceMealDialog';
 import WeeklyCalendar from '@/components/fitness/meals/WeeklyCalendar';
+import PhoneMeals from '@/components/fitness/phone/PhoneMeals';
+import { LoadingCards } from '@/components/phone/kit';
 import { useDailyCheckin } from '@/hooks/useDailyCheckin';
 import { useHydration } from '@/hooks/useHydration';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { useMealExecution } from '@/hooks/useMealExecution';
 import { useMeals } from '@/hooks/useMeals';
 import { useOnceLoader } from '@/hooks/useOnceLoader';
@@ -45,6 +48,8 @@ function pickMacro(
 }
 
 export default function MealsPage() {
+  const isPhone = useIsMobileNav();
+  const plan = useMeals();
   const {
     active,
     today,
@@ -66,7 +71,7 @@ export default function MealsPage() {
     activate,
     isGenerating,
     isActivating,
-  } = useMeals();
+  } = plan;
 
   const execution = useMealExecution();
   const checkin = useDailyCheckin();
@@ -136,7 +141,11 @@ export default function MealsPage() {
   if (showLoader) {
     return (
       <FitnessModuleShell activeNav="meals">
-        <LoadingSkeleton />
+        {isPhone ? (
+          <LoadingCards label="Loading meals" />
+        ) : (
+          <LoadingSkeleton />
+        )}
       </FitnessModuleShell>
     );
   }
@@ -148,6 +157,36 @@ export default function MealsPage() {
           title="Could not load meal plan"
           message="Meal planner data could not be loaded from the server. Retry when your connection is available."
           onRetry={() => void refreshAll()}
+        />
+      </FitnessModuleShell>
+    );
+  }
+
+  const pickProgress = (key: 'calories' | 'protein') => {
+    const fromCheckin = checkin.checkin?.[key];
+    const fromSummary = summary?.[key];
+    return {
+      current: pickMacro(
+        fromCheckin?.current,
+        fromSummary?.current,
+        fromCheckin?.goal,
+      ),
+      goal: pickGoal(fromCheckin?.goal, fromSummary?.goal),
+    };
+  };
+  const calories = pickProgress('calories');
+  const protein = pickProgress('protein');
+
+  if (isPhone) {
+    return (
+      <FitnessModuleShell activeNav="meals">
+        <PhoneMeals
+          plan={plan}
+          execution={execution}
+          checkin={checkin}
+          calories={calories}
+          protein={protein}
+          onRefresh={refreshAll}
         />
       </FitnessModuleShell>
     );
@@ -175,24 +214,10 @@ export default function MealsPage() {
         <MealHero
           today={today}
           active={active}
-          calories={pickMacro(
-            checkin.checkin?.calories.current,
-            summary?.calories.current,
-            checkin.checkin?.calories.goal,
-          )}
-          protein={pickMacro(
-            checkin.checkin?.protein.current,
-            summary?.protein.current,
-            checkin.checkin?.protein.goal,
-          )}
-          calorieGoal={pickGoal(
-            checkin.checkin?.calories.goal,
-            summary?.calories.goal,
-          )}
-          proteinGoal={pickGoal(
-            checkin.checkin?.protein.goal,
-            summary?.protein.goal,
-          )}
+          calories={calories.current}
+          protein={protein.current}
+          calorieGoal={calories.goal}
+          proteinGoal={protein.goal}
           mealsRemaining={
             today?.mealsRemaining ??
             summary?.mealsRemaining ??

@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import PhoneBuilding from '@/components/fitness/phone/PhoneBuilding';
+import PhoneFullScreen from '@/components/phone/PhoneFullScreen';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { Brain, Check, Circle, Loader2 } from 'lucide-react';
 
 const TASKS = [
@@ -10,7 +13,15 @@ const TASKS = [
   { id: 'recovery', label: 'Recovery Scheduling', delay: 3200 },
 ] as const;
 
+const PHONE_LABELS = {
+  metabolic: 'Daily energy needs',
+  macro: 'Protein, carbs and fats',
+  hypertrophy: 'Workout split',
+  recovery: 'Recovery days',
+};
+
 export default function ProcessingStep() {
+  const isPhone = useIsMobileNav();
   const [progress, setProgress] = useState(12);
   const [completedCount, setCompletedCount] = useState(0);
 
@@ -28,6 +39,20 @@ export default function ProcessingStep() {
       taskTimers.forEach((timer) => window.clearTimeout(timer));
     };
   }, []);
+
+  if (isPhone) {
+    return (
+      <PhoneFullScreen tone="ink">
+        <PhoneBuilding
+          title="Building your plan"
+          message="This takes a few seconds."
+          percent={progress}
+          steps={TASKS.map(({ id }) => ({ id, label: PHONE_LABELS[id] }))}
+          doneCount={completedCount}
+        />
+      </PhoneFullScreen>
+    );
+  }
 
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center py-10 text-center">

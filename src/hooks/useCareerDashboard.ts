@@ -151,7 +151,10 @@ export function useCareerDashboard() {
     'draft',
     'ready',
   ]);
-  const appsSubmitted = countBy(applications, ['submitted']);
+  const appsSubmitted = countBy(applications, [
+    'submitted',
+    'submitted_external',
+  ]);
 
   const agentsActive = countBy(executions, [
     'queued',
@@ -246,7 +249,7 @@ export function useCareerDashboard() {
   if (agentsAwaiting > 0) {
     attention.push({
       id: 'agent-approval',
-      title: `${agentsAwaiting} agent plan${agentsAwaiting === 1 ? '' : 's'} need a decision`,
+      title: `${agentsAwaiting} agent plan${agentsAwaiting === 1 ? ' needs' : 's need'} a decision`,
       detail: 'Approve or reject in Agent Workspace.',
       href: '/career/agents',
       tone: 'attention',
@@ -510,9 +513,17 @@ export function useCareerDashboard() {
       runningTasks,
       matchTotal: matchesQuery.data?.total ?? matches.length,
     },
+    counts: {
+      jobsFound: discoveredTotal,
+      matches: matchesQuery.data?.total ?? matches.length,
+      draftsToReview: outreachAwaiting,
+      applied: appsSubmitted,
+    },
     isLoading,
     isError: overviewQuery.isError && !composed,
     isFetching,
     refetch,
   };
 }
+
+export type CareerDashboardData = ReturnType<typeof useCareerDashboard>;

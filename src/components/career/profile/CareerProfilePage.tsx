@@ -1,9 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
+import PhoneCareerProfile from '@/components/career/phone/PhoneCareerProfile';
+import PhoneEditProfile from '@/components/career/phone/PhoneEditProfile';
+import { LoadingCards } from '@/components/phone/kit';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import CareerProfileCvSection from '@/components/career/profile/CareerProfileCvSection';
 import CareerProfileForm from '@/components/career/profile/CareerProfileForm';
 import CareerProfileFoundationSection from '@/components/career/profile/CareerProfileFoundationSection';
@@ -25,6 +30,38 @@ export default function CareerProfilePage() {
     submitProfile,
   } = useCareerProfile();
   const [editing, setEditing] = useState(false);
+  const isPhone = useIsMobileNav();
+  const view = useSearchParams().get('view');
+  const isPhoneEdit = isPhone && view === 'edit';
+
+  // Leaving the phone form drops what was not saved.
+  useEffect(() => {
+    if (isPhone && !isPhoneEdit) {
+      form.reset(getInitialCareerProfileFormValues(profile));
+    }
+  }, [form, isPhone, isPhoneEdit, profile]);
+
+  if (isPhone && (profile || !isError)) {
+    return (
+      <CareerModuleShell activeNav="profile">
+        {isLoading && !profile ? (
+          <LoadingCards label="Loading profile" />
+        ) : (
+          <PhoneCareerProfile
+            profile={hasCompletedCareerOnboarding(profile) ? profile : null}
+          />
+        )}
+        {isPhoneEdit && !(isLoading && !profile) ? (
+          <PhoneEditProfile
+            form={form}
+            isNew={!profile}
+            isSaving={isSaving}
+            onSubmit={submitProfile}
+          />
+        ) : null}
+      </CareerModuleShell>
+    );
+  }
 
   if (isLoading && profile === null) {
     return (

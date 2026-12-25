@@ -15,7 +15,7 @@ import type {
   TransformationHistoryMeta,
 } from '@/lib/fitness/transformation/types';
 
-type TransformationDashboardProps = {
+export type TransformationDashboardProps = {
   transformation: Transformation;
   history: TransformationHistoryItem[];
   historyMeta?: TransformationHistoryMeta;

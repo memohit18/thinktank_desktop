@@ -1,90 +1,33 @@
 'use client';
-import Button from '@/components/ui/Button';
 
-import { useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { Plus, Trash2 } from 'lucide-react';
 import DesignApiErrorState from '@/components/design/DesignApiErrorState';
+import PhoneDesigns from '@/components/design/phone/PhoneDesigns';
+import Button from '@/components/ui/Button';
 import OnceLoader from '@/components/ui/OnceLoader';
+import { useDesignList } from '@/hooks/useDesignList';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { formatDesignTimestamp } from '@/lib/design/format';
-import {
-  createLocalDraft,
-  deleteLocalDraft,
-  getLocalDraftsSnapshot,
-  isLocalDesignId,
-  parseLocalDraftItems,
-  subscribeLocalDrafts,
-} from '@/lib/design/localDrafts';
-import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
-import {
-  useDeleteDesignMutation,
-  useGetDesignsQuery,
-} from '@/lib/services/designApi';
+import { isLocalDesignId } from '@/lib/design/localDrafts';
 
 export default function DesignListPage() {
-  const router = useRouter();
-  const {
-    data,
-    isLoading,
-    isFetching,
-    isError,
-    refetch,
-  } = useGetDesignsQuery(undefined, { refetchOnMountOrArgChange: false });
-  const remoteItems = data ?? [];
-  const [deleteDesign, { isLoading: deleting }] = useDeleteDesignMutation();
-  const [actionError, setActionError] = useState<string | null>(null);
-  // This page stays mounted (RouteKeepAlive), so follow localStorage instead of
-  // reading it once: a draft saved to the account disappears without a reload.
-  // The server snapshot is null, so drafts appear right after hydration.
-  const draftsRaw = useSyncExternalStore(
-    subscribeLocalDrafts,
-    getLocalDraftsSnapshot,
-    () => null,
-  );
-  const localItems = useMemo(() => parseLocalDraftItems(draftsRaw), [draftsRaw]);
+  const isPhone = useIsMobileNav();
+  const list = useDesignList();
 
-  const items = useMemo(() => {
-    const remoteIds = new Set(remoteItems.map((item) => item.id));
-    const drafts = localItems.filter((item) => !remoteIds.has(item.id));
-    return [...drafts, ...remoteItems];
-  }, [localItems, remoteItems]);
+  if (isPhone) return <PhoneDesigns list={list} />;
 
-  const handleCreate = () => {
-    setActionError(null);
-    const draft = createLocalDraft({
-      name: 'Untitled design',
-      kind: 'HLD',
-    });
-    router.push(`/design/board/${draft.id}`);
-  };
+  const { items, isLoading, isFetching, create, actionError } = list;
 
-  const handleDelete = async (id: string, name: string) => {
+  const handleDelete = (id: string, name: string) => {
     const confirmed = window.confirm(
       `Delete “${name}”? This cannot be undone.`,
     );
-    if (!confirmed) {
-      return;
-    }
-
-    setActionError(null);
-
-    if (isLocalDesignId(id)) {
-      deleteLocalDraft(id);
-      return;
-    }
-
-    try {
-      await deleteDesign(id).unwrap();
-    } catch (error) {
-      setActionError(
-        getApiErrorMessage(error, 'Could not delete design. Try again.'),
-      );
-    }
+    if (confirmed) void list.remove(id);
   };
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+    <main className="min-h-0 flex-1 overflow-y-auto py-2 sm:p-6">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 sm:gap-6">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -102,8 +45,8 @@ export default function DesignListPage() {
 
           <Button variant="none"
             type="button"
-            onClick={handleCreate}
-            disabled={isLoading && data === undefined}
+            onClick={create}
+            disabled={isLoading && !list.hasLoaded}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             <Plus className="size-4" />
@@ -120,16 +63,16 @@ export default function DesignListPage() {
         <OnceLoader
           cacheKey="design-list"
           isLoading={isLoading}
-          hasContent={data !== undefined}
+          hasContent={list.hasLoaded}
           label="Loading designs…"
           className="min-h-[240px]"
         >
-        {isError && localItems.length === 0 ? (
+        {list.isError ? (
           <DesignApiErrorState
             title="Could not load designs"
             message="The Design API did not respond. Check that the service is running, then retry."
             isRetrying={isFetching}
-            onRetry={() => void refetch()}
+            onRetry={() => void list.refetch()}
           />
         ) : items.length === 0 ? (
           <section className="flex min-h-[280px] flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/40 px-6 text-center">
@@ -142,7 +85,7 @@ export default function DesignListPage() {
             </p>
             <Button variant="none"
               type="button"
-              onClick={handleCreate}
+              onClick={create}
               className="mt-5 inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted"
             >
               <Plus className="size-4" />
@@ -185,8 +128,8 @@ export default function DesignListPage() {
 
                       <Button variant="none"
                         type="button"
-                        onClick={() => void handleDelete(item.id, item.name)}
-                        disabled={deleting}
+                        onClick={() => handleDelete(item.id, item.name)}
+                        disabled={list.isDeleting}
                         aria-label={`Delete ${item.name}`}
                         className="rounded-lg p-2 text-muted-foreground opacity-70 transition-opacity hover:bg-muted hover:text-red-500 group-hover:opacity-100 disabled:opacity-40"
                       >

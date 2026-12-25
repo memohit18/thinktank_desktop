@@ -1,7 +1,26 @@
 'use client';
 import Button from '@/components/ui/Button';
 
-import { ArrowRight, Leaf, Sparkles, UtensilsCrossed } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarDays,
+  Leaf,
+  Salad,
+  Scale,
+  ShoppingBasket,
+  Sparkles,
+  UtensilsCrossed,
+} from 'lucide-react';
+import {
+  IconTile,
+  LIST_CLASS,
+  PhoneButton,
+  PhonePage,
+  ROW_CLASS,
+  RowText,
+  StartHero,
+} from '@/components/phone/kit';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import GenerateButton from '@/components/fitness/transformation/GenerateButton';
 
 type DietGenerateViewProps = {
@@ -27,10 +46,53 @@ const FEATURES = [
   },
 ] as const;
 
+const PHONE_FEATURES = [
+  {
+    icon: CalendarDays,
+    title: 'A week of meals',
+    hint: 'Mapped to your preferences',
+  },
+  { icon: Scale, title: 'Balanced plates', hint: 'Calories and macros add up' },
+  {
+    icon: ShoppingBasket,
+    title: 'Grocery list',
+    hint: 'With an estimated weekly cost',
+  },
+] as const;
+
 export default function DietGenerateView({
   isGenerating = false,
   onGenerate,
 }: DietGenerateViewProps) {
+  if (useIsMobileNav()) {
+    return (
+      <PhonePage>
+        <StartHero
+          icon={Salad}
+          title="Get your 7 day diet plan"
+          message="Breakfast to dinner, matched to your macros, budget and the foods you like."
+        >
+          <PhoneButton
+            tone="ink"
+            icon={Sparkles}
+            disabled={isGenerating}
+            onClick={onGenerate}
+          >
+            {isGenerating ? 'Generating' : 'Generate diet plan'}
+          </PhoneButton>
+        </StartHero>
+        <ul className={LIST_CLASS}>
+          {PHONE_FEATURES.map((feature) => (
+            <li key={feature.title} className={ROW_CLASS}>
+              <IconTile icon={feature.icon} />
+              <RowText title={feature.title} hint={feature.hint} />
+            </li>
+          ))}
+        </ul>
+      </PhonePage>
+    );
+  }
+
   return (
     <div className="space-y-8">
       <section className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8">

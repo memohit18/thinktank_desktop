@@ -10,13 +10,17 @@ import WorkoutHero from '@/components/fitness/workout/WorkoutHero';
 import WorkoutHistoryDrawer from '@/components/fitness/workout/WorkoutHistoryDrawer';
 import WorkoutPlayer from '@/components/fitness/workout/WorkoutPlayer';
 import WorkoutProgress from '@/components/fitness/workout/WorkoutProgress';
+import PhoneWorkout from '@/components/fitness/phone/PhoneWorkout';
+import { LoadingCards } from '@/components/phone/kit';
 import { useDailyCheckin } from '@/hooks/useDailyCheckin';
 import { useHydration } from '@/hooks/useHydration';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { useOnceLoader } from '@/hooks/useOnceLoader';
 import { useWorkoutExecution } from '@/hooks/useWorkoutExecution';
 import { useWorkoutHistory } from '@/hooks/useWorkoutHistory';
 
 export default function WorkoutPage() {
+  const isPhone = useIsMobileNav();
   const workout = useWorkoutExecution();
   const history = useWorkoutHistory();
   const checkin = useDailyCheckin();
@@ -34,11 +38,27 @@ export default function WorkoutPage() {
   if (showLoader) {
     return (
       <FitnessModuleShell activeNav="workout">
-        <div className="animate-pulse space-y-4">
-          <div className="h-40 rounded-2xl bg-muted" />
-          <div className="h-56 rounded-2xl bg-muted" />
-          <div className="h-40 rounded-2xl bg-muted" />
-        </div>
+        {isPhone ? (
+          <LoadingCards label="Loading your workout" />
+        ) : (
+          <div className="animate-pulse space-y-4">
+            <div className="h-40 rounded-2xl bg-muted" />
+            <div className="h-56 rounded-2xl bg-muted" />
+            <div className="h-40 rounded-2xl bg-muted" />
+          </div>
+        )}
+      </FitnessModuleShell>
+    );
+  }
+
+  if (isPhone) {
+    return (
+      <FitnessModuleShell activeNav="workout">
+        <PhoneWorkout
+          workout={workout}
+          history={history}
+          onFinished={() => void checkin.refresh()}
+        />
       </FitnessModuleShell>
     );
   }

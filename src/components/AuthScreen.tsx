@@ -1,251 +1,46 @@
 'use client';
 import Button from '@/components/ui/Button';
 
-import { useRouter, useSearchParams } from 'next/navigation';
-import { FormEvent, useEffect, useState } from 'react';
 import AuthLayout, {
   AuthCard,
   AuthDivider,
 } from '@/components/auth/AuthLayout';
 import AuthModeToggle from '@/components/auth/AuthModeToggle';
+import PhoneAuthScreen from '@/components/auth/phone/PhoneAuthScreen';
 import GoogleSignInButton from '@/components/GoogleSignInButton';
-import { useToast } from '@/components/ui/Toast';
-import { useAuth } from '@/providers/AuthProvider';
-import { getRefreshToken, setAuthTokens } from '@/lib/auth/cookies';
-import {
-  refreshAccessToken,
-  scheduleProactiveTokenRefresh,
-} from '@/lib/auth/refreshToken';
-import { isRefreshTokenValid } from '@/lib/auth/token';
-import { extractAuthTokens } from '@/lib/auth/types';
-import {
-  useGoogleLoginMutation,
-  useGoogleSignupMutation,
-  useLoginMutation,
-  useSignupMutation,
-} from '@/lib/services/authApi';
-import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
+import { useAuthForm } from '@/hooks/useAuthForm';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 
 const inputClassName =
   'auth-input w-full rounded-lg border px-3 py-2.5 text-sm outline-none transition-colors disabled:opacity-60';
 
-/** Tokens arrived, but the browser refused to store the login cookies. */
-class SessionNotSavedError extends Error {}
-
-function getAuthErrorMessage(error: unknown, fallback: string) {
-  if (error instanceof SessionNotSavedError) {
-    return 'Your browser didn’t save the login. Check that cookies are allowed and the address starts with https://, then try again.';
-  }
-  return getApiErrorMessage(error, fallback);
+export default function AuthScreen() {
+  return useIsMobileNav() ? <PhoneAuthScreen /> : <DesktopAuthScreen />;
 }
 
-export default function AuthScreen() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const { showToast } = useToast();
-  const { syncSessionFromCookies } = useAuth();
-  const [login, { isLoading: isLoggingIn }] = useLoginMutation();
-  const [signup, { isLoading: isSigningUp }] = useSignupMutation();
-  const [googleLogin, { isLoading: isGoogleLoggingIn }] =
-    useGoogleLoginMutation();
-  const [googleSignup, { isLoading: isGoogleSigningUp }] =
-    useGoogleSignupMutation();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isRestoringSession, setIsRestoringSession] = useState(false);
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
-
-  useEffect(() => {
-    if (searchParams.get('mode') === 'signup') {
-      setMode('signup');
-    }
-  }, [searchParams]);
-
-  // If access expired but refresh cookie is still valid, restore via
-  // auth-service POST /auth/refresh and bounce back to the redirect target.
-  useEffect(() => {
-    let cancelled = false;
-
-    async function restoreFromRefreshCookie() {
-      const refreshToken = getRefreshToken();
-      if (!refreshToken || !isRefreshTokenValid(refreshToken)) return;
-
-      setIsRestoringSession(true);
-      const access = await refreshAccessToken({ redirectOnFailure: false });
-      if (cancelled) return;
-
-      if (!access) {
-        setIsRestoringSession(false);
-        return;
-      }
-
-      scheduleProactiveTokenRefresh();
-      syncSessionFromCookies();
-      const redirectTo = searchParams.get('redirect') || '/dashboard';
-      router.replace(redirectTo);
-    }
-
-    void restoreFromRefreshCookie();
-    return () => {
-      cancelled = true;
-    };
-  }, [router, searchParams, syncSessionFromCookies]);
-
-  function startSession(tokens: { access: string; refresh: string }) {
-    setAuthTokens(tokens.access, tokens.refresh);
-    // Reads the cookies back; without them the redirect bounces to this page.
-    if (!syncSessionFromCookies()) throw new SessionNotSavedError();
-    scheduleProactiveTokenRefresh();
-  }
-
-  async function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (isSubmitting || isLoggingIn) return;
-
-    setIsSubmitting(true);
-    setErrorMessage('');
-
-    try {
-      const response = await login({ email, password }).unwrap();
-      const tokens = extractAuthTokens(response);
-
-      startSession(tokens);
-      showToast('Login successful!');
-
-      const redirectTo = searchParams.get('redirect') || '/dashboard';
-      router.push(redirectTo);
-    } catch (error) {
-      const message = getAuthErrorMessage(
-        error,
-        'Login failed. Please check your credentials and try again.',
-      );
-
-      setErrorMessage(message);
-      showToast(message, 'error');
-      setIsSubmitting(false);
-    }
-  }
-
-  async function handleSignupSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (isSubmitting || isSigningUp) return;
-
-    setErrorMessage('');
-
-    if (password !== confirmPassword) {
-      const message = 'Passwords do not match.';
-      setErrorMessage(message);
-      showToast(message, 'error');
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      const response = await signup({
-        name: name.trim(),
-        email: email.trim(),
-        password,
-      }).unwrap();
-
-      try {
-        const tokens = extractAuthTokens(response);
-        startSession(tokens);
-        showToast('Account created successfully!');
-        router.push('/dashboard');
-        return;
-      } catch (error) {
-        if (error instanceof SessionNotSavedError) throw error;
-        showToast('Account created! Please sign in with your credentials.');
-        setMode('login');
-        setPassword('');
-        setConfirmPassword('');
-        setIsSubmitting(false);
-      }
-    } catch (error) {
-      const message = getAuthErrorMessage(
-        error,
-        'Sign up failed. Please check your details and try again.',
-      );
-
-      setErrorMessage(message);
-      showToast(message, 'error');
-      setIsSubmitting(false);
-    }
-  }
-
-  async function completeGoogleSession(
-    idToken: string,
-    successMessage: string,
-  ) {
-    const response = await googleLogin({ idToken }).unwrap();
-    const tokens = extractAuthTokens(response);
-
-    startSession(tokens);
-    showToast(successMessage);
-
-    const redirectTo = searchParams.get('redirect') || '/dashboard';
-    router.push(redirectTo);
-  }
-
-  async function handleGoogleSuccess(idToken: string) {
-    if (
-      isSubmitting ||
-      isLoggingIn ||
-      isSigningUp ||
-      isGoogleLoggingIn ||
-      isGoogleSigningUp
-    ) {
-      return;
-    }
-
-    setIsSubmitting(true);
-    setErrorMessage('');
-
-    try {
-      if (mode === 'signup') {
-        await googleSignup({ idToken }).unwrap();
-        await completeGoogleSession(idToken, 'Account created successfully!');
-        return;
-      }
-
-      await completeGoogleSession(idToken, 'Login successful!');
-    } catch (error) {
-      const message = getAuthErrorMessage(
-        error,
-        mode === 'signup'
-          ? 'Google sign up failed. Please try again.'
-          : 'Google sign in failed. Please try again.',
-      );
-
-      setErrorMessage(message);
-      showToast(message, 'error');
-      setIsSubmitting(false);
-    }
-  }
-
-  function handleGoogleError() {
-    const message =
-      'Google sign-in isn’t available in this preview. Use email here, or open http://localhost:3000 in Chrome/Safari.';
-    setErrorMessage(message);
-    showToast(message, 'error');
-  }
-
+function DesktopAuthScreen() {
+  const {
+    mode,
+    setMode,
+    name,
+    setName,
+    email,
+    setEmail,
+    password,
+    setPassword,
+    confirmPassword,
+    setConfirmPassword,
+    showPassword,
+    setShowPassword,
+    errorMessage,
+    isBusy,
+    isRestoringSession,
+    handleLoginSubmit,
+    handleSignupSubmit,
+    handleGoogleSuccess,
+    handleGoogleError,
+  } = useAuthForm();
   const isLogin = mode === 'login';
-  const isBusy =
-    isSubmitting ||
-    isLoggingIn ||
-    isSigningUp ||
-    isGoogleLoggingIn ||
-    isGoogleSigningUp ||
-    isRestoringSession;
 
   if (isRestoringSession) {
     return (

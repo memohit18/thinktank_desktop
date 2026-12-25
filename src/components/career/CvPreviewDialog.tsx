@@ -37,7 +37,7 @@ export default function CvPreviewDialog({
   if (!open || !fileUrl) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
+    <div className="ui-overlay fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
       <Button variant="none"
         type="button"
         aria-label="Close CV preview"
@@ -49,7 +49,7 @@ export default function CvPreviewDialog({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative z-10 flex h-[min(88vh,920px)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+        className="ui-sheet relative z-10 flex h-[min(88vh,920px)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
       >
         <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
           <div className="min-w-0">

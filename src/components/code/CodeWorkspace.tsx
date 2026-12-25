@@ -1,39 +1,20 @@
 'use client';
-import Button from '@/components/ui/Button';
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import CodeEditor from '@/components/code/CodeEditor';
 import QuestionSubmissionsPanel from '@/components/code/QuestionSubmissionsPanel';
 import QuestionTestResultsPanel from '@/components/code/QuestionTestResultsPanel';
+import Button from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
-import { useProblemProgress } from '@/hooks/useProblemProgress';
-import {
-  analyzePythonComplexity,
-  estimateBeatsPercent,
-} from '@/lib/code/analyzePythonComplexity';
-import {
-  executePython,
-  formatExecutionError,
-  preloadPyodide,
-  type ExecutionResult,
-} from '@/lib/code/runPython';
+import type { CodeRunner } from '@/hooks/useCodeRunner';
+import { estimateBeatsPercent } from '@/lib/code/analyzePythonComplexity';
 import { formatDisplayValue } from '@/lib/code/formatDisplayValue';
-import { formatExpectedTestOutput } from '@/lib/code/testCaseComparison';
 import type { CodeQuestion } from '@/lib/code/questions';
-import { buildSubmissionPayload } from '@/lib/code/submissionMapper';
-import type { QuestionSubmission } from '@/lib/code/submissionTypes';
-import {
-  loadSubmissionTestResults,
-  saveSubmissionTestResults,
-} from '@/lib/code/submissionTestResultsStorage';
-import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
-import {
-  useGetQuestionSubmissionsQuery,
-  useSubmitQuestionMutation,
-} from '@/lib/services/problemsApi';
+import { formatExpectedTestOutput } from '@/lib/code/testCaseComparison';
 
 type CodeWorkspaceProps = {
   question: CodeQuestion;
+  runner: CodeRunner;
 };
 
 type LeftPanelTab = 'question' | 'submissions' | 'test-results';
@@ -88,73 +69,40 @@ function formatLikes(likes: number) {
   return String(likes);
 }
 
-export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
+export default function CodeWorkspace({
+  question,
+  runner,
+}: CodeWorkspaceProps) {
   const editorRef = useRef<HTMLDivElement>(null);
-  const { updateStatus } = useProblemProgress();
   const { showToast } = useToast();
-  const [submitQuestion] = useSubmitQuestionMutation();
-  const [code, setCode] = useState(question.starterCode);
-  const [isRunning, setIsRunning] = useState(false);
-  const [result, setResult] = useState<ExecutionResult | null>(null);
+  const {
+    code,
+    setCode,
+    resetCode,
+    loadSubmissionCode,
+    isRunning,
+    isRuntimeReady,
+    runtimeError,
+    run,
+    submit,
+    result,
+    allPassed,
+    analyzedComplexity,
+    latestSubmission,
+    hasTestResults,
+  } = runner;
   const [activeCaseIndex, setActiveCaseIndex] = useState(0);
-  const [isRuntimeReady, setIsRuntimeReady] = useState(false);
-  const [runtimeError, setRuntimeError] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [leftPanel, setLeftPanel] = useState<LeftPanelTab>('question');
-  const [latestTestResults, setLatestTestResults] =
-    useState<Pick<
-      QuestionSubmission,
-      | 'submissionId'
-      | 'status'
-      | 'passedTestCases'
-      | 'totalTestCases'
-      | 'failureReason'
-      | 'testCases'
-    > | null>(null);
-
-  const { data: submissionsPreview } = useGetQuestionSubmissionsQuery(
-    { questionId: question.number, page: 1, limit: 1 },
-    { refetchOnMountOrArgChange: true },
-  );
-  const hasSubmitted = (submissionsPreview?.meta.total ?? 0) > 0;
-  const isTestResultsUnlocked = hasSubmitted || Boolean(latestTestResults?.testCases?.length);
-
   const activeCase = question.testCases[activeCaseIndex];
   const activeRunResult = activeCase
     ? result?.testResults.find((item) => item.id === activeCase.id)
     : undefined;
 
   useEffect(() => {
-    setCode(question.starterCode);
-    setResult(null);
     setActiveCaseIndex(0);
     setLeftPanel('question');
-    setLatestTestResults(loadSubmissionTestResults(question.number));
-    updateStatus(question.slug, 'in_progress');
-  }, [question.id, question.number, question.slug, question.starterCode, updateStatus]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    preloadPyodide();
-    getRuntimeReady()
-      .then(() => {
-        if (!cancelled) {
-          setIsRuntimeReady(true);
-          setRuntimeError('');
-        }
-      })
-      .catch((error) => {
-        if (!cancelled) {
-          setIsRuntimeReady(false);
-          setRuntimeError(formatExecutionError(error));
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  }, [question.id]);
 
   useEffect(() => {
     function onFullscreenChange() {
@@ -166,81 +114,8 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
       document.removeEventListener('fullscreenchange', onFullscreenChange);
   }, []);
 
-  async function getRuntimeReady() {
-    const { getPyodide } = await import('@/lib/code/runPython');
-    await getPyodide();
-  }
-
-  async function handleRunCode() {
-    if (isRunning) return;
-
-    setIsRunning(true);
-
-    try {
-      const executionResult = await executePython(code, question.testCases);
-      setResult(executionResult);
-    } catch (error) {
-      setResult({
-        consoleOutput: formatExecutionError(error),
-        compileError: formatExecutionError(error),
-        testResults: question.testCases.map((testCase) => ({
-          id: testCase.id,
-          passed: false,
-          expected: formatExpectedTestOutput(testCase),
-          actual: formatExecutionError(error),
-          status: 'runtime_error',
-          error: 'Execution failed',
-          message: formatExecutionError(error),
-        })),
-        executionTimeMs: 0,
-      });
-    } finally {
-      setIsRunning(false);
-    }
-  }
-
-  async function recordSubmission() {
-    const submission = buildSubmissionPayload(code, 'python');
-
-    try {
-      const result = await submitQuestion({
-        questionId: question.number,
-        body: submission,
-      }).unwrap();
-
-      const testResultSnapshot = {
-        submissionId: result.submissionId,
-        status: result.status,
-        passedTestCases: result.passedTestCases,
-        totalTestCases: result.totalTestCases,
-        failureReason: result.failureReason,
-        testCases: result.testCases,
-      };
-
-      setLatestTestResults(testResultSnapshot);
-      saveSubmissionTestResults(question.number, result);
-
-      if (result.status === 'Accepted') {
-        showToast('Submission accepted!');
-      } else {
-        showToast(`Submission recorded: ${result.status}`, 'error');
-      }
-
-      // Keep the current left pane stable on submit to avoid layout shifts.
-      // The bottom testcase panel already updates immediately with fresh results.
-      if (leftPanel === 'test-results' && result.testCases?.length) {
-        setLeftPanel('test-results');
-      }
-    } catch (error) {
-      showToast(
-        getApiErrorMessage(error, 'Failed to submit solution.'),
-        'error',
-      );
-    }
-  }
-
   function handleTestResultsTabClick() {
-    if (!isTestResultsUnlocked) {
+    if (!hasTestResults) {
       showToast(
         'Submit your solution at least once to view all test case results.',
         'error',
@@ -249,57 +124,6 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
     }
 
     setLeftPanel('test-results');
-  }
-
-  async function handleSubmit() {
-    if (isRunning) return;
-
-    setIsRunning(true);
-
-    try {
-      const executionResult = await executePython(code, question.testCases);
-      setResult(executionResult);
-      await recordSubmission();
-
-      const passed =
-        !executionResult.compileError &&
-        executionResult.testResults.every((test) => test.passed);
-      if (passed) {
-        updateStatus(question.slug, 'solved');
-      }
-    } catch (error) {
-      const executionResult: ExecutionResult = {
-        consoleOutput: formatExecutionError(error),
-        compileError: formatExecutionError(error),
-        testResults: question.testCases.map((testCase) => ({
-          id: testCase.id,
-          passed: false,
-          expected: formatExpectedTestOutput(testCase),
-          actual: formatExecutionError(error),
-          status: 'runtime_error',
-          error: 'Execution failed',
-          message: formatExecutionError(error),
-        })),
-        executionTimeMs: 0,
-      };
-      setResult(executionResult);
-      await recordSubmission();
-    } finally {
-      setIsRunning(false);
-    }
-  }
-
-  function handleResetCode() {
-    setCode(question.starterCode);
-    setResult(null);
-    setActiveCaseIndex(0);
-  }
-
-  function handleLoadSubmissionCode(submissionCode: string) {
-    setCode(submissionCode);
-    setResult(null);
-    setActiveCaseIndex(0);
-    showToast('Submission loaded into editor.');
   }
 
   function toggleFullscreen() {
@@ -313,16 +137,6 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
     void editorRef.current.requestFullscreen();
   }
 
-  const passedCount =
-    result?.testResults.filter((test) => test.passed).length ?? 0;
-  const allPassed =
-    result !== null &&
-    !result.compileError &&
-    passedCount === question.testCases.length;
-  const analyzedComplexity = useMemo(
-    () => analyzePythonComplexity(code),
-    [code],
-  );
   const beatsPercent = result
     ? estimateBeatsPercent(
         analyzedComplexity.time,
@@ -370,7 +184,7 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
             </PanelTab>
             <PanelTab
               active={leftPanel === 'test-results'}
-              locked={!isTestResultsUnlocked}
+              locked={!hasTestResults}
               onClick={handleTestResultsTabClick}
             >
               Test Results
@@ -508,17 +322,20 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
               <QuestionSubmissionsPanel
                 questionId={question.number}
                 active={leftPanel === 'submissions'}
-                onLoadCode={handleLoadSubmissionCode}
+                onLoadCode={(submissionCode) => {
+                  loadSubmissionCode(submissionCode);
+                  setActiveCaseIndex(0);
+                }}
               />
             </div>
           ) : (
             <div className="h-full overflow-hidden p-4 lg:p-5">
               <QuestionTestResultsPanel
-                status={latestTestResults?.status ?? '—'}
-                passedTestCases={latestTestResults?.passedTestCases ?? 0}
-                totalTestCases={latestTestResults?.totalTestCases ?? 0}
-                failureReason={latestTestResults?.failureReason}
-                testCases={latestTestResults?.testCases ?? []}
+                status={latestSubmission?.status ?? '—'}
+                passedTestCases={latestSubmission?.passedTestCases ?? 0}
+                totalTestCases={latestSubmission?.totalTestCases ?? 0}
+                failureReason={latestSubmission?.failureReason}
+                testCases={latestSubmission?.testCases ?? []}
               />
             </div>
           )}
@@ -540,7 +357,10 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
                 <Button variant="none"
                   type="button"
                   aria-label="Reset to starter code"
-                  onClick={handleResetCode}
+                  onClick={() => {
+                    resetCode();
+                    setActiveCaseIndex(0);
+                  }}
                   className="flex size-8 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-white/10 hover:text-neutral-200"
                   title="Reset"
                 >
@@ -802,7 +622,7 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
                 <div className="grid grid-cols-2 gap-2">
                   <Button variant="none"
                     type="button"
-                    onClick={handleRunCode}
+                    onClick={run}
                     disabled={isRunning || !isRuntimeReady}
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-muted px-2.5 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted/80 disabled:cursor-not-allowed disabled:opacity-60"
                   >
@@ -815,7 +635,7 @@ export default function CodeWorkspace({ question }: CodeWorkspaceProps) {
                   </Button>
                   <Button variant="none"
                     type="button"
-                    onClick={handleSubmit}
+                    onClick={submit}
                     disabled={isRunning || !isRuntimeReady}
                     className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 py-2 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 dark:text-black"
                   >

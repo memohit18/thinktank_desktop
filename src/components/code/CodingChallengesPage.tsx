@@ -1,27 +1,23 @@
 'use client';
-import Button from '@/components/ui/Button';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
-import type { ProblemListItem } from '@/lib/code/problemTypes';
+import { useState } from 'react';
 import type { CodeQuestion } from '@/lib/code/questions';
-import type { UserProgressItem, UserProgressStatus } from '@/lib/code/userProgressTypes';
-import { categoryToSlug, titleToSlug } from '@/lib/code/questionMappers';
-import { useGetProblemsQuery, useGetQuestionFiltersQuery } from '@/lib/services/problemsApi';
-import {
-  useGetUserProgressFiltersQuery,
-  useGetUserProgressQuery,
-} from '@/lib/services/userProgressApi';
+import type { UserProgressStatus } from '@/lib/code/userProgressTypes';
 import BulkUploadModal from '@/components/code/BulkUploadModal';
 import ProgressOverview from '@/components/code/ProgressOverview';
 import RoadmapModal from '@/components/code/RoadmapModal';
+import PhoneProblems from '@/components/code/phone/PhoneProblems';
+import Button from '@/components/ui/Button';
 import DataTable, { type DataTableColumn } from '@/components/ui/DataTable';
 import Pagination from '@/components/ui/Pagination';
 import Select from '@/components/ui/Select';
-import { useOnceLoader } from '@/hooks/useOnceLoader';
-
-const PAGE_SIZE = 20;
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
+import {
+  PAGE_SIZE,
+  useProblemList,
+  type ChallengeRow,
+} from '@/hooks/useProblemList';
 
 const TABLE_COLUMNS: DataTableColumn[] = [
   { key: 'status', label: 'ST' },
@@ -34,214 +30,34 @@ const TABLE_COLUMNS: DataTableColumn[] = [
 ];
 
 export default function CodingChallengesPage() {
-  const router = useRouter();
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [category, setCategory] = useState('all');
-  const [difficulty, setDifficulty] = useState('all');
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
   const [showBulkUpload, setShowBulkUpload] = useState(false);
   const [showRoadmapModal, setShowRoadmapModal] = useState(false);
-  const [progressStatus, setProgressStatus] = useState('all');
+  const isPhone = useIsMobileNav();
+  const list = useProblemList();
 
-  const usesProgressList = ['Attempted', 'Solved', 'Revised', 'Mastered'].includes(
-    progressStatus,
-  );
-  const notStartedMode = progressStatus === 'Not Started';
+  if (isPhone) return <PhoneProblems list={list} />;
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedQuery(query), 300);
-    return () => window.clearTimeout(timer);
-  }, [query]);
-
-  const { data: filters } = useGetQuestionFiltersQuery();
-  const { data: progressFilters } = useGetUserProgressFiltersQuery();
   const {
-    data: allProgressData,
-    isLoading: isProgressLoading,
-    isError: isProgressError,
-    isFetching: isProgressFetching,
-  } = useGetUserProgressQuery({}, { refetchOnMountOrArgChange: false });
-
-  const problemQueryParams = useMemo(
-    () => ({
-      category: category === 'all' ? undefined : category,
-      difficulty: difficulty === 'all' ? undefined : difficulty,
-      tags: selectedTags.length > 0 ? selectedTags.join(',') : undefined,
-      search: debouncedQuery || undefined,
-      page: notStartedMode ? 1 : page,
-      limit: notStartedMode ? 200 : PAGE_SIZE,
-    }),
-    [category, difficulty, selectedTags, debouncedQuery, page, notStartedMode],
-  );
-
-  const { data, isLoading, isError, isFetching } = useGetProblemsQuery(
-    problemQueryParams,
-    { refetchOnMountOrArgChange: false },
-  );
-
-  const showProblemsLoader = useOnceLoader(
-    'coding-challenges',
-    usesProgressList ? isProgressLoading : isLoading,
-    usesProgressList ? Boolean(allProgressData) : data !== undefined,
-  );
-
-  const progressByQuestionId = useMemo(() => {
-    const map = new Map(
-      (allProgressData?.items ?? []).map((item) => [item.questionId, item]),
-    );
-    return map;
-  }, [allProgressData?.items]);
-
-  const countsByStatus = useMemo(() => {
-    const base =
-      progressFilters?.countsByStatus ??
-      allProgressData?.filters.countsByStatus;
-
-    if (base) {
-      return {
-        'Not Started': base['Not Started'] ?? 0,
-        Attempted: base.Attempted ?? 0,
-        Solved: base.Solved ?? 0,
-        Revised: base.Revised ?? 0,
-        Mastered: base.Mastered ?? 0,
-      } satisfies Record<UserProgressStatus, number>;
-    }
-
-    return {
-      'Not Started': 0,
-      Attempted: 0,
-      Solved: 0,
-      Revised: 0,
-      Mastered: 0,
-    } satisfies Record<UserProgressStatus, number>;
-  }, [progressFilters, allProgressData?.filters.countsByStatus]);
-
-  const completedCount =
-    countsByStatus.Solved + countsByStatus.Revised + countsByStatus.Mastered;
-
-  const progressItemsForList = useMemo(() => {
-    if (!usesProgressList) return [];
-    const items = allProgressData?.items ?? [];
-    if (progressStatus === 'all') return items;
-    return items.filter((item) => item.status === progressStatus);
-  }, [allProgressData?.items, usesProgressList, progressStatus]);
-
-  const questions = useMemo(() => {
-    if (usesProgressList) {
-      const pagedItems = progressItemsForList.slice(
-        (page - 1) * PAGE_SIZE,
-        page * PAGE_SIZE,
-      );
-      return pagedItems.map((item) => mapProgressItemToRow(item));
-    }
-
-    if (!data?.items) return [];
-
-    const unstartedItems = notStartedMode
-      ? data.items.filter((item) => !progressByQuestionId.has(item.id))
-      : data.items;
-
-    const pagedItems = notStartedMode
-      ? unstartedItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-      : unstartedItems;
-
-    return pagedItems.map((item) => {
-      const progress = progressByQuestionId.get(item.id);
-      return mapProblemItemToRow(item, progress);
-    });
-  }, [
-    usesProgressList,
-    progressItemsForList,
-    data?.items,
-    notStartedMode,
-    page,
-    progressByQuestionId,
-  ]);
-
-  const notStartedTotal = useMemo(() => {
-    if (!data?.items || !notStartedMode) return 0;
-    return data.items.filter((item) => !progressByQuestionId.has(item.id)).length;
-  }, [data?.items, notStartedMode, progressByQuestionId]);
-
-  const totalPages = usesProgressList
-    ? Math.max(1, Math.ceil(progressItemsForList.length / PAGE_SIZE))
-    : notStartedMode
-      ? Math.max(1, Math.ceil(notStartedTotal / PAGE_SIZE))
-      : (data?.totalPages ?? Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE)));
-  const categoryCount = useMemo(() => {
-    if (!data?.items?.length) return 0;
-    return new Set(data.items.map((item) => item.category)).size;
-  }, [data?.items]);
-  const currentPage = Math.min(page, totalPages);
-
-  function handleToggleTag(tag: string) {
-    setSelectedTags((current) => {
-      if (current.includes(tag)) {
-        return current.filter((item) => item !== tag);
-      }
-      return [...current, tag];
-    });
-    setPage(1);
-  }
-
-  function handleClearFilters() {
-    setCategory('all');
-    setDifficulty('all');
-    setSelectedTags([]);
-    setQuery('');
-    setProgressStatus('all');
-    setPage(1);
-  }
-
-  const hasActiveFilters =
-    category !== 'all' ||
-    difficulty !== 'all' ||
-    selectedTags.length > 0 ||
-    query.length > 0 ||
-    progressStatus !== 'all';
-
-  const categoryOptions = useMemo(
-    () => [
-      { value: 'all', label: 'All categories' },
-      ...(filters?.categories.map((item) => ({ value: item, label: item })) ?? []),
-    ],
-    [filters?.categories],
-  );
-
-  const difficultyOptions = useMemo(
-    () => [
-      { value: 'all', label: 'All difficulties' },
-      ...(filters?.difficulties.map((item) => ({ value: item, label: item })) ?? []),
-    ],
-    [filters?.difficulties],
-  );
-
-  const totalItems =
-    usesProgressList
-      ? progressItemsForList.length
-      : notStartedMode
-        ? notStartedTotal
-        : (data?.total ?? 0);
-
-  function handlePickRandom() {
-    if (questions.length === 0) return;
-    const pick = questions[Math.floor(Math.random() * questions.length)];
-    router.push(`/code/${pick.number}`);
-  }
+    questions,
+    totalItems,
+    filters,
+    hasActiveFilters,
+    activeFilterCount,
+    selectedTags,
+    progressStatus,
+  } = list;
 
   return (
-    <div className="p-4 sm:p-6">
+    <div className="py-2 sm:p-6">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3 sm:mb-6 sm:gap-4">
         <div className="min-w-0">
           <h1 className="text-3xl font-bold tracking-tight text-foreground max-sm:text-2xl">
             Coding Challenges
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            SDE-2 DSA track — {data?.total ?? 0} problems
-            {categoryCount > 0 ? ` across ${categoryCount} categories` : ''}.
+            SDE-2 DSA track — {list.totalProblems} problems
+            {list.categoryCount > 0 ? ` across ${list.categoryCount} categories` : ''}.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -259,13 +75,11 @@ export default function CodingChallengesPage() {
           >
             <FilterIcon className="size-4" />
             Filters
-            {hasActiveFilters
-              ? ` (${selectedTags.length + (category !== 'all' ? 1 : 0) + (difficulty !== 'all' ? 1 : 0) + (progressStatus !== 'all' ? 1 : 0)})`
-              : ''}
+            {hasActiveFilters ? ` (${activeFilterCount})` : ''}
           </Button>
           <Button variant="none"
             type="button"
-            onClick={handlePickRandom}
+            onClick={list.pickRandom}
             className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 dark:text-black"
           >
             Pick Random
@@ -275,14 +89,11 @@ export default function CodingChallengesPage() {
 
       <div className="mb-4">
         <ProgressOverview
-          totalProblems={data?.total ?? 0}
-          solvedCount={completedCount}
-          countsByStatus={countsByStatus}
+          totalProblems={list.totalProblems}
+          solvedCount={list.completedCount}
+          countsByStatus={list.countsByStatus}
           selectedStatus={progressStatus}
-          onStatusChange={(status) => {
-            setProgressStatus(status);
-            setPage(1);
-          }}
+          onStatusChange={list.setProgressStatus}
         />
       </div>
 
@@ -290,25 +101,19 @@ export default function CodingChallengesPage() {
         <div className="mb-4 space-y-4 rounded-2xl border border-border bg-card p-4">
           <div className="flex flex-wrap items-center gap-3">
             <Select
-              value={category}
-              onChange={(value) => {
-                setCategory(value);
-                setPage(1);
-              }}
-              options={categoryOptions}
+              value={list.category}
+              onChange={list.setCategory}
+              options={list.categoryOptions}
             />
             <Select
-              value={difficulty}
-              onChange={(value) => {
-                setDifficulty(value);
-                setPage(1);
-              }}
-              options={difficultyOptions}
+              value={list.difficulty}
+              onChange={list.setDifficulty}
+              options={list.difficultyOptions}
             />
             {hasActiveFilters ? (
               <Button variant="none"
                 type="button"
-                onClick={handleClearFilters}
+                onClick={list.clearFilters}
                 className="rounded-xl border border-border px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 Clear filters
@@ -328,7 +133,7 @@ export default function CodingChallengesPage() {
                     <Button variant="none"
                       key={tag}
                       type="button"
-                      onClick={() => handleToggleTag(tag)}
+                      onClick={() => list.toggleTag(tag)}
                       className={`rounded-full border border-emerald-500/40 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-600 transition-opacity dark:text-emerald-400 ${
                         isSelected
                           ? 'bg-emerald-500/10 ring-2 ring-emerald-500 ring-offset-2 ring-offset-card'
@@ -352,11 +157,8 @@ export default function CodingChallengesPage() {
             <div className="flex flex-wrap items-center gap-3">
               <input
                 type="search"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setPage(1);
-                }}
+                value={list.query}
+                onChange={(event) => list.setQuery(event.target.value)}
                 placeholder="Filter by title..."
                 className="w-full min-w-0 max-w-sm rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-accent sm:min-w-[220px]"
               />
@@ -374,24 +176,20 @@ export default function CodingChallengesPage() {
             </p>
           </div>
         }
-        isLoading={showProblemsLoader}
-        isError={usesProgressList ? isProgressError : isError}
-        isFetching={usesProgressList ? isProgressFetching : isFetching}
-        isEmpty={
-          usesProgressList
-            ? !isProgressLoading && questions.length === 0
-            : !isLoading && questions.length === 0
-        }
+        isLoading={list.showLoader}
+        isError={list.isError}
+        isFetching={list.isFetching}
+        isEmpty={list.isEmpty}
         loadingMessage="Loading problems..."
         errorMessage="Failed to load problems from API."
         emptyMessage="No problems match your filters."
         footer={
           <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
+            currentPage={list.page}
+            totalPages={list.totalPages}
             pageSize={PAGE_SIZE}
             totalItems={totalItems}
-            onPageChange={setPage}
+            onPageChange={list.setPage}
           />
         }
       >
@@ -404,80 +202,6 @@ export default function CodingChallengesPage() {
       <RoadmapModal open={showRoadmapModal} onClose={() => setShowRoadmapModal(false)} />
     </div>
   );
-}
-
-type ChallengeRow = {
-  slug: string;
-  number: number;
-  title: string;
-  summary: string;
-  category: string;
-  categorySlug: string;
-  pattern: string;
-  tags: string[];
-  difficulty: CodeQuestion['difficulty'];
-  expectedTimeComplexity: string;
-  expectedSpaceComplexity: string;
-  testcaseCount: number;
-  sampleTestcaseCount: number;
-  status: UserProgressStatus;
-  attempts?: number;
-  confidence?: number;
-};
-
-function mapProgressItemToRow(item: UserProgressItem): ChallengeRow {
-  return {
-    slug: titleToSlug(item.question.title),
-    number: item.questionId,
-    title: item.question.title,
-    summary: `${item.question.category} · ${item.status}`,
-    category: item.question.category,
-    categorySlug: categoryToSlug(item.question.category),
-    pattern: '—',
-    tags: [],
-    difficulty: item.question.difficulty,
-    expectedTimeComplexity: '—',
-    expectedSpaceComplexity: '—',
-    testcaseCount: 0,
-    sampleTestcaseCount: 0,
-    status: item.status,
-    attempts: item.attempts,
-    confidence: item.confidence,
-  };
-}
-
-function mapProblemItemToRow(
-  item: ProblemListItem,
-  progress?: UserProgressItem,
-): ChallengeRow {
-  const attempts = progress?.attempts ?? item.attempts ?? 0;
-  const confidence = progress?.confidence ?? item.confidence ?? 1;
-  const status = progress?.status ?? mapProblemStatus(item.status);
-
-  return {
-    slug: item.slug,
-    number: item.id,
-    title: item.title,
-    summary: item.summary,
-    category: item.category,
-    categorySlug: item.categorySlug,
-    pattern: item.pattern,
-    tags: item.tags,
-    difficulty: item.difficulty,
-    expectedTimeComplexity: item.expectedTimeComplexity,
-    expectedSpaceComplexity: item.expectedSpaceComplexity,
-    testcaseCount: item.testcaseCount,
-    sampleTestcaseCount: item.sampleTestcaseCount,
-    status,
-    attempts,
-    confidence,
-  };
-}
-
-function mapProblemStatus(status: ProblemListItem['status']): UserProgressStatus {
-  if (status === 'solved') return 'Solved';
-  if (status === 'in_progress') return 'Attempted';
-  return 'Not Started';
 }
 
 function QuestionRow({ question }: { question: ChallengeRow }) {

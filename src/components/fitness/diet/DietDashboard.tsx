@@ -11,7 +11,9 @@ import MealCard from '@/components/fitness/diet/MealCard';
 import MealTabs from '@/components/fitness/diet/MealTabs';
 import NutritionSummary from '@/components/fitness/diet/NutritionSummary';
 import TransformationCard from '@/components/fitness/diet/TransformationCard';
+import PhoneDiet from '@/components/fitness/phone/PhoneDiet';
 import { useToast } from '@/components/ui/Toast';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import {
   DIET_DAY_FULL_LABELS,
   DIET_DAY_ORDER,
@@ -28,7 +30,7 @@ import type {
   DietPlanner,
 } from '@/lib/fitness/diet/types';
 
-type DietDashboardProps = {
+export type DietDashboardProps = {
   diet: DietPlan;
   planner?: DietPlanner | null;
   history: DietHistoryItem[];
@@ -79,25 +81,27 @@ function downloadDietPdf(diet: DietPlan) {
   URL.revokeObjectURL(url);
 }
 
-export default function DietDashboard({
-  diet,
-  planner,
-  history,
-  isHistoryLoading = false,
-  isHistoryOpen,
-  isRegenerating = false,
-  isActivating = false,
-  isDeleting = false,
-  isUpdatingHydration = false,
-  isPlannerFetching = false,
-  onOpenHistory,
-  onCloseHistory,
-  onRegenerate,
-  onActivate,
-  onDelete,
-  onAddHydration,
-  onSelectPlannerDate,
-}: DietDashboardProps) {
+export default function DietDashboard(props: DietDashboardProps) {
+  const {
+    diet,
+    planner,
+    history,
+    isHistoryLoading = false,
+    isHistoryOpen,
+    isRegenerating = false,
+    isActivating = false,
+    isDeleting = false,
+    isUpdatingHydration = false,
+    isPlannerFetching = false,
+    onOpenHistory,
+    onCloseHistory,
+    onRegenerate,
+    onActivate,
+    onDelete,
+    onAddHydration,
+    onSelectPlannerDate,
+  } = props;
+  const isPhone = useIsMobileNav();
   const router = useRouter();
   const { showToast } = useToast();
 
@@ -128,6 +132,23 @@ export default function DietDashboard({
     }
   };
 
+  const handleDownload = () => {
+    downloadDietPdf(diet);
+    showToast('Diet plan downloaded.');
+  };
+
+  if (isPhone) {
+    return (
+      <PhoneDiet
+        {...props}
+        activeDay={activeDay}
+        meals={meals}
+        onDayChange={handleDayChange}
+        onDownload={handleDownload}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       <DietHero
@@ -136,10 +157,7 @@ export default function DietDashboard({
         isRegenerating={isRegenerating}
         onRegenerate={onRegenerate}
         onOpenHistory={onOpenHistory}
-        onDownloadPdf={() => {
-          downloadDietPdf(diet);
-          showToast('Diet plan downloaded.');
-        }}
+        onDownloadPdf={handleDownload}
       />
 
       {planner?.targetNote ? (

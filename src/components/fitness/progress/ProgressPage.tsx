@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react';
 import FitnessApiErrorState from '@/components/fitness/FitnessApiErrorState';
 import FitnessModuleShell from '@/components/fitness/FitnessModuleShell';
+import PhoneProgress from '@/components/fitness/phone/PhoneProgress';
+import type { PhotoActions } from '@/components/fitness/phone/PhoneProgressPhotos';
 import AnalyticsCards from '@/components/fitness/progress/AnalyticsCards';
 import BodyFatChart from '@/components/fitness/progress/BodyFatChart';
 import LoadingSkeleton from '@/components/fitness/progress/LoadingSkeleton';
@@ -13,14 +15,20 @@ import ProgressEntryDialog from '@/components/fitness/progress/ProgressEntryDial
 import ProgressHero from '@/components/fitness/progress/ProgressHero';
 import UploadPhotos from '@/components/fitness/progress/UploadPhotos';
 import WeightChart from '@/components/fitness/progress/WeightChart';
+import { LoadingCards } from '@/components/phone/kit';
 import { useAddProgress } from '@/hooks/useAddProgress';
 import { useAnalytics } from '@/hooks/useAnalytics';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { useProgress } from '@/hooks/useProgress';
 import { useProgressPhotos } from '@/hooks/useProgressPhotos';
 import { toChartPoints } from '@/lib/fitness/progress/progressResponse';
-import type { ProgressPhotoSet } from '@/lib/fitness/progress/types';
+import type {
+  AddProgressPayload,
+  ProgressPhotoSet,
+} from '@/lib/fitness/progress/types';
 
 export default function ProgressPage() {
+  const isPhone = useIsMobileNav();
   const progress = useProgress();
   const analyticsState = useAnalytics();
   const photos = useProgressPhotos();
@@ -116,7 +124,11 @@ export default function ProgressPage() {
   if (isLoading) {
     return (
       <FitnessModuleShell activeNav="progress">
-        <LoadingSkeleton />
+        {isPhone ? (
+          <LoadingCards label="Loading your progress" />
+        ) : (
+          <LoadingSkeleton />
+        )}
       </FitnessModuleShell>
     );
   }
@@ -128,6 +140,47 @@ export default function ProgressPage() {
           title="Could not load progress"
           message="Progress analytics could not be loaded from the server. Retry when your connection is available."
           onRetry={() => void refetchAll()}
+        />
+      </FitnessModuleShell>
+    );
+  }
+
+  const saveEntry = async (payload: AddProgressPayload) => {
+    const result = await save(payload);
+    if (result) await refetchAll();
+    return result;
+  };
+  const uploadPhotos: PhotoActions['onUpload'] = async (files) => {
+    const result = await uploadPhotoSet(files);
+    if (result) await photos.refetch();
+    return result;
+  };
+  const deletePhotos = async (id: string) => {
+    const ok = await removePhotoSet(id);
+    if (!ok) return;
+    if (selectedSet?.id === id) setSelectedSet(null);
+    await photos.refetch();
+  };
+
+  if (isPhone) {
+    return (
+      <FitnessModuleShell activeNav="progress">
+        <PhoneProgress
+          analytics={resolvedAnalytics}
+          insights={insights}
+          entries={progress.entries}
+          weightPoints={weightPoints}
+          bodyFatPoints={bodyFatPoints}
+          currentWeightHint={currentWeightHint}
+          isSaving={isSaving}
+          onSave={saveEntry}
+          photos={{
+            photos: photos.photos,
+            isUploading,
+            isDeleting: isDeletingPhotos,
+            onUpload: uploadPhotos,
+            onDelete: deletePhotos,
+          }}
         />
       </FitnessModuleShell>
     );
@@ -173,11 +226,7 @@ export default function ProgressPage() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[0.9fr_1.1fr]">
             <UploadPhotos
               isUploading={isUploading}
-              onUpload={async (files) => {
-                const result = await uploadPhotoSet(files);
-                if (result) await photos.refetch();
-                return result;
-              }}
+              onUpload={uploadPhotos}
             />
             <PhotoComparison photos={photos.photos} />
           </div>
@@ -186,13 +235,7 @@ export default function ProgressPage() {
             selectedId={selectedSet?.id}
             isDeleting={isDeletingPhotos}
             onSelect={setSelectedSet}
-            onDelete={async (id) => {
-              const ok = await removePhotoSet(id);
-              if (ok) {
-                if (selectedSet?.id === id) setSelectedSet(null);
-                await photos.refetch();
-              }
-            }}
+            onDelete={deletePhotos}
           />
         </section>
 
@@ -200,11 +243,7 @@ export default function ProgressPage() {
           open={entryOpen}
           isSaving={isSaving}
           onClose={() => setEntryOpen(false)}
-          onSave={async (payload) => {
-            const result = await save(payload);
-            if (result) await refetchAll();
-            return result;
-          }}
+          onSave={saveEntry}
         />
       </div>
     </FitnessModuleShell>

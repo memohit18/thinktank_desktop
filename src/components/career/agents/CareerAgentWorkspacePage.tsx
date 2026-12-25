@@ -1,72 +1,26 @@
 'use client';
 import Button from '@/components/ui/Button';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
-import { useToast } from '@/components/ui/Toast';
-import { useExclusiveAction } from '@/hooks/useExclusiveAction';
-import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
+import PhoneAgents from '@/components/career/phone/PhoneAgents';
+import { LoadingCards } from '@/components/phone/kit';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import {
-  useCancelAgentExecutionMutation,
-  useCreateAgentExecutionMutation,
-  useDecideAgentApprovalMutation,
-  useGetAgentDefinitionsQuery,
-  useGetAgentExecutionsQuery,
-  useResumeAgentExecutionMutation,
-  useRunAgentExecutionMutation,
-} from '@/lib/services/agentsApi';
-import { RTK_QUERY_FRESH_CACHE } from '@/lib/services/rtkQueryDefaults';
-
-const ACTIVE_STATUSES = new Set(['approved', 'running']);
-
-function isUnauthorizedError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
-  return (
-    'status' in error &&
-    (error as { status?: number | string }).status === 401
-  );
-}
+  DEFAULT_AGENT_INSTRUCTION,
+  getAgentRunActions,
+  useAgentRuns,
+} from '@/hooks/useAgentRuns';
 
 export default function CareerAgentWorkspacePage() {
-  const { showToast } = useToast();
-  const { isLocked, runExclusive } = useExclusiveAction({ cooldownMs: 500 });
-  const defsQuery = useGetAgentDefinitionsQuery(undefined, RTK_QUERY_FRESH_CACHE);
-  const execQuery = useGetAgentExecutionsQuery(undefined, RTK_QUERY_FRESH_CACHE);
-  const [createExecution, createState] = useCreateAgentExecutionMutation();
-  const [decideApproval, decideState] = useDecideAgentApprovalMutation();
-  const [cancelExecution, cancelState] = useCancelAgentExecutionMutation();
-  const [runExecution, runState] = useRunAgentExecutionMutation();
-  const [resumeExecution, resumeState] = useResumeAgentExecutionMutation();
+  const isPhone = useIsMobileNav();
+  const agents = useAgentRuns();
+  const { definitions, executions, hasActive, busy } = agents;
 
-  const [instruction, setInstruction] = useState(
-    'Find remote backend opportunities, research companies, and prepare outreach for top matches.',
-  );
+  const [instruction, setInstruction] = useState(DEFAULT_AGENT_INSTRUCTION);
   const [selected, setSelected] = useState<string[]>([]);
-
-  const definitions = defsQuery.data ?? [];
-  const executions = execQuery.data ?? [];
-  const hasExecutionData = Array.isArray(execQuery.data);
-  const sessionExpired = isUnauthorizedError(execQuery.error);
-  const showExecutionsError = execQuery.isError && !hasExecutionData;
-
-  const hasActive = useMemo(
-    () =>
-      hasExecutionData &&
-      !sessionExpired &&
-      executions.some((item) => ACTIVE_STATUSES.has(item.status)),
-    [executions, hasExecutionData, sessionExpired],
-  );
-
-  useEffect(() => {
-    // Poll while runs are active. Global apiSlice handles 401 → re-login redirect.
-    if (!hasActive) return;
-    const timer = window.setInterval(() => {
-      void execQuery.refetch();
-    }, 4000);
-    return () => window.clearInterval(timer);
-  }, [hasActive, execQuery]);
 
   const selectedLabel = useMemo(() => {
     if (!selected.length) return 'Auto-select from instruction';
@@ -79,13 +33,17 @@ export default function CareerAgentWorkspacePage() {
     );
   };
 
-  const busy =
-    isLocked ||
-    createState.isLoading ||
-    decideState.isLoading ||
-    cancelState.isLoading ||
-    runState.isLoading ||
-    resumeState.isLoading;
+  if (isPhone && !agents.isError) {
+    return (
+      <CareerModuleShell activeNav="agents">
+        {agents.isLoading ? (
+          <LoadingCards label="Loading agents" />
+        ) : (
+          <PhoneAgents agents={agents} />
+        )}
+      </CareerModuleShell>
+    );
+  }
 
   return (
     <CareerModuleShell activeNav="agents">
@@ -125,9 +83,9 @@ export default function CareerAgentWorkspacePage() {
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Agents ({selectedLabel})
             </p>
-            {defsQuery.isLoading ? (
+            {agents.isLoadingDefinitions ? (
               <Loader2 className="mt-3 size-4 animate-spin text-muted-foreground" />
-            ) : defsQuery.isError ? (
+            ) : agents.isDefinitionsError ? (
               <p className="mt-2 text-sm text-muted-foreground">
                 Could not load agent definitions.
               </p>
@@ -159,28 +117,10 @@ export default function CareerAgentWorkspacePage() {
           <Button variant="none"
             type="button"
             disabled={busy || instruction.trim().length < 8}
-            onClick={() => {
-              void runExclusive(async () => {
-                try {
-                  await createExecution({
-                    instruction: instruction.trim(),
-                    agentKeys: selected.length ? selected : undefined,
-                  }).unwrap();
-                  showToast(
-                    'Execution planned — awaiting approval',
-                    'success',
-                  );
-                } catch (error) {
-                  showToast(
-                    getApiErrorMessage(error, 'Could not create plan'),
-                    'error',
-                  );
-                }
-              });
-            }}
+            onClick={() => void agents.createPlan(instruction, selected)}
             className="mt-5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
           >
-            {createState.isLoading ? 'Planning…' : 'Create plan'}
+            {agents.isPlanning ? 'Planning…' : 'Create plan'}
           </Button>
         </section>
 
@@ -196,27 +136,27 @@ export default function CareerAgentWorkspacePage() {
               </p>
             ) : null}
           </div>
-          {hasExecutionData && execQuery.isError && !sessionExpired ? (
+          {agents.isStale ? (
             <p className="rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
               Couldn’t refresh just now — showing the last loaded executions.{' '}
               <Button variant="none"
                 type="button"
                 className="font-medium text-foreground underline-offset-2 hover:underline"
-                onClick={() => void execQuery.refetch()}
+                onClick={() => void agents.refetch()}
               >
                 Retry
               </Button>
             </p>
           ) : null}
-          {execQuery.isLoading && !hasExecutionData ? (
+          {agents.isLoading ? (
             <div className="flex min-h-[140px] items-center justify-center">
               <Loader2 className="size-5 animate-spin text-muted-foreground" />
             </div>
-          ) : showExecutionsError ? (
+          ) : agents.isError ? (
             <CareerApiErrorState
               title="Could not load executions"
               message="Agent executions could not be loaded."
-              onRetry={() => void execQuery.refetch()}
+              onRetry={() => void agents.refetch()}
             />
           ) : executions.length === 0 ? (
             <p className="text-sm text-muted-foreground">
@@ -225,15 +165,8 @@ export default function CareerAgentWorkspacePage() {
           ) : (
             <ul className="space-y-4">
               {executions.map((execution) => {
-                const pendingApproval = execution.approvals?.find(
-                  (item) => item.status === 'pending',
-                );
-                const canCancel = ![
-                  'succeeded',
-                  'cancelled',
-                ].includes(execution.status);
-                const canRun = execution.status === 'approved';
-                const canResume = execution.status === 'failed';
+                const { pendingApproval, canCancel, canRun, canResume } =
+                  getAgentRunActions(execution);
 
                 return (
                   <li
@@ -268,28 +201,7 @@ export default function CareerAgentWorkspacePage() {
                             <Button variant="none"
                               type="button"
                               disabled={busy}
-                              onClick={() => {
-                                void runExclusive(async () => {
-                                  try {
-                                    await decideApproval({
-                                      id: pendingApproval.id,
-                                      decision: 'approved',
-                                    }).unwrap();
-                                    showToast(
-                                      'Plan approved — LangGraph run queued',
-                                      'success',
-                                    );
-                                  } catch (error) {
-                                    showToast(
-                                      getApiErrorMessage(
-                                        error,
-                                        'Approve failed',
-                                      ),
-                                      'error',
-                                    );
-                                  }
-                                });
-                              }}
+                              onClick={() => void agents.approve(pendingApproval.id)}
                               className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                             >
                               Approve & run
@@ -297,27 +209,7 @@ export default function CareerAgentWorkspacePage() {
                             <Button variant="none"
                               type="button"
                               disabled={busy}
-                              onClick={() => {
-                                void runExclusive(async () => {
-                                  try {
-                                    await decideApproval({
-                                      id: pendingApproval.id,
-                                      decision: 'rejected',
-                                      reason:
-                                        'Rejected from Agent Workspace UI',
-                                    }).unwrap();
-                                    showToast('Plan rejected', 'success');
-                                  } catch (error) {
-                                    showToast(
-                                      getApiErrorMessage(
-                                        error,
-                                        'Reject failed',
-                                      ),
-                                      'error',
-                                    );
-                                  }
-                                });
-                              }}
+                              onClick={() => void agents.reject(pendingApproval.id)}
                               className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                             >
                               Reject
@@ -328,19 +220,7 @@ export default function CareerAgentWorkspacePage() {
                           <Button variant="none"
                             type="button"
                             disabled={busy}
-                            onClick={() => {
-                              void runExclusive(async () => {
-                                try {
-                                  await runExecution(execution.id).unwrap();
-                                  showToast('Agent run queued', 'success');
-                                } catch (error) {
-                                  showToast(
-                                    getApiErrorMessage(error, 'Run failed'),
-                                    'error',
-                                  );
-                                }
-                              });
-                            }}
+                            onClick={() => void agents.start(execution.id)}
                             className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                           >
                             Run
@@ -350,19 +230,7 @@ export default function CareerAgentWorkspacePage() {
                           <Button variant="none"
                             type="button"
                             disabled={busy}
-                            onClick={() => {
-                              void runExclusive(async () => {
-                                try {
-                                  await resumeExecution(execution.id).unwrap();
-                                  showToast('Agent resume queued', 'success');
-                                } catch (error) {
-                                  showToast(
-                                    getApiErrorMessage(error, 'Resume failed'),
-                                    'error',
-                                  );
-                                }
-                              });
-                            }}
+                            onClick={() => void agents.resume(execution.id)}
                             className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                           >
                             Resume
@@ -372,19 +240,7 @@ export default function CareerAgentWorkspacePage() {
                           <Button variant="none"
                             type="button"
                             disabled={busy}
-                            onClick={() => {
-                              void runExclusive(async () => {
-                                try {
-                                  await cancelExecution(execution.id).unwrap();
-                                  showToast('Execution cancelled', 'success');
-                                } catch (error) {
-                                  showToast(
-                                    getApiErrorMessage(error, 'Cancel failed'),
-                                    'error',
-                                  );
-                                }
-                              });
-                            }}
+                            onClick={() => void agents.cancel(execution.id)}
                             className="rounded-xl border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60"
                           >
                             Cancel

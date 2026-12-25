@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
+import PhoneOverview from '@/components/career/phone/PhoneOverview';
+import { LoadingCards } from '@/components/phone/kit';
 import OnceLoader from '@/components/ui/OnceLoader';
 import {
   useCareerDashboard,
@@ -20,6 +22,7 @@ import {
   type DashboardPipelineStage,
   type PipelineTone,
 } from '@/hooks/useCareerDashboard';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import {
   fitBadgeClass,
   presentFit,
@@ -27,6 +30,8 @@ import {
 } from '@/lib/job-agent/jobPresentation';
 
 export default function CareerDashboardPage() {
+  const isPhone = useIsMobileNav();
+  const career = useCareerDashboard();
   const {
     dashboard,
     roleLabels,
@@ -40,7 +45,7 @@ export default function CareerDashboardPage() {
     isError,
     isFetching,
     refetch,
-  } = useCareerDashboard();
+  } = career;
 
   const data = dashboard ?? {
     status: 'ACTIVE' as const,
@@ -65,6 +70,8 @@ export default function CareerDashboardPage() {
             message="Career status could not be loaded. Retry when your connection is available."
             onRetry={() => void refetch()}
           />
+        ) : isPhone ? (
+          <PhoneOverview data={career} />
         ) : (
           <div className="space-y-6">
             <section className="relative overflow-hidden rounded-2xl border border-border bg-card">

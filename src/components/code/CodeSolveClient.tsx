@@ -1,19 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect } from 'react';
 import CodeWorkspace from '@/components/code/CodeWorkspace';
+import PhoneProblem from '@/components/code/phone/PhoneProblem';
+import { useCodeRunner } from '@/hooks/useCodeRunner';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import type { CodeQuestion } from '@/lib/code/questions';
-import { preloadPyodide } from '@/lib/code/runPython';
 
 type CodeSolveClientProps = {
   question: CodeQuestion;
 };
 
 export default function CodeSolveClient({ question }: CodeSolveClientProps) {
-  useEffect(() => {
-    preloadPyodide();
-  }, []);
+  // Kept here so that turning a tablet does not lose the code.
+  const runner = useCodeRunner(question);
+  const isPhone = useIsMobileNav();
+
+  if (isPhone) return <PhoneProblem question={question} runner={runner} />;
 
   return (
     <main className="flex h-full min-h-0 flex-col overflow-hidden">
@@ -30,7 +33,7 @@ export default function CodeSolveClient({ question }: CodeSolveClientProps) {
           {question.number}. {question.title}
         </span>
       </div>
-      <CodeWorkspace question={question} />
+      <CodeWorkspace question={question} runner={runner} />
     </main>
   );
 }

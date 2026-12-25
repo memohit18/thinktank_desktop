@@ -1,147 +1,45 @@
 'use client';
+
+import { useState } from 'react';
 import Button from '@/components/ui/Button';
-
-import { useEffect, useMemo, useState } from 'react';
+import { useRoadmapForm } from '@/hooks/useRoadmapForm';
 import type { CodeQuestion } from '@/lib/code/questions';
-import { titleToSlug } from '@/lib/code/questionMappers';
-import { validateRoadmapCreatePayload } from '@/lib/code/roadmapCreate';
-import type { CreateRoadmapPayload } from '@/lib/code/roadmapTypes';
-import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
-import { useGetProblemsQuery } from '@/lib/services/problemsApi';
-import { useCreateRoadmapMutation } from '@/lib/services/roadmapsApi';
-import { useToast } from '@/components/ui/Toast';
-
-type SelectedQuestion = {
-  questionId: number;
-  title: string;
-  difficulty: CodeQuestion['difficulty'];
-};
 
 type RoadmapCreateFormProps = {
   onCreated: () => void;
   onCancel: () => void;
 };
 
-const PICKER_PAGE_SIZE = 20;
-
 export default function RoadmapCreateForm({
   onCreated,
   onCancel,
 }: RoadmapCreateFormProps) {
-  const { showToast } = useToast();
-  const [name, setName] = useState('');
-  const [slug, setSlug] = useState('');
-  const [slugTouched, setSlugTouched] = useState(false);
-  const [description, setDescription] = useState('');
-  const [isActive, setIsActive] = useState(true);
-  const [selected, setSelected] = useState<SelectedQuestion[]>([]);
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [pickerPage, setPickerPage] = useState(1);
-  const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
-
-  const [createRoadmap, { isLoading: isCreating }] = useCreateRoadmapMutation();
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedSearch(search), 300);
-    return () => window.clearTimeout(timer);
-  }, [search]);
-
-  useEffect(() => {
-    if (slugTouched) return;
-    setSlug(titleToSlug(name));
-  }, [name, slugTouched]);
-
-  const { data, isLoading, isFetching } = useGetProblemsQuery(
-    {
-      page: pickerPage,
-      limit: PICKER_PAGE_SIZE,
-      search: debouncedSearch || undefined,
-      useActiveRoadmap: false,
-    },
-    { refetchOnMountOrArgChange: true },
-  );
-
-  const selectedIds = useMemo(
-    () => new Set(selected.map((item) => item.questionId)),
-    [selected],
-  );
-
-  const availableQuestions = useMemo(
-    () => data?.items.filter((item) => !selectedIds.has(item.id)) ?? [],
-    [data?.items, selectedIds],
-  );
-
-  const pickerTotalPages = data?.totalPages ?? 1;
-
-  function addQuestion(question: {
-    id: number;
-    title: string;
-    difficulty: CodeQuestion['difficulty'];
-  }) {
-    setSelected((current) => [
-      ...current,
-      {
-        questionId: question.id,
-        title: question.title,
-        difficulty: question.difficulty,
-      },
-    ]);
-    setValidationErrors([]);
-  }
-
-  function removeQuestion(questionId: number) {
-    setSelected((current) =>
-      current.filter((item) => item.questionId !== questionId),
-    );
-  }
-
-  function reorderSelected(fromIndex: number, toIndex: number) {
-    if (fromIndex === toIndex) return;
-
-    setSelected((current) => {
-      const next = [...current];
-      const [moved] = next.splice(fromIndex, 1);
-      next.splice(toIndex, 0, moved);
-      return next;
-    });
-  }
-
-  function buildPayload(): CreateRoadmapPayload {
-    return {
-      name: name.trim(),
-      slug: slug.trim(),
-      description: description.trim(),
-      isActive,
-      questions: selected.map((item, index) => ({
-        questionId: item.questionId,
-        order: index + 1,
-      })),
-    };
-  }
-
-  async function handleCreate() {
-    setValidationErrors([]);
-
-    const payload = buildPayload();
-    const validation = validateRoadmapCreatePayload(payload);
-
-    if (!validation.valid) {
-      setValidationErrors(validation.errors);
-      return;
-    }
-
-    try {
-      const result = await createRoadmap(validation.payload).unwrap();
-      showToast(`Roadmap "${result.name}" created successfully.`);
-      onCreated();
-    } catch (error) {
-      const message = getApiErrorMessage(error, 'Failed to create roadmap.');
-      setValidationErrors([message]);
-      showToast(message, 'error');
-    }
-  }
+  const {
+    name,
+    setName,
+    slug,
+    setSlug,
+    description,
+    setDescription,
+    isActive,
+    setIsActive,
+    selected,
+    addQuestion,
+    removeQuestion,
+    reorderSelected,
+    search,
+    setSearch,
+    availableQuestions,
+    isLoading,
+    isFetching,
+    pickerPage,
+    setPickerPage,
+    pickerTotalPages,
+    errors,
+    isCreating,
+    create,
+  } = useRoadmapForm(onCreated);
 
   return (
     <div className="space-y-5">
@@ -149,10 +47,7 @@ export default function RoadmapCreateForm({
         <Field label="Name">
           <input
             value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-              setValidationErrors([]);
-            }}
+            onChange={(event) => setName(event.target.value)}
             placeholder="Remote SDE-2 Interview Roadmap"
             className={inputClassName}
           />
@@ -160,11 +55,7 @@ export default function RoadmapCreateForm({
         <Field label="Slug">
           <input
             value={slug}
-            onChange={(event) => {
-              setSlugTouched(true);
-              setSlug(event.target.value);
-              setValidationErrors([]);
-            }}
+            onChange={(event) => setSlug(event.target.value)}
             placeholder="remote-sde2-roadmap"
             className={inputClassName}
           />
@@ -174,10 +65,7 @@ export default function RoadmapCreateForm({
       <Field label="Description">
         <textarea
           value={description}
-          onChange={(event) => {
-            setDescription(event.target.value);
-            setValidationErrors([]);
-          }}
+          onChange={(event) => setDescription(event.target.value)}
           rows={2}
           placeholder="118 high ROI DSA questions for remote product company interviews."
           className={`${inputClassName} resize-y`}
@@ -205,10 +93,7 @@ export default function RoadmapCreateForm({
             </p>
             <input
               value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPickerPage(1);
-              }}
+              onChange={(event) => setSearch(event.target.value)}
               placeholder="Search questions..."
               className={`${inputClassName} mt-3`}
             />
@@ -328,11 +213,11 @@ export default function RoadmapCreateForm({
         </section>
       </div>
 
-      {validationErrors.length > 0 ? (
+      {errors.length > 0 ? (
         <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4">
           <p className="text-sm font-semibold text-red-500">Validation errors</p>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-red-500">
-            {validationErrors.map((error) => (
+            {errors.map((error) => (
               <li key={error}>{error}</li>
             ))}
           </ul>
@@ -349,7 +234,7 @@ export default function RoadmapCreateForm({
         </Button>
         <Button variant="none"
           type="button"
-          onClick={() => void handleCreate()}
+          onClick={() => void create()}
           disabled={isCreating}
           className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 dark:text-black"
         >

@@ -20,10 +20,13 @@ import type { FoodPreferenceAction } from '@/components/fitness/food-preferences
 import FoodGrid from '@/components/fitness/food-preferences/FoodGrid';
 import FoodSearch from '@/components/fitness/food-preferences/FoodSearch';
 import LoadingSkeleton from '@/components/fitness/food-preferences/LoadingSkeleton';
+import PhoneFood from '@/components/fitness/phone/PhoneFood';
+import { LoadingCards } from '@/components/phone/kit';
 import PreferenceSection from '@/components/fitness/food-preferences/PreferenceSection';
 import { useToast } from '@/components/ui/Toast';
 import { useFoodPreferences } from '@/hooks/useFoodPreferences';
 import { useFoods } from '@/hooks/useFoods';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { useNutritionPreferences } from '@/hooks/useNutritionPreferences';
 import { useSaveFood } from '@/hooks/useSaveFood';
 import { useSaveFoodPreferences } from '@/hooks/useSaveFoodPreferences';
@@ -60,6 +63,7 @@ import { useIsAdmin } from '@/hooks/useIsAdmin';
 const EMPTY_IDS: string[] = [];
 
 export default function FoodPreferencesPage() {
+  const isPhone = useIsMobileNav();
   const router = useRouter();
   const { showToast } = useToast();
   const {
@@ -351,7 +355,11 @@ export default function FoodPreferencesPage() {
   ) {
     return (
       <FitnessModuleShell activeNav="nutrition">
-        <LoadingSkeleton />
+        {isPhone ? (
+          <LoadingCards label="Loading your foods" />
+        ) : (
+          <LoadingSkeleton />
+        )}
       </FitnessModuleShell>
     );
   }
@@ -374,6 +382,85 @@ export default function FoodPreferencesPage() {
 
   const foodErrors = foodForm.formState.errors;
   const nutritionErrors = nutritionForm.formState.errors;
+
+  const dialogs = (
+    <>
+        <FoodFormModal
+          open={isCreateCustomOpen}
+          title="Add custom food"
+          description="Add a food of your own with its category and nutrition."
+          submitLabel="Create custom food"
+          categories={categoryOptions}
+          isSubmitting={isCreatingCustomFood}
+          onClose={() => setIsCreateCustomOpen(false)}
+          onSubmit={handleCreateCustomFood}
+        />
+
+        <FoodFormModal
+          open={isCreateCatalogOpen}
+          title="Add catalog food"
+          description="Create a verified catalog food entry. Admin only."
+          submitLabel="Create catalog food"
+          categories={categoryOptions}
+          isSubmitting={isCreatingCatalogFood}
+          onClose={() => setIsCreateCatalogOpen(false)}
+          onSubmit={handleCreateCatalogFood}
+        />
+
+        <EditFoodModal
+          food={editingFood}
+          categories={categoryOptions}
+          isSubmitting={isUpdatingFood}
+          isDeleting={isDeletingFood}
+          onClose={() => setEditingFood(null)}
+          onSubmit={handleUpdateFood}
+          onDelete={handleDeleteFood}
+        />
+    </>
+  );
+
+  if (isPhone) {
+    return (
+      <FitnessModuleShell activeNav="nutrition">
+        <PhoneFood
+          list={{
+            foods,
+            search,
+            onSearch: setSearch,
+            categories,
+            categoryId,
+            onCategory: setCategoryId,
+            onRetryCategories:
+              isCategoriesError && categories.length === 0
+                ? () => void refetchCategories()
+                : undefined,
+            meta,
+            onPage: (step) => setPage((current) => Math.max(1, current + step)),
+            isFetching: isFoodsFetching,
+          }}
+          knownFoods={catalogFoods}
+          chosen={{ favoriteFoodIds, restrictedFoodIds, availableFoodIds }}
+          onToggle={handleToggle}
+          foodError={
+            foodErrors.favoriteFoodIds?.message ??
+            foodErrors.restrictedFoodIds?.message
+          }
+          isAdmin={isAdmin}
+          deletingFoodId={deletingFoodId}
+          onAdd={() => setIsCreateCustomOpen(true)}
+          onAddToCatalog={() => setIsCreateCatalogOpen(true)}
+          onEdit={setEditingFood}
+          onDelete={handleDeleteFoodFromCard}
+          mealSetup={nutritionValues}
+          onMealSetup={nutritionForm.setValue}
+          isMealSetupInvalid={Object.keys(nutritionErrors).length > 0}
+          isSaving={isSaving || isNutritionSaving}
+          onSave={() => void handleSave()}
+        />
+        {dialogs}
+      </FitnessModuleShell>
+    );
+  }
 
   return (
     <FitnessModuleShell activeNav="nutrition" footer={saveFooter}>
@@ -589,37 +676,7 @@ export default function FoodPreferencesPage() {
         </section>
       </div>
 
-      <FoodFormModal
-        open={isCreateCustomOpen}
-        title="Add custom food"
-        description="Create a personal food entry with category and macros. Aliases like carbs are accepted by the API."
-        submitLabel="Create custom food"
-        categories={categoryOptions}
-        isSubmitting={isCreatingCustomFood}
-        onClose={() => setIsCreateCustomOpen(false)}
-        onSubmit={handleCreateCustomFood}
-      />
-
-      <FoodFormModal
-        open={isCreateCatalogOpen}
-        title="Add catalog food"
-        description="Create a verified catalog food entry. Admin only."
-        submitLabel="Create catalog food"
-        categories={categoryOptions}
-        isSubmitting={isCreatingCatalogFood}
-        onClose={() => setIsCreateCatalogOpen(false)}
-        onSubmit={handleCreateCatalogFood}
-      />
-
-      <EditFoodModal
-        food={editingFood}
-        categories={categoryOptions}
-        isSubmitting={isUpdatingFood}
-        isDeleting={isDeletingFood}
-        onClose={() => setEditingFood(null)}
-        onSubmit={handleUpdateFood}
-        onDelete={handleDeleteFood}
-      />
+      {dialogs}
     </FitnessModuleShell>
   );
 }

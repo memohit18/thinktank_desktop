@@ -47,7 +47,7 @@ export default function CompletionRing({
             strokeLinecap="round"
             strokeDasharray={circumference}
             strokeDashoffset={offset}
-            className="text-accent transition-all duration-500"
+            className="text-[var(--accent)] transition-all duration-500"
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">

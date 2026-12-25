@@ -21,13 +21,13 @@ const SHADE_COLOR: Record<BoardShade, string> = {
   dark: '#94a3b8',
 };
 
-const PATTERNS: { id: BoardPattern; label: string }[] = [
+export const PATTERNS: { id: BoardPattern; label: string }[] = [
   { id: 'dots', label: 'Dots' },
   { id: 'grid', label: 'Grid' },
   { id: 'cross', label: 'Cross' },
   { id: 'plain', label: 'Plain' },
 ];
-const SHADES: { id: BoardShade; label: string }[] = [
+export const SHADES: { id: BoardShade; label: string }[] = [
   { id: 'light', label: 'Light' },
   { id: 'medium', label: 'Medium' },
   { id: 'dark', label: 'Dark' },
@@ -92,10 +92,16 @@ export function useBoardBackground() {
 // --- rendering -------------------------------------------------------------
 
 /** The pattern layer drawn behind the nodes. */
-export function BoardBackground({ pref }: { pref: BoardBackgroundPref }) {
+export function BoardBackground({
+  pref,
+  canvasColor = BOARD_CANVAS_COLOR,
+}: {
+  pref: BoardBackgroundPref;
+  canvasColor?: string;
+}) {
   const color = SHADE_COLOR[pref.shade];
   if (pref.pattern === 'plain') {
-    return <Background bgColor={BOARD_CANVAS_COLOR} color="transparent" />;
+    return <Background bgColor={canvasColor} color="transparent" />;
   }
   if (pref.pattern === 'grid') {
     return (
@@ -104,7 +110,7 @@ export function BoardBackground({ pref }: { pref: BoardBackgroundPref }) {
         gap={24}
         lineWidth={1}
         color={color}
-        bgColor={BOARD_CANVAS_COLOR}
+        bgColor={canvasColor}
       />
     );
   }
@@ -116,7 +122,7 @@ export function BoardBackground({ pref }: { pref: BoardBackgroundPref }) {
         size={6}
         lineWidth={1}
         color={color}
-        bgColor={BOARD_CANVAS_COLOR}
+        bgColor={canvasColor}
       />
     );
   }
@@ -126,7 +132,7 @@ export function BoardBackground({ pref }: { pref: BoardBackgroundPref }) {
       gap={18}
       size={1.6}
       color={color}
-      bgColor={BOARD_CANVAS_COLOR}
+      bgColor={canvasColor}
     />
   );
 }

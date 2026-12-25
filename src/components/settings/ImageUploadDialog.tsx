@@ -1,26 +1,17 @@
 'use client';
 import Button from '@/components/ui/Button';
 
-import { useEffect, useRef, useState } from 'react';
 import { Loader2, Upload, X } from 'lucide-react';
+import { PRESET_TYPES, useImageUploadForm } from '@/hooks/useImageUploadForm';
 import {
   IMAGE_UPLOAD_MAX_BYTES,
   IMAGE_UPLOAD_MAX_DIMENSION,
   formatImageBytes,
-  isValidImageType,
-  normalizeImageType,
 } from '@/lib/images/imageResponse';
-import { createImagePreviewUrl } from '@/lib/images/createImagePreviewUrl';
 import {
   IMAGE_UPLOAD_ACCEPT,
-  assertImageFileBasics,
-  isHeicLikeFile,
-  isLikelyImageFile,
   type ImageUploadProgress,
 } from '@/lib/images/imageUploadValidation';
-import { useExclusiveAction } from '@/hooks/useExclusiveAction';
-
-const PRESET_TYPES = ['profile', 'progress', 'gallery'] as const;
 
 type ImageUploadDialogProps = {
   open: boolean;
@@ -48,156 +39,24 @@ export default function ImageUploadDialog({
   onClose,
   onConfirm,
 }: ImageUploadDialogProps) {
-  const isPreset = (PRESET_TYPES as readonly string[]).includes(defaultType);
-  const [file, setFile] = useState<File | null>(null);
-  const [preset, setPreset] = useState<string>(
-    isPreset ? defaultType : 'custom',
-  );
-  const [customType, setCustomType] = useState(
-    isPreset ? '' : defaultType,
-  );
-  const [error, setError] = useState<string | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewHint, setPreviewHint] = useState<string | null>(null);
-  const previewUrlRef = useRef<string | null>(null);
-  const { isLocked, runExclusive } = useExclusiveAction({ cooldownMs: 600 });
-
-  function revokePreview() {
-    if (previewUrlRef.current) {
-      URL.revokeObjectURL(previewUrlRef.current);
-      previewUrlRef.current = null;
-    }
-    setPreviewUrl(null);
-  }
-
-  useEffect(() => {
-    if (!open) {
-      setFile(null);
-      revokePreview();
-      setPreviewLoading(false);
-      setPreviewHint(null);
-      const nextIsPreset = (PRESET_TYPES as readonly string[]).includes(
-        defaultType,
-      );
-      setPreset(nextIsPreset ? defaultType : 'custom');
-      setCustomType(nextIsPreset ? '' : defaultType);
-      setError(null);
-    }
-  }, [open, defaultType]);
-
-  useEffect(() => {
-    let cancelled = false;
-    let generation = 0;
-
-    async function loadPreview(selected: File) {
-      const myGeneration = ++generation;
-      setPreviewLoading(true);
-      setPreviewHint(
-        isHeicLikeFile(selected) ? 'Generating HEIC preview…' : null,
-      );
-
-      try {
-        const url = await createImagePreviewUrl(selected);
-        if (cancelled || myGeneration !== generation) {
-          URL.revokeObjectURL(url);
-          return;
-        }
-
-        if (previewUrlRef.current) {
-          URL.revokeObjectURL(previewUrlRef.current);
-        }
-        previewUrlRef.current = url;
-        setPreviewUrl(url);
-        setPreviewHint(
-          isHeicLikeFile(selected) ? 'HEIC preview ready' : null,
-        );
-      } catch (err) {
-        if (cancelled || myGeneration !== generation) return;
-        revokePreview();
-        setPreviewHint(
-          err instanceof Error
-            ? err.message
-            : 'Could not generate preview for this file.',
-        );
-      } finally {
-        if (!cancelled && myGeneration === generation) {
-          setPreviewLoading(false);
-        }
-      }
-    }
-
-    if (!file) {
-      revokePreview();
-      setPreviewLoading(false);
-      setPreviewHint(null);
-      return;
-    }
-
-    void loadPreview(file);
-
-    return () => {
-      cancelled = true;
-      // Do not revoke committed preview URL here — Strict Mode remount
-      // would blank the image. Revoke on file change / dialog close instead.
-    };
-  }, [file]);
-
-  useEffect(() => {
-    return () => {
-      if (previewUrlRef.current) {
-        URL.revokeObjectURL(previewUrlRef.current);
-        previewUrlRef.current = null;
-      }
-    };
-  }, []);
+  const {
+    file,
+    preset,
+    setPreset,
+    customType,
+    setCustomType,
+    resolvedType,
+    error,
+    previewUrl,
+    previewLoading,
+    previewHint,
+    heicSelected,
+    busy,
+    chooseFile,
+    submit,
+  } = useImageUploadForm({ open, isUploading, defaultType, onConfirm });
 
   if (!open) return null;
-
-  const busy = isUploading || isLocked;
-  const resolvedType =
-    preset === 'custom'
-      ? normalizeImageType(customType)
-      : normalizeImageType(preset);
-  const heicSelected = Boolean(file && isHeicLikeFile(file));
-
-  function handleFileChange(next: File | null) {
-    setError(null);
-    if (!next) {
-      setFile(null);
-      return;
-    }
-
-    try {
-      assertImageFileBasics(next);
-      if (!isLikelyImageFile(next)) {
-        throw new Error('Please choose a supported image file.');
-      }
-      setFile(next);
-    } catch (err) {
-      setFile(null);
-      setError(err instanceof Error ? err.message : 'Invalid image file.');
-    }
-  }
-
-  async function handleSubmit() {
-    if (busy) return;
-    if (!file) {
-      setError('Choose an image to upload.');
-      return;
-    }
-    if (!isValidImageType(resolvedType)) {
-      setError(
-        'Type must start with a letter/number and use only a-z, 0-9, _ or -.',
-      );
-      return;
-    }
-
-    await runExclusive(async () => {
-      const idempotencyKey = crypto.randomUUID();
-      await onConfirm(file, resolvedType, idempotencyKey);
-    });
-  }
 
   const progressPercent = progress?.percent ?? (busy ? 8 : 0);
   const progressLabel =
@@ -206,7 +65,7 @@ export default function ImageUploadDialog({
 
   return (
     <div
-      className={`fixed inset-0 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4 ${overlayClassName}`}
+      className={`ui-overlay fixed inset-0 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4 ${overlayClassName}`}
     >
       <Button variant="none"
         type="button"
@@ -218,7 +77,7 @@ export default function ImageUploadDialog({
         role="dialog"
         aria-modal="true"
         aria-label="Upload image"
-        className="relative z-10 w-full max-w-md rounded-t-2xl border border-border bg-card p-5 shadow-2xl sm:rounded-2xl"
+        className="ui-sheet relative z-10 w-full max-w-md rounded-t-2xl border border-border bg-card p-5 shadow-2xl sm:rounded-2xl"
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
@@ -331,7 +190,7 @@ export default function ImageUploadDialog({
               className="hidden"
               disabled={busy}
               onChange={(event) =>
-                handleFileChange(event.target.files?.[0] ?? null)
+                chooseFile(event.target.files?.[0] ?? null)
               }
             />
           </label>
@@ -378,7 +237,7 @@ export default function ImageUploadDialog({
             <Button variant="none"
               type="button"
               disabled={busy || !file}
-              onClick={() => void handleSubmit()}
+              onClick={() => void submit()}
               className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-50 dark:text-black"
             >
               {busy ? 'Working…' : 'Convert & upload'}

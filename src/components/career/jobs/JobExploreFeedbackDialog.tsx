@@ -73,12 +73,12 @@ export default function JobExploreFeedbackDialog({
     !submitting;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
+    <div className="ui-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="explore-feedback-title"
-        className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-xl"
+        className="ui-sheet w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-xl"
       >
         {step === 'done' ? (
           <div className="flex flex-col items-center py-6 text-center">

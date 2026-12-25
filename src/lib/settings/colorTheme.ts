@@ -4,6 +4,14 @@ export const COLOR_THEME_STORAGE_KEY = 'veyron.color-theme';
 const LEGACY_COLOR_THEME_STORAGE_KEY = 'thinktank.color-theme';
 export const NEXT_THEME_STORAGE_KEY = 'theme';
 
+/**
+ * Phones and tablets keep their own theme, on this device only. It starts as
+ * Studio, the theme of the mobile design, whatever the desktop uses.
+ * THEME_BOOT in app/layout.tsx repeats this key and query.
+ */
+const PHONE_COLOR_THEME_STORAGE_KEY = 'veyron.phone-color-theme';
+export const PHONE_LAYOUT_QUERY = '(max-width: 1023px)';
+
 export const COLOR_THEME_OPTIONS: {
   id: ColorThemeId;
   label: string;
@@ -273,6 +281,31 @@ export function readStoredColorTheme(
     return isColorThemeId(raw) ? raw : fallback;
   } catch {
     return fallback;
+  }
+}
+
+export function isPhoneLayout() {
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia(PHONE_LAYOUT_QUERY).matches
+  );
+}
+
+export function readPhoneColorTheme(): ColorThemeId {
+  if (typeof window === 'undefined') return 'studio';
+  try {
+    const raw = window.localStorage.getItem(PHONE_COLOR_THEME_STORAGE_KEY);
+    return isColorThemeId(raw) ? raw : 'studio';
+  } catch {
+    return 'studio';
+  }
+}
+
+export function persistPhoneColorTheme(theme: ColorThemeId) {
+  try {
+    window.localStorage.setItem(PHONE_COLOR_THEME_STORAGE_KEY, theme);
+  } catch {
+    // ignore quota / private mode
   }
 }
 

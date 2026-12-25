@@ -1,16 +1,8 @@
 'use client';
-import Button from '@/components/ui/Button';
 
-import { useEffect, useState } from 'react';
-import {
-  formatBulkUploadResult,
-  getBulkUploadExampleJson,
-  parseBulkUploadJson,
-  validateBulkUploadPayload,
-} from '@/lib/code/bulkUpload';
-import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
-import { useBulkUploadQuestionsMutation } from '@/lib/services/problemsApi';
-import { useToast } from '@/components/ui/Toast';
+import { useEffect } from 'react';
+import Button from '@/components/ui/Button';
+import { useBulkUpload } from '@/hooks/useBulkUpload';
 
 type BulkUploadModalProps = {
   open: boolean;
@@ -18,11 +10,16 @@ type BulkUploadModalProps = {
 };
 
 export default function BulkUploadModal({ open, onClose }: BulkUploadModalProps) {
-  const { showToast } = useToast();
-  const [bulkUpload, { isLoading }] = useBulkUploadQuestionsMutation();
-  const [jsonText, setJsonText] = useState(getBulkUploadExampleJson());
-  const [validationErrors, setValidationErrors] = useState<string[]>([]);
-  const [uploadResult, setUploadResult] = useState<string | null>(null);
+  const {
+    jsonText,
+    setJsonText,
+    errors,
+    uploadResult,
+    isLoading,
+    loadExample,
+    formatJson,
+    upload,
+  } = useBulkUpload();
 
   useEffect(() => {
     if (!open) return;
@@ -44,60 +41,15 @@ export default function BulkUploadModal({ open, onClose }: BulkUploadModalProps)
 
   if (!open) return null;
 
-  function handleLoadExample() {
-    setJsonText(getBulkUploadExampleJson());
-    setValidationErrors([]);
-    setUploadResult(null);
-  }
-
-  function handleFormatJson() {
-    const { data, parseError } = parseBulkUploadJson(jsonText);
-    if (parseError || !data) {
-      setValidationErrors([parseError ?? 'Unable to format JSON.']);
-      return;
-    }
-
-    setJsonText(JSON.stringify(data, null, 2));
-    setValidationErrors([]);
-  }
-
-  async function handleUpload() {
-    setValidationErrors([]);
-    setUploadResult(null);
-
-    const { data, parseError } = parseBulkUploadJson(jsonText);
-    if (parseError || !data) {
-      setValidationErrors([parseError ?? 'Invalid JSON.']);
-      return;
-    }
-
-    const validation = validateBulkUploadPayload(data);
-    if (!validation.valid) {
-      setValidationErrors(validation.errors);
-      return;
-    }
-
-    try {
-      const result = await bulkUpload(validation.payload).unwrap();
-      const summary = formatBulkUploadResult(result);
-      setUploadResult(summary);
-      showToast('Bulk upload completed successfully.');
-    } catch (error) {
-      const message = getApiErrorMessage(error, 'Bulk upload failed. Please try again.');
-      setValidationErrors([message]);
-      showToast(message, 'error');
-    }
-  }
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="ui-overlay fixed inset-0 z-50 flex items-center justify-center p-4">
       <Button variant="none"
         type="button"
         aria-label="Close bulk upload"
         className="absolute inset-0 bg-black/60"
         onClick={onClose}
       />
-      <div className="relative z-10 flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+      <div className="ui-sheet relative z-10 flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
         <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
           <div>
             <h2 className="text-lg font-semibold text-foreground">Bulk Upload Questions</h2>
@@ -119,14 +71,14 @@ export default function BulkUploadModal({ open, onClose }: BulkUploadModalProps)
           <div className="mb-3 flex flex-wrap gap-2">
             <Button variant="none"
               type="button"
-              onClick={handleLoadExample}
+              onClick={loadExample}
               className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
               Load example
             </Button>
             <Button variant="none"
               type="button"
-              onClick={handleFormatJson}
+              onClick={formatJson}
               className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
               Format JSON
@@ -135,20 +87,16 @@ export default function BulkUploadModal({ open, onClose }: BulkUploadModalProps)
 
           <textarea
             value={jsonText}
-            onChange={(event) => {
-              setJsonText(event.target.value);
-              setValidationErrors([]);
-              setUploadResult(null);
-            }}
+            onChange={(event) => setJsonText(event.target.value)}
             spellCheck={false}
             className="h-[min(52vh,520px)] w-full resize-y rounded-xl border border-border bg-background p-4 font-mono text-xs leading-relaxed text-foreground outline-none focus:border-accent"
           />
 
-          {validationErrors.length > 0 ? (
+          {errors.length > 0 ? (
             <div className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 p-4">
               <p className="text-sm font-semibold text-red-500">Validation errors</p>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-red-500">
-                {validationErrors.map((error) => (
+                {errors.map((error) => (
                   <li key={error}>{error}</li>
                 ))}
               </ul>
@@ -173,7 +121,7 @@ export default function BulkUploadModal({ open, onClose }: BulkUploadModalProps)
           </Button>
           <Button variant="none"
             type="button"
-            onClick={handleUpload}
+            onClick={upload}
             disabled={isLoading}
             className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 dark:text-black"
           >

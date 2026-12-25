@@ -6,7 +6,7 @@ import { useGetDailyActivityQuery } from '@/lib/services/userProgressApi';
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-function toDateKey(date: Date) {
+export function toDateKey(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
@@ -29,13 +29,13 @@ function getDayTitle(day: { date: string; attempted: boolean }) {
   return `${day.date}: no activity yet`;
 }
 
-function formatMonthKey(date: Date) {
+export function formatMonthKey(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   return `${year}-${month}`;
 }
 
-function shiftMonthKey(monthKey: string, delta: number) {
+export function shiftMonthKey(monthKey: string, delta: number) {
   const [year, month] = monthKey.split('-').map(Number);
   const date = new Date(year, month - 1 + delta, 1);
   return formatMonthKey(date);

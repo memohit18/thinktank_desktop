@@ -61,6 +61,23 @@ export const designApi = apiSlice.injectEndpoints({
       ...designQueryOptions,
     }),
 
+    /**
+     * The same document for the thumbnails of the phone list. It has its own
+     * cache, because a board must always open with the newest version.
+     */
+    getDesignPreview: builder.query<
+      DesignDocument | null,
+      { id: string; updatedAt: string }
+    >({
+      async queryFn({ id }, _queryApi, _extraOptions, baseQuery) {
+        const result = await baseQuery(designService.byId(id));
+        if (result.error) {
+          return { error: result.error };
+        }
+        return { data: unwrapDesignDocument(result.data) };
+      },
+    }),
+
     createDesign: builder.mutation<DesignDocument, CreateDesignInput | void>({
       async queryFn(input, _queryApi, _extraOptions, baseQuery) {
         const result = await baseQuery(
@@ -127,6 +144,7 @@ export const designApi = apiSlice.injectEndpoints({
 export const {
   useGetDesignsQuery,
   useGetDesignByIdQuery,
+  useGetDesignPreviewQuery,
   useCreateDesignMutation,
   useUpdateDesignMutation,
   useDeleteDesignMutation,

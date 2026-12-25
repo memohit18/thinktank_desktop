@@ -1,12 +1,13 @@
 'use client';
-import Button from '@/components/ui/Button';
 
 import Link from 'next/link';
 import { ArrowLeft, Check, CloudUpload, Loader2 } from 'lucide-react';
+import Button from '@/components/ui/Button';
+import type { DesignBoard } from '@/hooks/useDesignBoard';
 
 type BoardToolbarProps = {
   name: string;
-  saveState: 'idle' | 'saving' | 'saved' | 'local';
+  saveState: DesignBoard['saveState'];
   isDraft: boolean;
   onChangeName: (name: string) => void;
   onSaveToAccount: () => void;

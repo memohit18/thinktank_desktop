@@ -4,8 +4,10 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Briefcase } from 'lucide-react';
+import ModuleTabs from '@/components/layout/ModuleTabs';
 import {
   CAREER_MODULE_NAV_ITEMS,
+  CAREER_PHONE_TABS,
   type CareerModuleNavId,
 } from '@/lib/career/navConfig';
 
@@ -92,32 +94,14 @@ export default function CareerModuleShell({
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="shrink-0 border-b border-border px-3 py-2 lg:hidden">
-          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {CAREER_MODULE_NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive = item.id === resolvedActiveNav;
-              if (item.disabled) return null;
-              return (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                    isActive
-                      ? 'bg-accent text-accent-foreground dark:text-black'
-                      : 'bg-muted/60 text-muted-foreground'
-                  }`}
-                >
-                  <Icon className="size-3.5" />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
+        <ModuleTabs
+          label="Career pages"
+          items={CAREER_PHONE_TABS}
+          activeId={resolvedActiveNav}
+        />
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+          <div className="min-h-0 flex-1 overflow-y-auto py-3 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
             <div className="mx-auto w-full max-w-6xl">{children}</div>
           </div>
           {footer ? <div className="shrink-0">{footer}</div> : null}

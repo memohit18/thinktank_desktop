@@ -1,8 +1,20 @@
 'use client';
 import Button from '@/components/ui/Button';
 
-import { ArrowRight, CheckCircle2, Dumbbell, UtensilsCrossed } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, Dumbbell, UtensilsCrossed } from 'lucide-react';
+import {
+  Hero,
+  PhoneButton,
+  SectionTitle,
+  Stats,
+} from '@/components/phone/kit';
+import PhoneFullScreen from '@/components/phone/PhoneFullScreen';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
+import { sentenceCase } from '@/lib/phoneFormat';
 import { useGetFitnessPlansQuery } from '@/lib/services/fitnessApi';
+
+const sentenceCaseLabels = (stats: { label: string; value: string }[]) =>
+  stats.map((stat) => ({ ...stat, label: sentenceCase(stat.label) }));
 
 type SuccessStepProps = {
   onContinue: () => void;
@@ -11,6 +23,7 @@ type SuccessStepProps = {
 export default function SuccessStep({ onContinue }: SuccessStepProps) {
   const plansQuery = useGetFitnessPlansQuery();
   const plans = plansQuery.data;
+  const isPhone = useIsMobileNav();
 
   const nutritionStats = [
     {
@@ -33,6 +46,42 @@ export default function SuccessStep({ onContinue }: SuccessStepProps) {
       value: plans?.workout?.focusArea || (plansQuery.isLoading ? '…' : '—'),
     },
   ];
+
+  if (isPhone) {
+    return (
+      <PhoneFullScreen
+        footer={
+          <>
+            <p className="text-center text-[13px] text-muted-foreground">
+              You can change these any time in your profile.
+            </p>
+            <PhoneButton onClick={onContinue}>Continue</PhoneButton>
+          </>
+        }
+      >
+        <Hero>
+          <span className="grid size-14 place-items-center rounded-2xl bg-accent-foreground">
+            <Check className="size-6 stroke-accent" aria-hidden />
+          </span>
+          <h1 className="mt-5 text-[40px] font-bold leading-[44px] tracking-[-1px]">
+            Your plan is ready.
+          </h1>
+          <p className="mt-5 text-sm leading-[21px]">
+            Your targets and training now follow your answers.
+          </p>
+        </Hero>
+        <SectionTitle title="Nutrition" />
+        <Stats on="card" columns={2} items={sentenceCaseLabels(nutritionStats)} />
+        <SectionTitle title="Training" />
+        <Stats on="card" columns={2} items={sentenceCaseLabels(workoutStats)} />
+        {plansQuery.isError ? (
+          <p className="text-sm text-muted-foreground">
+            The summary did not load. Your plan is saved.
+          </p>
+        ) : null}
+      </PhoneFullScreen>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-2xl py-6 text-center">

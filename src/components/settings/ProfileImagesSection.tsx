@@ -200,7 +200,7 @@ export default function ProfileImagesSection() {
       ) : null}
 
       {pendingDelete ? (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
+        <div className="ui-overlay fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
           <Button variant="none"
             type="button"
             aria-label="Close delete confirmation"
@@ -214,7 +214,7 @@ export default function ProfileImagesSection() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-image-title"
-            className="relative z-10 w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-2xl"
+            className="ui-sheet relative z-10 w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-2xl"
           >
             <h3
               id="delete-image-title"

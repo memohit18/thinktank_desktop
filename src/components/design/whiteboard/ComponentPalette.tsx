@@ -8,14 +8,8 @@ import CollapsibleSection from '@/components/ui/CollapsibleSection';
 import {
   DESIGN_PALETTE,
   PALETTE_CATEGORIES,
-  type PaletteItem,
-  type PaletteResource,
+  type PaletteSelection,
 } from '@/lib/design/palette';
-
-export type PaletteSelection = {
-  item: PaletteItem;
-  resource: PaletteResource;
-};
 
 type ComponentPaletteProps = {
   onAdd: (selection: PaletteSelection) => void;

@@ -2,14 +2,7 @@
 import Button from '@/components/ui/Button';
 
 import Link from 'next/link';
-import {
-  createElement,
-  useEffect,
-  useMemo,
-  useState,
-  type Dispatch,
-  type SetStateAction,
-} from 'react';
+import { createElement, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -27,87 +20,39 @@ import {
 } from 'lucide-react';
 import CareerApiErrorState from '@/components/career/CareerApiErrorState';
 import CareerModuleShell from '@/components/career/CareerModuleShell';
-import { useToast } from '@/components/ui/Toast';
-import { useExclusiveAction } from '@/hooks/useExclusiveAction';
-import type { BackgroundTask } from '@/lib/job-agent/types';
-import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
+import PhoneTasks from '@/components/career/phone/PhoneTasks';
+import { LoadingCards } from '@/components/phone/kit';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import {
-  useAddBackgroundTaskCommentMutation,
-  useCancelBackgroundTaskMutation,
-  useEnqueueMaintainTaskMutation,
-  useGetBackgroundTasksQuery,
-  useResolveBackgroundTaskMutation,
-} from '@/lib/services/jobAgentApi';
-import { RTK_QUERY_FRESH_CACHE } from '@/lib/services/rtkQueryDefaults';
-
-const POLL_LIVE_MS = 2500;
-const POLL_IDLE_MS = 8000;
+  isTaskInFlight as isInFlight,
+  useBackgroundTaskQueue,
+  type BackgroundTaskQueue,
+} from '@/hooks/useBackgroundTaskQueue';
+import type { BackgroundTask } from '@/lib/job-agent/types';
 
 export default function CareerTasksPage() {
-  const { showToast } = useToast();
-  const { isLocked, runExclusive } = useExclusiveAction({ cooldownMs: 500 });
-  const [pollingInterval, setPollingInterval] = useState(POLL_LIVE_MS);
-  const tasksQuery = useGetBackgroundTasksQuery(undefined, {
-    ...RTK_QUERY_FRESH_CACHE,
-    pollingInterval,
-    skipPollingIfUnfocused: true,
-  });
-  const [enqueueMaintain, maintainState] = useEnqueueMaintainTaskMutation();
-  const [cancelTask, cancelState] = useCancelBackgroundTaskMutation();
-  const [addComment, commentState] = useAddBackgroundTaskCommentMutation();
-  const [resolveTask, resolveState] = useResolveBackgroundTaskMutation();
+  const isPhone = useIsMobileNav();
+  const tasks = useBackgroundTaskQueue();
+  const { items, queue, processed, openFailures } = tasks;
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [draftById, setDraftById] = useState<Record<string, string>>({});
-
-  const items = tasksQuery.data?.items ?? [];
-
-  const { queue, processed, summary, openFailures } = useMemo(() => {
-    const inFlight = items
-      .filter((task) => isInFlight(task.status))
-      .sort(
-        (a, b) =>
-          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-      );
-    const done = items
-      .filter((task) => !isInFlight(task.status))
-      .sort(
-        (a, b) =>
-          new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-      );
-    const failures = done.filter(
-      (task) =>
-        task.status === 'failed' &&
-        (task.resolutionStatus ?? 'open') === 'open',
-    );
-    return {
-      queue: inFlight,
-      processed: done,
-      openFailures: failures,
-      summary: {
-        inFlight: inFlight.length,
-        succeeded: done.filter((task) => task.status === 'succeeded').length,
-        failed: done.filter((task) => task.status === 'failed').length,
-        total: items.length,
-      },
-    };
-  }, [items]);
-
-  useEffect(() => {
-    setPollingInterval(summary.inFlight > 0 ? POLL_LIVE_MS : POLL_IDLE_MS);
-  }, [summary.inFlight]);
-
-  useEffect(() => {
-    if (!selectedId) return;
-    if (!items.some((task) => task.id === selectedId)) {
-      setSelectedId(null);
-    }
-  }, [items, selectedId]);
 
   const selected =
     items.find((task) => task.id === selectedId) ??
     queue[0] ??
     processed[0] ??
     null;
+
+  if (isPhone && !tasks.isError) {
+    return (
+      <CareerModuleShell activeNav="tasks">
+        {tasks.isLoading ? (
+          <LoadingCards label="Loading tasks" />
+        ) : (
+          <PhoneTasks tasks={tasks} />
+        )}
+      </CareerModuleShell>
+    );
+  }
 
   return (
     <CareerModuleShell activeNav="tasks">
@@ -128,15 +73,15 @@ export default function CareerTasksPage() {
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1">
                 <span
                   className={`size-1.5 rounded-full ${
-                    tasksQuery.isFetching
+                    tasks.isFetching
                       ? 'animate-pulse bg-sky-500'
-                      : summary.inFlight > 0
+                      : queue.length > 0
                         ? 'bg-sky-500'
                         : 'bg-muted-foreground/50'
                   }`}
                 />
-                Live · poll {Math.round(pollingInterval / 1000)}s
-                {tasksQuery.isFetching ? ' · syncing' : ''}
+                Live · poll {Math.round(tasks.pollingInterval / 1000)}s
+                {tasks.isFetching ? ' · syncing' : ''}
               </span>
               <span className="font-mono text-[11px] text-muted-foreground/80">
                 Queue&lt;BackgroundTask&gt;
@@ -146,77 +91,65 @@ export default function CareerTasksPage() {
           <div className="flex flex-wrap gap-2 self-start">
             <Button variant="none"
               type="button"
-              onClick={() => void tasksQuery.refetch()}
-              disabled={tasksQuery.isFetching}
+              onClick={() => void tasks.refetch()}
+              disabled={tasks.isFetching}
               className="inline-flex items-center gap-2 rounded-xl border border-border px-3 py-2.5 text-sm font-medium hover:bg-muted disabled:opacity-60"
             >
               <RefreshCw
-                className={`size-3.5 ${tasksQuery.isFetching ? 'animate-spin' : ''}`}
+                className={`size-3.5 ${tasks.isFetching ? 'animate-spin' : ''}`}
               />
               Refresh
             </Button>
             <Button variant="none"
               type="button"
-              disabled={isLocked || maintainState.isLoading}
-              onClick={() => {
-                void runExclusive(async () => {
-                  try {
-                    await enqueueMaintain({ reason: 'manual-ui' }).unwrap();
-                    showToast('Enqueued at rear', 'success');
-                  } catch (error) {
-                    showToast(
-                      getApiErrorMessage(error, 'Could not enqueue maintain'),
-                      'error',
-                    );
-                  }
-                });
-              }}
+              disabled={tasks.busy}
+              onClick={() => void tasks.enqueueMaintain()}
               className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
             >
               <ArrowRight className="size-3.5" />
-              {maintainState.isLoading ? 'Enqueueing…' : 'Enqueue maintain'}
+              {tasks.isEnqueueing ? 'Enqueueing…' : 'Enqueue maintain'}
             </Button>
           </div>
         </header>
 
-        {!tasksQuery.isLoading && !tasksQuery.isError ? (
+        {!tasks.isLoading && !tasks.isError ? (
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatChip
               label="size()"
-              value={summary.inFlight}
+              value={queue.length}
               hint="nodes in queue"
               tone="live"
             />
             <StatChip
               label="dequeued ✓"
-              value={summary.succeeded}
+              value={tasks.succeeded}
               hint="succeeded"
               tone="ok"
             />
             <StatChip
               label="dequeued ✗"
-              value={openFailures.length}
+              value={openFailures}
               hint="open failures"
-              tone={openFailures.length > 0 ? 'warn' : 'neutral'}
+              tone={openFailures > 0 ? 'warn' : 'neutral'}
             />
             <StatChip
               label="seen"
-              value={summary.total}
+              value={items.length}
               hint="total in window"
               tone="neutral"
             />
           </section>
         ) : null}
 
-        {tasksQuery.isLoading ? (
+        {tasks.isLoading ? (
           <div className="flex min-h-[220px] items-center justify-center rounded-2xl border border-border bg-card">
             <Loader2 className="size-5 animate-spin text-muted-foreground" />
           </div>
-        ) : tasksQuery.isError ? (
+        ) : tasks.isError ? (
           <CareerApiErrorState
             title="Could not load tasks"
             message="Background tasks could not be loaded."
-            onRetry={() => void tasksQuery.refetch()}
+            onRetry={() => void tasks.refetch()}
           />
         ) : (
           <div className="space-y-4">
@@ -235,17 +168,7 @@ export default function CareerTasksPage() {
             {selected ? (
               <TaskInspector
                 task={selected}
-                draft={draftById[selected.id] ?? ''}
-                setDraftById={setDraftById}
-                cancelState={cancelState}
-                commentState={commentState}
-                resolveState={resolveState}
-                cancelTask={cancelTask}
-                addComment={addComment}
-                resolveTask={resolveTask}
-                showToast={showToast}
-                isLocked={isLocked}
-                runExclusive={runExclusive}
+                tasks={tasks}
               />
             ) : (
               <div className="rounded-2xl border border-dashed border-border bg-card/40 px-6 py-10 text-center">
@@ -482,31 +405,12 @@ function ProcessedRail({
 
 function TaskInspector({
   task,
-  draft,
-  setDraftById,
-  cancelState,
-  commentState,
-  resolveState,
-  cancelTask,
-  addComment,
-  resolveTask,
-  showToast,
-  isLocked,
-  runExclusive,
+  tasks,
 }: {
   task: BackgroundTask;
-  draft: string;
-  setDraftById: Dispatch<SetStateAction<Record<string, string>>>;
-  cancelState: { isLoading: boolean };
-  commentState: { isLoading: boolean };
-  resolveState: { isLoading: boolean };
-  cancelTask: ReturnType<typeof useCancelBackgroundTaskMutation>[0];
-  addComment: ReturnType<typeof useAddBackgroundTaskCommentMutation>[0];
-  resolveTask: ReturnType<typeof useResolveBackgroundTaskMutation>[0];
-  showToast: (message: string, type: 'success' | 'error') => void;
-  isLocked: boolean;
-  runExclusive: <T,>(action: () => Promise<T> | T) => Promise<T | undefined>;
+  tasks: BackgroundTaskQueue;
 }) {
+  const draft = tasks.draftFor(task.id);
   const mapping = task.errorMap;
   const resolution = task.resolutionStatus ?? 'open';
   const isFailed = task.status === 'failed';
@@ -544,20 +448,8 @@ function TaskInspector({
           {inFlight ? (
             <Button variant="none"
               type="button"
-              disabled={isLocked || cancelState.isLoading}
-              onClick={() => {
-                void runExclusive(async () => {
-                  try {
-                    await cancelTask(task.id).unwrap();
-                    showToast('Task cancelled', 'success');
-                  } catch (error) {
-                    showToast(
-                      getApiErrorMessage(error, 'Cancel failed'),
-                      'error',
-                    );
-                  }
-                });
-              }}
+              disabled={tasks.busy}
+              onClick={() => void tasks.cancel(task.id)}
               className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
             >
               Cancel
@@ -630,10 +522,7 @@ function TaskInspector({
               <textarea
                 value={draft}
                 onChange={(event) =>
-                  setDraftById((prev) => ({
-                    ...prev,
-                    [task.id]: event.target.value,
-                  }))
+                  tasks.setDraft(task.id, event.target.value)
                 }
                 rows={3}
                 placeholder="Comment for the activity log…"
@@ -642,67 +531,24 @@ function TaskInspector({
               <div className="flex flex-wrap gap-2">
                 <Button variant="none"
                   type="button"
-                  disabled={
-                    isLocked || commentState.isLoading || !draft.trim()
-                  }
-                  onClick={() => {
-                    void runExclusive(async () => {
-                      try {
-                        await addComment({
-                          id: task.id,
-                          message: draft.trim(),
-                        }).unwrap();
-                        setDraftById((prev) => ({ ...prev, [task.id]: '' }));
-                        showToast(
-                          'Comment saved to activity log',
-                          'success',
-                        );
-                      } catch (error) {
-                        showToast(
-                          getApiErrorMessage(error, 'Comment failed'),
-                          'error',
-                        );
-                      }
-                    });
-                  }}
+                  disabled={tasks.busy || !draft.trim()}
+                  onClick={() => void tasks.comment(task.id)}
                   className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                 >
                   Add comment
                 </Button>
                 <Button variant="none"
                   type="button"
-                  disabled={isLocked || resolveState.isLoading}
-                  onClick={() => {
-                    void runExclusive(() =>
-                      handleResolve(
-                        task,
-                        'acknowledged',
-                        draft,
-                        setDraftById,
-                        resolveTask,
-                        showToast,
-                      ),
-                    );
-                  }}
+                  disabled={tasks.busy}
+                  onClick={() => void tasks.resolve(task.id, 'acknowledged')}
                   className="rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
                 >
                   Acknowledge
                 </Button>
                 <Button variant="none"
                   type="button"
-                  disabled={isLocked || resolveState.isLoading}
-                  onClick={() => {
-                    void runExclusive(() =>
-                      handleResolve(
-                        task,
-                        'resolved',
-                        draft,
-                        setDraftById,
-                        resolveTask,
-                        showToast,
-                      ),
-                    );
-                  }}
+                  disabled={tasks.busy}
+                  onClick={() => void tasks.resolve(task.id, 'resolved')}
                   className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground disabled:opacity-60 dark:text-black"
                 >
                   Mark resolved
@@ -834,10 +680,6 @@ function StatusChip({ status }: { status: string }) {
   );
 }
 
-function isInFlight(status: string) {
-  return status === 'queued' || status === 'pending' || status === 'running';
-}
-
 function presentType(type: string) {
   return type.replace(/[_-]+/g, ' ').trim() || type;
 }
@@ -863,29 +705,5 @@ function formatWhen(value: string) {
     });
   } catch {
     return value;
-  }
-}
-
-async function handleResolve(
-  task: BackgroundTask,
-  resolution: 'acknowledged' | 'resolved',
-  draft: string,
-  setDraftById: Dispatch<SetStateAction<Record<string, string>>>,
-  resolveTask: ReturnType<typeof useResolveBackgroundTaskMutation>[0],
-  showToast: (message: string, type: 'success' | 'error') => void,
-) {
-  try {
-    await resolveTask({
-      id: task.id,
-      resolution,
-      comment: draft.trim() || undefined,
-    }).unwrap();
-    setDraftById((prev) => ({ ...prev, [task.id]: '' }));
-    showToast(
-      resolution === 'resolved' ? 'Marked resolved' : 'Acknowledged',
-      'success',
-    );
-  } catch (error) {
-    showToast(getApiErrorMessage(error, 'Resolve failed'), 'error');
   }
 }

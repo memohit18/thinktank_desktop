@@ -20,14 +20,14 @@ export default function WorkoutHistoryDrawer({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+    <div className="ui-overlay fixed inset-0 z-50 flex justify-end bg-black/40">
       <Button variant="none"
         type="button"
         aria-label="Close history"
         className="absolute inset-0 cursor-default"
         onClick={onClose}
       />
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-border bg-card shadow-2xl">
+      <aside className="ui-sheet relative z-10 flex h-full w-full max-w-md flex-col border-l border-border bg-card shadow-2xl">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div>
             <h3 className="text-sm font-semibold text-foreground">

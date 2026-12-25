@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import PhoneSessionLoading from '@/components/auth/phone/PhoneSessionLoading';
 import ProtectedShell from '@/components/layout/ProtectedShell';
 import { handleSessionExpired } from '@/lib/auth/sessionExpiry';
 import { useAuth } from '@/providers/AuthProvider';
@@ -47,9 +48,15 @@ export default function ProtectedLayout({
 
   if (isLoading || !isAuthenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background text-muted-foreground">
-        Checking session...
-      </div>
+      <>
+        <div className="flex min-h-screen items-center justify-center bg-background text-muted-foreground max-lg:hidden">
+          Checking session...
+        </div>
+        {/* Fades in late, so that quick page loads don't flash it. */}
+        <div className="bg-background text-foreground [animation:session-loading-in_200ms_400ms_both] lg:hidden">
+          <PhoneSessionLoading />
+        </div>
+      </>
     );
   }
 
