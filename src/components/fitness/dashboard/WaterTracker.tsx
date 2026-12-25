@@ -58,10 +58,10 @@ export default function WaterTracker({
                 +{amount}ml
               </Button>
             ))}
-            <UndoWaterButton disabled={isLogging} />
           </div>
         </div>
       </div>
+      <UndoWaterButton disabled={isLogging} className="mt-1 w-full" />
     </section>
   );
 }

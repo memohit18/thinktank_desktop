@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { User } from 'lucide-react';
+import { useRevealSelected } from '@/hooks/useRevealSelected';
 import {
   FITNESS_MODULE_NAV_ITEMS,
   FITNESS_SETUP_NAV_ITEMS,
@@ -49,27 +50,8 @@ export default function FitnessModuleShell({
 }: FitnessModuleShellProps) {
   const pathname = usePathname();
   const footerRef = useRef<HTMLDivElement>(null);
-  const navStripRef = useRef<HTMLDivElement>(null);
+  const navStripRef = useRevealSelected(pathname);
   const hasFooter = Boolean(footer);
-
-  // Bring the active tab into view on phones. Observing size also covers
-  // keep-alive pages, which are hidden (zero width) until they are shown.
-  useEffect(() => {
-    const strip = navStripRef.current;
-    if (!strip) return;
-    const reveal = () => {
-      const active = strip.querySelector<HTMLElement>('[aria-current="page"]');
-      if (!active || strip.clientWidth === 0) return;
-      const stripBox = strip.getBoundingClientRect();
-      const box = active.getBoundingClientRect();
-      strip.scrollLeft +=
-        box.left + box.width / 2 - (stripBox.left + stripBox.width / 2);
-    };
-    reveal();
-    const observer = new ResizeObserver(reveal);
-    observer.observe(strip);
-    return () => observer.disconnect();
-  }, [pathname]);
 
   // Publish the footer height so the floating coach and toasts can sit above it.
   useEffect(() => {

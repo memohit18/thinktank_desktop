@@ -1,6 +1,7 @@
 'use client';
 import Button from '@/components/ui/Button';
 
+import { useRevealSelected } from '@/hooks/useRevealSelected';
 import {
   MEAL_DAY_FULL_LABELS,
   MEAL_DAY_LABELS,
@@ -28,6 +29,7 @@ export default function WeeklyCalendar({
 }: WeeklyCalendarProps) {
   const highlightDay = getMealDayKeyFromDate(highlightDate);
   const activeDay = selectedDay ?? highlightDay ?? 'monday';
+  const stripRef = useRevealSelected(activeDay);
 
   const days =
     schedule?.days?.length
@@ -52,7 +54,7 @@ export default function WeeklyCalendar({
         </p>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-2">
+      <div ref={stripRef} className="flex gap-2 overflow-x-auto pb-2">
         {days.map((entry) => {
           const isActive = entry.day === activeDay;
           const isToday = entry.day === highlightDay;
@@ -61,6 +63,7 @@ export default function WeeklyCalendar({
             <Button variant="none" debounce={false}
               key={entry.day}
               type="button"
+              aria-pressed={isActive}
               onClick={() => onSelectDay?.(entry.day)}
               className={`inline-flex min-w-[4.5rem] shrink-0 flex-col items-center rounded-xl border px-3 py-2 transition-colors ${
                 isActive
