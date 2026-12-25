@@ -2,6 +2,7 @@
 
 import { useCallback } from 'react';
 import { useToast } from '@/components/ui/Toast';
+import type { MealType } from '@/lib/fitness/meals/types';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
   useExecuteCompleteMealMutation,
@@ -11,6 +12,14 @@ import {
   useExecuteSkipMealMutation,
   useExecuteUndoMealMutation,
 } from '@/lib/services/mealExecutionApi';
+
+export type AddedMeal = {
+  foodId: string;
+  quantity: number;
+  mealType: MealType;
+  /** The planned food it takes the place of, with the rest of that meal. */
+  replaceMealId: string | null;
+};
 
 export function useMealExecution() {
   const { showToast } = useToast();
@@ -128,6 +137,14 @@ export function useMealExecution() {
     [logEatenMeal, showToast],
   );
 
+  const addMeal = useCallback(
+    ({ replaceMealId, foodId, quantity, mealType }: AddedMeal) =>
+      replaceMealId
+        ? replace(replaceMealId, { foodId, quantity, skipRest: true })
+        : logEaten({ foodId, quantity, mealType }),
+    [logEaten, replace],
+  );
+
   const pendingMealId =
     (completeState.originalArgs as CompleteArgs | undefined)?.mealId ??
     (partialState.originalArgs as PartialArgs | undefined)?.mealId ??
@@ -143,7 +160,7 @@ export function useMealExecution() {
     skip,
     undo,
     replace,
-    logEaten,
+    addMeal,
     isActing:
       completeState.isLoading ||
       partialState.isLoading ||
@@ -155,7 +172,7 @@ export function useMealExecution() {
     isPartial: partialState.isLoading,
     isSkipping: skipState.isLoading,
     isReplacing: replaceState.isLoading,
-    isLoggingEaten: logEatenState.isLoading,
+    isAddingMeal: logEatenState.isLoading || replaceState.isLoading,
     pendingMealId,
   };
 }

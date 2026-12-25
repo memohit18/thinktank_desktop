@@ -203,10 +203,11 @@ export default function PhoneMeals({
 
       {isAdding ? (
         <AddMealSheet
-          isSubmitting={execution.isLoggingEaten}
+          meals={meals}
+          isSubmitting={execution.isAddingMeal}
           onClose={() => setIsAdding(false)}
           onConfirm={async (input) => {
-            const ok = await execution.logEaten(input);
+            const ok = await execution.addMeal(input);
             if (ok) {
               setIsAdding(false);
               void onRefresh();

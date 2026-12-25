@@ -74,8 +74,15 @@ const PHOTOS = [
   { url: 'https://upload.wikimedia.org/b.jpg', credit: 'Photo: Ravi (CC0)' },
 ];
 
-const meal = (id: string, name: string) =>
-  ({ id, name, type: 'breakfast', status: 'pending', calories: 300 }) as MealItem;
+const meal = (id: string, name: string, values: Partial<MealItem> = {}) =>
+  ({
+    id,
+    name,
+    type: 'breakfast',
+    status: 'pending',
+    calories: 300,
+    ...values,
+  }) as MealItem;
 
 const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }));
@@ -85,9 +92,10 @@ const valueOf = (label: string | RegExp) =>
   (screen.getByLabelText(label) as HTMLInputElement).value;
 
 const onConfirm = vi.fn();
-const openAdd = () =>
+const openAdd = (meals: MealItem[] = []) =>
   render(
     <AddMealSheet
+      meals={meals}
       isSubmitting={false}
       onClose={() => {}}
       onConfirm={onConfirm}
@@ -166,6 +174,7 @@ test('takes a listed food with the typed number', async () => {
       foodId: 'roti',
       quantity: 3,
       mealType: 'breakfast',
+      replaceMealId: null,
     }),
   );
   expect(api.create).not.toHaveBeenCalled();
@@ -214,6 +223,7 @@ test('lets you type the numbers when AI is not available', async () => {
       foodId: 'new',
       quantity: 2.5,
       mealType: 'snack',
+      replaceMealId: null,
     }),
   );
 });
@@ -238,4 +248,50 @@ test('asks for an amount that makes sense', async () => {
     await screen.findByText('Enter an amount from 0.1 to 50.');
   }
   expect(api.create).not.toHaveBeenCalled();
+});
+
+const PLANNED = [
+  meal('oats', 'Oats'),
+  meal('milk', 'Milk'),
+  meal('chana', 'Chana', { type: 'snack' }),
+  meal('dal', 'Dal', { type: 'lunch', status: 'completed' }),
+  meal('rice', 'Rice', { type: 'lunch' }),
+];
+
+/** Adds 3 roti as the given meal and returns what is replaced. */
+async function addRotiAs(type: string, change?: () => void) {
+  openAdd(PLANNED);
+  click(type);
+  change?.();
+  click(/^Roti/);
+  click('Save meal');
+  await vi.waitFor(() => expect(onConfirm).toHaveBeenCalled());
+  return onConfirm.mock.calls[0][0].replaceMealId;
+}
+
+test('swaps out the planned breakfast by default', async () => {
+  expect(await addRotiAs('Breakfast')).toBe('oats');
+  expect(
+    screen.getByRole('checkbox', { name: /instead of .* \(Oats, Milk\)/ }),
+  ).toHaveProperty('checked', true);
+});
+
+test('adds on top of breakfast when the box is unticked', async () => {
+  const untick = () => fireEvent.click(screen.getByRole('checkbox'));
+  expect(await addRotiAs('Breakfast', untick)).toBeNull();
+});
+
+test('does not swap out snacks or a meal that was started', async () => {
+  expect(await addRotiAs('Snack')).toBeNull();
+  cleanup();
+  onConfirm.mockClear();
+  expect(await addRotiAs('Lunch')).toBeNull();
+  // Still possible, by ticking the box.
+  fireEvent.click(screen.getByRole('checkbox', { name: /\(Rice\)/ }));
+});
+
+test('shows no box when nothing is planned for that meal', () => {
+  openAdd(PLANNED);
+  click('Dinner');
+  expect(screen.queryByRole('checkbox')).toBeNull();
 });

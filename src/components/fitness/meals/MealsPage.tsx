@@ -398,10 +398,11 @@ export default function MealsPage() {
 
         {addEatenOpen ? (
           <AddMealSheet
-            isSubmitting={execution.isLoggingEaten}
+            meals={meals}
+            isSubmitting={execution.isAddingMeal}
             onClose={() => setAddEatenOpen(false)}
             onConfirm={async (input) => {
-              const ok = await execution.logEaten(input);
+              const ok = await execution.addMeal(input);
               if (ok) {
                 setAddEatenOpen(false);
                 void refreshAll();

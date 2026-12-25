@@ -23,6 +23,7 @@ import {
   type EatenFood,
 } from '@/hooks/useEatenFoodForm';
 import { useFoods } from '@/hooks/useFoods';
+import type { AddedMeal } from '@/hooks/useMealExecution';
 import { MEAL_TYPE_LABELS, MEAL_TYPE_ORDER } from '@/lib/fitness/meals/constants';
 import { formatMealAmount, splitAmount } from '@/lib/fitness/meals/mealAmount';
 import type { MealItem, MealType } from '@/lib/fitness/meals/types';
@@ -34,31 +35,89 @@ const MEAL_OPTIONS = MEAL_TYPE_ORDER.map((value) => ({
   label: MEAL_TYPE_LABELS[value],
 }));
 
-/** "Add a meal you ate": food on top of the plan. */
+/** Foods of a meal that are planned and not logged yet. */
+const pendingFoods = (meals: MealItem[], type: MealType) =>
+  meals.filter((meal) => meal.type === type && meal.status === 'pending');
+
+const namesOf = (meals: MealItem[]) => meals.map(({ name }) => name).join(', ');
+
+/**
+ * "Add a meal you ate": takes the place of what is planned for that meal, or
+ * is added on top of it. Snacks and meals that were started are added to.
+ */
 export function AddMealSheet({
+  meals,
   isSubmitting,
   onClose,
   onConfirm,
 }: {
+  /** All of today's foods. */
+  meals: MealItem[];
   isSubmitting: boolean;
   onClose: () => void;
-  onConfirm: (input: EatenFood & { mealType: MealType }) => Promise<boolean>;
+  onConfirm: (input: AddedMeal) => Promise<boolean>;
 }) {
   const [mealType, setMealType] = useState<MealType>('snack');
+  /** Null until the box is used. */
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const planned = pendingFoods(meals, mealType);
+  const isStarted = meals.some(
+    ({ type, status }) =>
+      type === mealType && status !== 'pending' && status !== 'skipped',
+  );
+  const isSwap = choice ?? (mealType !== 'snack' && !isStarted);
+
   return (
     <EatenFoodSheet
       title="Add a meal you ate"
       isSubmitting={isSubmitting}
       onClose={onClose}
-      onConfirm={(eaten) => onConfirm({ ...eaten, mealType })}
+      onConfirm={(eaten) =>
+        onConfirm({
+          ...eaten,
+          mealType,
+          replaceMealId: isSwap ? (planned[0]?.id ?? null) : null,
+        })
+      }
     >
       <Chips
         label="Meal"
         options={MEAL_OPTIONS}
         value={mealType}
-        onChange={setMealType}
+        onChange={(type) => {
+          setMealType(type);
+          setChoice(null);
+        }}
       />
+      {planned.length > 0 ? (
+        <CheckRow checked={isSwap} onChange={setChoice}>
+          I ate this instead of the planned{' '}
+          {MEAL_TYPE_LABELS[mealType].toLowerCase()} ({namesOf(planned)})
+        </CheckRow>
+      ) : null}
     </EatenFoodSheet>
+  );
+}
+
+function CheckRow({
+  checked,
+  onChange,
+  children,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="flex items-start gap-3 text-sm leading-5">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="mt-0.5 size-[18px] shrink-0 accent-foreground"
+      />
+      <span>{children}</span>
+    </label>
   );
 }
 
@@ -79,11 +138,8 @@ export function AteSomethingElseSheet({
 }) {
   const [skipRest, setSkipRest] = useState(true);
   const label = MEAL_TYPE_LABELS[meal.type].toLowerCase();
-  const rest = meals.filter(
-    (other) =>
-      other.id !== meal.id &&
-      other.type === meal.type &&
-      other.status === 'pending',
+  const rest = pendingFoods(meals, meal.type).filter(
+    ({ id }) => id !== meal.id,
   );
   return (
     <EatenFoodSheet
@@ -98,18 +154,9 @@ export function AteSomethingElseSheet({
         Instead of {meal.name}, {Math.round(meal.calories)} kcal.
       </p>
       {rest.length > 0 ? (
-        <label className="flex items-start gap-3 text-sm leading-5">
-          <input
-            type="checkbox"
-            checked={skipRest}
-            onChange={(event) => setSkipRest(event.target.checked)}
-            className="mt-0.5 size-[18px] shrink-0 accent-foreground"
-          />
-          <span>
-            I did not eat the rest of {label} (
-            {rest.map(({ name }) => name).join(', ')})
-          </span>
-        </label>
+        <CheckRow checked={skipRest} onChange={setSkipRest}>
+          I did not eat the rest of {label} ({namesOf(rest)})
+        </CheckRow>
       ) : null}
     </EatenFoodSheet>
   );
