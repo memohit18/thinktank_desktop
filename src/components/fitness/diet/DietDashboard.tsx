@@ -1,7 +1,7 @@
 'use client';
 import Button from '@/components/ui/Button';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Save } from 'lucide-react';
 import DietHero from '@/components/fitness/diet/DietHero';
@@ -27,6 +27,7 @@ import type {
   DietPlan,
   DietPlanner,
 } from '@/lib/fitness/diet/types';
+import { formatLocalYmd } from '@/lib/fitness/meals/mealResponse';
 
 type DietDashboardProps = {
   diet: DietPlan;
@@ -104,15 +105,12 @@ export default function DietDashboard({
   const plannerDay = getDietDayKeyFromDate(planner?.date);
   const weekAnchor = planner?.date ?? null;
 
-  const [activeDay, setActiveDay] = useState<DietDayKey>('monday');
-  const [hasSyncedPlannerDay, setHasSyncedPlannerDay] = useState(false);
-
-  useEffect(() => {
-    if (!hasSyncedPlannerDay && plannerDay) {
-      setActiveDay(plannerDay);
-      setHasSyncedPlannerDay(true);
-    }
-  }, [hasSyncedPlannerDay, plannerDay]);
+  const [pickedDay, setPickedDay] = useState<DietDayKey | null>(null);
+  const activeDay =
+    pickedDay ??
+    plannerDay ??
+    getDietDayKeyFromDate(formatLocalYmd(new Date())) ??
+    'monday';
 
   const meals = useMemo(() => {
     if (planner?.meals?.length && plannerDay === activeDay) {
@@ -122,7 +120,7 @@ export default function DietDashboard({
   }, [activeDay, diet, planner?.meals, plannerDay]);
 
   const handleDayChange = (day: DietDayKey) => {
-    setActiveDay(day);
+    setPickedDay(day);
     if (onSelectPlannerDate) {
       onSelectPlannerDate(getDateForDietDay(weekAnchor, day));
     }
