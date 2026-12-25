@@ -17,6 +17,7 @@ test.describe('phone', () => {
     await openSignedIn(context, page, '/dashboard');
     await expect(bottomNav(page).getByRole('link')).toHaveText([
       'Home',
+      'Todo',
       'Fitness',
       'Career',
       'Code',
@@ -24,6 +25,7 @@ test.describe('phone', () => {
     ]);
 
     for (const [label, path] of [
+      ['Todo', '/todo'],
       ['Fitness', '/fitness/dashboard'],
       ['Career', '/career/dashboard'],
       ['Code', '/code'],
@@ -79,6 +81,7 @@ test.describe('phone', () => {
 
 for (const path of [
   '/dashboard',
+  '/todo',
   '/code',
   '/design',
   '/fitness/meals',
@@ -137,7 +140,7 @@ test('pop-ups open as a bottom sheet on phones only', async ({
   expect((await sheet.boundingBox())!.width).toBeLessThan(DESKTOP.width * 0.6);
 });
 
-for (const path of ['/dashboard', '/fitness/meals', '/career/sources', '/code']) {
+for (const path of ['/dashboard', '/todo', '/fitness/meals', '/career/sources', '/code']) {
   test(`rounded buttons are easy to tap on ${path}`, async ({
     context,
     page,

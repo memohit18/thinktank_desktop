@@ -5,6 +5,7 @@ import {
   Code2,
   Dumbbell,
   LayoutDashboard,
+  ListTodo,
 } from 'lucide-react';
 
 /**
@@ -28,6 +29,16 @@ export const PORTAL_MODULES = [
     group: 'workspace',
     icon: LayoutDashboard,
     pathPrefixes: ['/dashboard'],
+  },
+  {
+    id: 'todo',
+    name: 'Todo',
+    shortName: 'Todo',
+    href: '/todo',
+    description: 'Your own list of things to do.',
+    group: 'personal',
+    icon: ListTodo,
+    pathPrefixes: ['/todo'],
   },
   {
     id: 'design',
@@ -119,6 +130,7 @@ export function getBottomNavHref(module: Pick<PortalModule, 'id' | 'href'>) {
 /** Tab order in the phone bottom bar. */
 const BOTTOM_NAV_ORDER: readonly PortalModuleId[] = [
   'dashboard',
+  'todo',
   'fitforge',
   'career',
   'coding-challenges',

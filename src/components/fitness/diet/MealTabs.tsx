@@ -1,6 +1,7 @@
 'use client';
 import Button from '@/components/ui/Button';
 
+import { useRevealSelected } from '@/hooks/useRevealSelected';
 import {
   DIET_DAY_LABELS,
   DIET_DAY_ORDER,
@@ -18,8 +19,10 @@ export default function MealTabs({
   onChange,
   availableDays = DIET_DAY_ORDER,
 }: MealTabsProps) {
+  const stripRef = useRevealSelected(activeDay);
+
   return (
-    <div className="flex gap-2 overflow-x-auto pb-1">
+    <div ref={stripRef} className="flex gap-2 overflow-x-auto pb-1">
       {DIET_DAY_ORDER.map((day) => {
         const isActive = day === activeDay;
         const isAvailable = availableDays.includes(day);
@@ -29,6 +32,7 @@ export default function MealTabs({
             key={day}
             type="button"
             disabled={!isAvailable}
+            aria-pressed={isActive}
             onClick={() => onChange(day)}
             className={`inline-flex shrink-0 items-center justify-center rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
               isActive

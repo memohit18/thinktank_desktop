@@ -23,10 +23,10 @@ export default function UndoWaterButton({
       type="button"
       disabled={disabled || isUndoing}
       onClick={() => void undoLast()}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-50 ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-50 ${className}`}
     >
-      <Undo2 className="size-3.5" />
-      {isUndoing ? 'Removing…' : `Undo last ${lastEntry.amountMl}ml`}
+      <Undo2 className="size-3.5 shrink-0" />
+      {isUndoing ? 'Removing…' : `Undo ${lastEntry.amountMl}ml`}
     </Button>
   );
 }

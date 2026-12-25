@@ -15,10 +15,8 @@ export type DietViewMode = 'idle' | 'generating' | 'ready' | 'dashboard';
 export function useDiet() {
   const active = useActiveDiet();
   const [plannerDate, setPlannerDate] = useState<string | undefined>(undefined);
-  const planner = useDietPlanner({
-    date: plannerDate,
-    skip: !active.hasDiet,
-  });
+  // Requested together with the active diet: waiting for it adds a round trip.
+  const planner = useDietPlanner(plannerDate);
   const history = useDietHistory();
   const { generate, isGenerating } = useGenerateDiet();
   const { regenerate, isRegenerating } = useRegenerateDiet();

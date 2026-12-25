@@ -59,6 +59,11 @@ export const proxyRoutes: ProxyRoute[] = [
     stripPrefix: '/api',
   },
   {
+    prefix: '/api/todos',
+    targetBaseUrl: SERVICE_API_URL,
+    stripPrefix: '/api',
+  },
+  {
     prefix: '/api/design',
     targetBaseUrl: SERVICE_API_URL,
     stripPrefix: '/api',

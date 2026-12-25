@@ -17,6 +17,7 @@ import './services/mealApi';
 import './services/progressApi';
 import './services/careerApi';
 import './services/designApi';
+import './services/todosApi';
 import './services/permissionsApi';
 import './services/imagesApi';
 
@@ -49,6 +50,7 @@ export function makeStore() {
           'Workout',
           'Progress',
           'Dashboard',
+          'Todo',
         ]),
       ),
     );
