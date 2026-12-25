@@ -79,6 +79,18 @@ jobs:
             echo "==> Installing dependencies"
             npm install
 
+            # When the API runs on this server, calling it directly saves about half
+            # a second per request compared with going out through Cloudflare.
+            # Always set, because pm2 keeps the value from the previous deploy.
+            echo "==> Choosing the API address"
+            LOCAL_API=http://127.0.0.1:3303
+            if curl --fail --silent --max-time 5 --retry 5 --retry-delay 3 --retry-connrefused "$LOCAL_API/health" > /dev/null; then
+              export SERVICE_API_URL="$LOCAL_API"
+            else
+              export SERVICE_API_URL=https://service.algoarena.co.in
+            fi
+            echo "Using $SERVICE_API_URL"
+
             echo "==> Building"
             npm run build
 

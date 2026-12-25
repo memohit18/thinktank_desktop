@@ -2,16 +2,8 @@
 
 import { useGetDietPlannerQuery } from '@/lib/services/dietApi';
 
-type UseDietPlannerOptions = {
-  date?: string;
-  skip?: boolean;
-};
-
-export function useDietPlanner({
-  date,
-  skip = false,
-}: UseDietPlannerOptions = {}) {
-  const query = useGetDietPlannerQuery(date, { skip });
+export function useDietPlanner(date?: string) {
+  const query = useGetDietPlannerQuery(date);
 
   return {
     planner: query.data ?? null,
