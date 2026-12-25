@@ -207,6 +207,7 @@ function ActionButton({
       type="button"
       aria-label={label}
       title={label}
+      aria-pressed={active}
       onClick={onClick}
       className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-[10px] font-semibold uppercase tracking-wide transition-colors ${
         active
