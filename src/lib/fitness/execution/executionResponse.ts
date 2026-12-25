@@ -225,7 +225,13 @@ export function unwrapHydrationToday(
   if (isFitnessErrorEnvelope(response)) return null;
   const data = unwrapFitnessData(response);
   if (!data || typeof data !== 'object') return null;
-  const record = data as Record<string, unknown>;
+  const outer = data as Record<string, unknown>;
+  // Adding or removing water returns the totals under `hydration`.
+  const record =
+    outer.hydration && typeof outer.hydration === 'object'
+      ? (outer.hydration as Record<string, unknown>)
+      : outer;
+  const entries = record.events ?? record.logs;
   const amountMl = readNumber(
     record.amountMl ?? record.currentMl ?? record.totalMl ?? record.consumedMl,
   );
@@ -240,8 +246,8 @@ export function unwrapHydrationToday(
     goalMl,
     remainingMl: remainingMl ?? Math.max(0, goalMl - amountMl),
     percent,
-    logs: Array.isArray(record.logs)
-      ? record.logs
+    logs: Array.isArray(entries)
+      ? entries
           .filter((item) => item && typeof item === 'object')
           .map((item) => {
             const log = item as Record<string, unknown>;

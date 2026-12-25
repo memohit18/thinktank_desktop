@@ -279,6 +279,33 @@ export const workoutApi = apiSlice.injectEndpoints({
     updateWorkoutSet: builder.mutation<WorkoutSetLog | null, UpdateSetPayload>({
       query: (body) => workoutService.updateSet(body),
       transformResponse: (response: unknown) => unwrapWorkoutSet(response),
+      async onQueryStarted(body, { dispatch, queryFulfilled, getState }) {
+        try {
+          await queryFulfilled;
+        } catch {
+          return;
+        }
+        // Show the new numbers at once rather than after the refetch.
+        for (const entry of workoutApi.util.selectInvalidatedBy(getState(), [
+          'Workout',
+        ])) {
+          if (entry.endpointName !== 'getWorkoutSession') continue;
+          dispatch(
+            workoutApi.util.updateQueryData(
+              'getWorkoutSession',
+              entry.originalArgs as string,
+              (draft) => {
+                const set = draft?.exercises
+                  ?.find((item) => item.id === body.exerciseId)
+                  ?.loggedSets.find((item) => item.id === body.setId);
+                if (!set) return;
+                if (body.reps != null) set.reps = body.reps;
+                if (body.weight != null) set.weightKg = body.weight;
+              },
+            ),
+          );
+        }
+      },
       invalidatesTags: invalidateTagsOnSuccess(['Workout']),
     }),
     completeWorkoutExercise: builder.mutation<

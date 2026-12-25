@@ -2,6 +2,7 @@
 import Button from '@/components/ui/Button';
 
 import { useState } from 'react';
+import LoggedSetRow from '@/components/fitness/workout/LoggedSetRow';
 import RepInput from '@/components/fitness/workout/RepInput';
 import WeightInput from '@/components/fitness/workout/WeightInput';
 import {
@@ -59,19 +60,13 @@ export default function SetLogger({
       {exercise.loggedSets.length > 0 ? (
         <div className="space-y-1">
           {exercise.loggedSets.map((set) => (
-            <div
+            <LoggedSetRow
               key={set.id}
-              className="flex items-center justify-between rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs"
-            >
-              <span className="font-semibold text-foreground">
-                {durationBased ? `Session ${set.setNumber}` : `Set ${set.setNumber}`}
-              </span>
-              <span className="text-muted-foreground">
-                {durationBased
-                  ? `${set.reps ?? '—'} min`
-                  : `${set.reps ?? '—'} reps · ${set.weightKg ?? '—'} kg`}
-              </span>
-            </div>
+              set={set}
+              exerciseId={exercise.id}
+              durationBased={durationBased}
+              disabled={disabled}
+            />
           ))}
         </div>
       ) : null}

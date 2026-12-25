@@ -3,6 +3,7 @@ import Button from '@/components/ui/Button';
 
 import { Droplets } from 'lucide-react';
 import CompletionRing from '@/components/fitness/execution/CompletionRing';
+import UndoWaterButton from '@/components/fitness/execution/UndoWaterButton';
 import { formatLiters } from '@/lib/fitness/formatLiters';
 import type { DashboardWaterProgress } from '@/lib/fitness/dashboard/types';
 
@@ -57,6 +58,7 @@ export default function WaterTracker({
                 +{amount}ml
               </Button>
             ))}
+            <UndoWaterButton disabled={isLogging} />
           </div>
         </div>
       </div>

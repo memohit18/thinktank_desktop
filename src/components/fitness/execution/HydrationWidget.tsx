@@ -3,6 +3,7 @@ import Button from '@/components/ui/Button';
 
 import { Droplets } from 'lucide-react';
 import CompletionRing from '@/components/fitness/execution/CompletionRing';
+import UndoWaterButton from '@/components/fitness/execution/UndoWaterButton';
 import { formatLiters } from '@/lib/fitness/formatLiters';
 
 type HydrationWidgetProps = {
@@ -36,6 +37,7 @@ export default function HydrationWidget({
           <p className="text-xs font-semibold text-foreground">
             {liters} / {goalLiters}L
           </p>
+          <UndoWaterButton disabled={isLogging} className="-my-2 ml-auto" />
         </div>
         <div className="flex gap-1.5">
           {QUICK_ADDS.map((amount) => (
@@ -81,6 +83,7 @@ export default function HydrationWidget({
               +{amount}ml
             </Button>
           ))}
+          <UndoWaterButton disabled={isLogging} />
         </div>
       </div>
     </section>

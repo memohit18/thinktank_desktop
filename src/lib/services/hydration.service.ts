@@ -9,4 +9,10 @@ export const hydrationService = {
       body: { amountMl },
     };
   },
+  remove(entryId: string) {
+    return {
+      url: `/hydration/${entryId}`,
+      method: 'DELETE' as const,
+    };
+  },
 };

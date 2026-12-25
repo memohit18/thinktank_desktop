@@ -156,7 +156,7 @@ export const dietApi = apiSlice.injectEndpoints({
     updateDietHydration: builder.mutation<DietPlanner | null, DietHydrationPayload>({
       query: (body) => dietService.updateHydration(body),
       transformResponse: (response: unknown) => unwrapDietPlanner(response),
-      invalidatesTags: invalidateTagsOnSuccess(['Diet']),
+      invalidatesTags: invalidateTagsOnSuccess(['Diet', 'Hydration', 'Checkin', 'Dashboard']),
     }),
     generateMealPlanAi: builder.mutation<unknown, MealPlanGeneratePayload>({
       query: (body) =>

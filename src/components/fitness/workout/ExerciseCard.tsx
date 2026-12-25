@@ -3,8 +3,12 @@ import Button from '@/components/ui/Button';
 
 import { useEffect, useState } from 'react';
 import { Check, ChevronDown, SkipForward } from 'lucide-react';
+import LoggedSetRow from '@/components/fitness/workout/LoggedSetRow';
 import SetLogger from '@/components/fitness/workout/SetLogger';
-import { formatExerciseTarget } from '@/lib/fitness/workout/exercisePrescription';
+import {
+  formatExerciseTarget,
+  isDurationPrescription,
+} from '@/lib/fitness/workout/exercisePrescription';
 import type { WorkoutExercise } from '@/lib/fitness/workout/types';
 
 type ExerciseCardProps = {
@@ -131,11 +135,22 @@ export default function ExerciseCard({
               </div>
             </>
           ) : (
-            <p className="text-xs text-muted-foreground">
-              {exercise.completed
-                ? 'Exercise completed for this session.'
-                : 'Exercise skipped for this session.'}
-            </p>
+            <>
+              <p className="text-xs text-muted-foreground">
+                {exercise.completed
+                  ? 'Exercise completed for this session.'
+                  : 'Exercise skipped for this session.'}
+              </p>
+              {exercise.loggedSets.map((set) => (
+                <LoggedSetRow
+                  key={set.id}
+                  set={set}
+                  exerciseId={exercise.id}
+                  durationBased={isDurationPrescription(exercise.targetReps)}
+                  disabled={disabled}
+                />
+              ))}
+            </>
           )}
         </div>
       ) : null}

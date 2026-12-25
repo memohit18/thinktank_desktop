@@ -6,12 +6,20 @@ import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
   useGetHydrationTodayQuery,
   useLogHydrationMutation,
+  useRemoveHydrationMutation,
 } from '@/lib/services/hydrationApi';
 
 export function useHydration() {
   const { showToast } = useToast();
   const query = useGetHydrationTodayQuery();
   const [logWater, logState] = useLogHydrationMutation();
+  const [removeWater, removeState] = useRemoveHydrationMutation();
+
+  // Entries arrive oldest first.
+  const latest = query.data?.logs?.at(-1);
+  const lastEntry = latest?.id
+    ? { id: latest.id, amountMl: latest.amountMl }
+    : null;
 
   const add = useCallback(
     async (amountMl: number) => {
@@ -30,6 +38,16 @@ export function useHydration() {
     [logWater, showToast],
   );
 
+  const undoLast = async () => {
+    if (!lastEntry) return;
+    try {
+      await removeWater(lastEntry.id).unwrap();
+      showToast(`Removed ${lastEntry.amountMl}ml water.`);
+    } catch (error) {
+      showToast(getApiErrorMessage(error, 'Failed to undo water.'), 'error');
+    }
+  };
+
   return {
     hydration: query.data,
     amountMl: query.data?.amountMl ?? 0,
@@ -41,6 +59,9 @@ export function useHydration() {
     isError: query.isError,
     isLogging: logState.isLoading,
     add,
+    lastEntry,
+    isUndoing: removeState.isLoading,
+    undoLast,
     refetch: query.refetch,
   };
 }

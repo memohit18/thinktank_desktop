@@ -1,4 +1,5 @@
 'use client';
+import UndoWaterButton from '@/components/fitness/execution/UndoWaterButton';
 import Button from '@/components/ui/Button';
 
 import MacroCard from '@/components/fitness/diet/MacroCard';
@@ -119,6 +120,10 @@ export default function NutritionSummary({
                     +{amount} ml
                   </Button>
                 ))}
+                <UndoWaterButton
+                  disabled={isUpdatingHydration}
+                  className="-ml-2"
+                />
               </div>
             ) : null}
           </div>

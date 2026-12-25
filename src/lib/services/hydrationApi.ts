@@ -44,6 +44,8 @@ export const hydrationApi = apiSlice.injectEndpoints({
             undefined,
             (draft) => {
               if (!draft) return;
+              // The new entry has no id yet, so hide undo until it is saved.
+              draft.logs = undefined;
               draft.amountMl += amountMl;
               draft.remainingMl = Math.max(0, draft.goalMl - draft.amountMl);
               draft.percent =
@@ -68,7 +70,27 @@ export const hydrationApi = apiSlice.injectEndpoints({
           patch.undo();
         }
       },
-      invalidatesTags: invalidateTagsOnSuccess(['Hydration', 'Checkin', 'Dashboard']),
+      invalidatesTags: invalidateTagsOnSuccess(['Hydration', 'Checkin', 'Dashboard', 'Diet']),
+    }),
+    removeHydration: builder.mutation<HydrationToday | null, string>({
+      query: (entryId) => hydrationService.remove(entryId),
+      transformResponse: (response: unknown) => unwrapHydrationToday(response),
+      async onQueryStarted(_entryId, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (!data) return;
+          dispatch(
+            hydrationApi.util.updateQueryData(
+              'getHydrationToday',
+              undefined,
+              () => data,
+            ),
+          );
+        } catch {
+          // The hook reports the error; the total was not changed.
+        }
+      },
+      invalidatesTags: ['Hydration', 'Checkin', 'Dashboard', 'Diet'],
     }),
   }),
   overrideExisting: true,
@@ -79,4 +101,5 @@ export const useGetHydrationTodayQuery = withQueryDefaults(
   RTK_QUERY_FRESH_CACHE,
 );
 
-export const { useLogHydrationMutation } = hydrationApi;
+export const { useLogHydrationMutation, useRemoveHydrationMutation } =
+  hydrationApi;

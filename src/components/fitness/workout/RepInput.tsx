@@ -1,12 +1,14 @@
 'use client';
 
 type RepInputProps = {
+  label?: string;
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
 };
 
 export default function RepInput({
+  label = 'Reps',
   value,
   onChange,
   disabled = false,
@@ -14,7 +16,7 @@ export default function RepInput({
   return (
     <label className="space-y-1">
       <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-        Reps
+        {label}
       </span>
       <input
         type="number"
