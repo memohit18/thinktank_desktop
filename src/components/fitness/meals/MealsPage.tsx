@@ -241,7 +241,7 @@ export default function MealsPage() {
             </Button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.45fr_0.85fr]">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,0.85fr)]">
             <section className="space-y-4">
               <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
                 <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

@@ -76,7 +76,7 @@ export default function QuickActions({ variant = 'full' }: QuickActionsProps) {
             <Link
               key={`${action.href}-${action.label}`}
               href={action.href}
-              className="flex items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-2 text-xs font-medium text-foreground transition hover:bg-muted/40 sm:text-sm"
+              className="flex items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-2 text-xs font-medium text-foreground transition hover:bg-muted/40 sm:text-sm lg:text-xs xl:text-sm"
             >
               <Icon className="size-3.5 shrink-0 text-accent" />
               {action.label}

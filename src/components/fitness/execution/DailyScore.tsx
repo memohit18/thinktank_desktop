@@ -130,7 +130,7 @@ export default function DailyScore({
           />
         </div>
 
-        <div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 sm:grid-cols-3 sm:gap-2 lg:grid-cols-5">
+        <div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 sm:grid-cols-3 sm:gap-2 xl:grid-cols-5">
           <BreakdownPill
             label="Meals"
             value={

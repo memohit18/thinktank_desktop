@@ -36,7 +36,7 @@ export default function WorkoutProgress({ analytics }: WorkoutProgressProps) {
           }}
         />
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-2">
         <Stat label="Completion" value={`${analytics.completionPercent}%`} />
         <Stat
           label="Exercises"

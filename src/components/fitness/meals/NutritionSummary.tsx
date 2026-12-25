@@ -35,7 +35,7 @@ export default function NutritionSummary({ summary }: NutritionSummaryProps) {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 xl:grid-cols-2">
         <ProgressRing
           label="Calories"
           current={summary.calories.current}
@@ -66,7 +66,7 @@ export default function NutritionSummary({ summary }: NutritionSummaryProps) {
         <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
           Remaining Macros
         </p>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2">
           <div className="rounded-lg border border-border bg-muted/20 px-3 py-2">
             <p className="text-[10px] text-muted-foreground">Calories</p>
             <p className="text-sm font-semibold text-foreground">

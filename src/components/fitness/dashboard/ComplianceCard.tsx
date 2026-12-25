@@ -78,7 +78,7 @@ export default function ComplianceCard({
         </div>
       </div>
       {detail ? (
-        <div className="mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+        <div className="mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-[repeat(auto-fit,minmax(4.25rem,1fr))]">
           <MiniStat label="Meals" value={detail.meals} />
           <MiniStat label="Workout" value={detail.workout} />
           <MiniStat label="Cals" value={detail.calories} />

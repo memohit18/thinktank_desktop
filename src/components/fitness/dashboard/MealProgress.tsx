@@ -35,7 +35,7 @@ export default function MealProgress({ meals }: MealProgressProps) {
           style={{ width: `${meals.percent}%` }}
         />
       </div>
-      <div className="mt-2 grid grid-cols-3 gap-1.5">
+      <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(4.75rem,1fr))] gap-1.5">
         <Stat label="Done" value={`${meals.completed}`} />
         <Stat label="Assigned" value={`${meals.assigned || '—'}`} />
         <Stat label="Skipped" value={`${meals.skipped}`} />
