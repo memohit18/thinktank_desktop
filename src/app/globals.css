@@ -441,6 +441,13 @@ html.theme-studio .sidebar-link-active {
   box-shadow: none;
 }
 
+/* Phones and tablets: space taken by the fixed bottom bar, when it is on screen. */
+@media (width < 1024px) {
+  :root:has([data-bottom-nav]) {
+    --bottom-nav-h: 5rem;
+  }
+}
+
 .ui-card {
   border: 1px solid var(--border);
   border-radius: var(--radius-card);

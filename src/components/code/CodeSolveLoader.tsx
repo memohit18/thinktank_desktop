@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo } from 'react';
 import CodeSolveClient from '@/components/code/CodeSolveClient';
 import { useProblemProgress } from '@/hooks/useProblemProgress';
@@ -31,8 +32,16 @@ export default function CodeSolveLoader({ questionId }: CodeSolveLoaderProps) {
 
   if (isError || !question) {
     return (
-      <div className="flex flex-1 items-center justify-center p-6 text-sm text-red-500">
-        Failed to load question. Please try again.
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-sm">
+        <p className="text-red-500">
+          Failed to load question. Please try again.
+        </p>
+        <Link
+          href="/code"
+          className="inline-flex min-h-11 items-center rounded-xl border border-border bg-card px-4 font-medium text-foreground"
+        >
+          Back to problems
+        </Link>
       </div>
     );
   }

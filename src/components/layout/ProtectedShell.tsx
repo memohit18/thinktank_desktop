@@ -1,12 +1,13 @@
 'use client';
-import Button from '@/components/ui/Button';
 
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import AppSidebar from '@/components/layout/AppSidebar';
+import BottomNav from '@/components/layout/BottomNav';
 import MobileAppBar from '@/components/layout/MobileAppBar';
 import RouteKeepAlive from '@/components/layout/RouteKeepAlive';
 import { useIsMobileNav } from '@/hooks/useIsMobileNav';
+import { getMobileChrome } from '@/lib/navigation/portalModules';
 import { useSettings } from '@/providers/SettingsProvider';
 import { useSidebar } from '@/providers/SidebarProvider';
 
@@ -31,22 +32,19 @@ export default function ProtectedShell({
 }: {
   children: React.ReactNode;
 }) {
-  const { pinned, unpin, mobileOpen, closeMobile } = useSidebar();
+  const { pinned, unpin } = useSidebar();
   const { settings } = useSettings();
   const pathname = usePathname();
   const isMobileNav = useIsMobileNav();
   const fixedViewport = isFixedViewportRoute(pathname);
+  const mobileChrome = getMobileChrome(pathname);
   const sidebarFixed = settings.workspace.sidebarMode === 'fixed';
   const centered =
     settings.workspace.contentAlignment === 'centered' && !fixedViewport;
   const sidebarExpanded = sidebarFixed || pinned;
 
-  // Desktop padding only — mobile uses full width + drawer.
-  const sidebarPad = isMobileNav
-    ? 'pl-0'
-    : sidebarExpanded
-      ? 'pl-[18.5rem]'
-      : 'pl-[6.25rem]';
+  // Desktop padding only — phones use the full width and the bottom bar.
+  const sidebarPad = sidebarExpanded ? 'lg:pl-[18.5rem]' : 'lg:pl-[6.25rem]';
 
   return (
     <div
@@ -54,26 +52,25 @@ export default function ProtectedShell({
         fixedViewport ? 'h-dvh overflow-hidden' : 'min-h-dvh'
       } ${sidebarPad}`}
     >
-      {mobileOpen ? (
-        <Button variant="none" debounce={false}
-          type="button"
-          aria-label="Close navigation"
-          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
-          onClick={closeMobile}
-        />
-      ) : null}
-
       <AppSidebar />
 
       <div
         onPointerDown={() => {
           if (!isMobileNav && !sidebarFixed) unpin();
         }}
-        className={`flex min-w-0 flex-col pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${
+        className={`flex min-w-0 flex-col pb-[calc(var(--bottom-nav-h,0px)+env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] ${
           fixedViewport ? 'h-dvh min-h-0 overflow-hidden' : 'min-h-dvh'
+        } ${
+          mobileChrome === 'workspace'
+            ? 'max-lg:pt-[env(safe-area-inset-top)]'
+            : ''
         }`}
       >
-        <MobileAppBar />
+        {mobileChrome === 'workspace' ? null : (
+          <MobileAppBar
+            closeHref={mobileChrome === 'guided' ? '/dashboard' : undefined}
+          />
+        )}
 
         <div
           className={`min-w-0 flex-1 px-3 py-3 sm:px-4 sm:py-4 ${
@@ -95,6 +92,8 @@ export default function ProtectedShell({
       </div>
 
       {pathname.startsWith('/fitness') ? <FloatingCoach /> : null}
+
+      {mobileChrome === 'tabs' ? <BottomNav /> : null}
     </div>
   );
 }

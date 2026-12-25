@@ -4,9 +4,8 @@ import Button from '@/components/ui/Button';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Terminal, X } from 'lucide-react';
+import { Search, Terminal } from 'lucide-react';
 import SidebarUserMenu from '@/components/layout/SidebarUserMenu';
-import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { prefetchPortalModule } from '@/lib/lazy/pages';
 import {
   groupPortalModules,
@@ -15,21 +14,19 @@ import {
 import { useSidebar } from '@/providers/SidebarProvider';
 import { useSettings } from '@/providers/SettingsProvider';
 
+/** Desktop only. Phones and tablets use BottomNav. */
 export default function AppSidebar() {
   const pathname = usePathname();
-  const { pinned, pin, mobileOpen, closeMobile } = useSidebar();
+  const { pinned, pin } = useSidebar();
   const { settings, visibleModules } = useSettings();
-  const isMobileNav = useIsMobileNav();
   const [isHovered, setIsHovered] = useState(false);
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
 
   const sidebarFixed = settings.workspace.sidebarMode === 'fixed';
-  // Mobile drawer is always fully expanded when open.
-  const expanded =
-    isMobileNav || sidebarFixed || pinned || isHovered;
+  const expanded = sidebarFixed || pinned || isHovered;
   const collapsed = !expanded;
-  const isOverlay = !isMobileNav && !sidebarFixed && expanded && !pinned;
+  const isOverlay = !sidebarFixed && expanded && !pinned;
 
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -48,25 +45,10 @@ export default function AppSidebar() {
   );
 
   useEffect(() => {
-    closeMobile();
-  }, [pathname, closeMobile]);
-
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [mobileOpen]);
-
-  useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        if (isMobileNav) {
-          // focus search inside drawer
-        } else if (!sidebarFixed && !pinned) {
+        if (!sidebarFixed && !pinned) {
           pin();
         }
         window.setTimeout(() => searchRef.current?.focus(), 0);
@@ -75,32 +57,23 @@ export default function AppSidebar() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isMobileNav, pin, pinned, sidebarFixed]);
+  }, [pin, pinned, sidebarFixed]);
 
   return (
     <aside
       onMouseEnter={() => {
-        if (!isMobileNav && !sidebarFixed) setIsHovered(true);
+        if (!sidebarFixed) setIsHovered(true);
       }}
       onMouseLeave={() => {
-        if (!isMobileNav && !sidebarFixed) setIsHovered(false);
+        if (!sidebarFixed) setIsHovered(false);
       }}
       onPointerDown={() => {
-        if (!isMobileNav && !sidebarFixed) pin();
+        if (!sidebarFixed) pin();
       }}
       aria-label="Primary navigation"
-      aria-hidden={isMobileNav && !mobileOpen}
-      className={`fixed z-50 flex flex-col border border-sidebar-border bg-sidebar-bg transition-[width,transform,box-shadow] duration-200 ui-shell ${
-        // Mobile: off-canvas drawer
-        isMobileNav
-          ? `inset-y-0 left-0 w-[min(17rem,88vw)] rounded-none border-y-0 border-l-0 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] ${
-              mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
-            }`
-          : // Desktop: existing floating rail (unchanged)
-            `bottom-4 left-4 top-4 ${
-              expanded ? 'w-[17rem]' : 'w-[4.75rem]'
-            } ${isOverlay ? 'shadow-2xl' : ''}`
-      }`}
+      className={`fixed bottom-4 left-4 top-4 z-50 hidden flex-col border border-sidebar-border bg-sidebar-bg transition-[width,box-shadow] duration-200 ui-shell lg:flex ${
+        expanded ? 'w-[17rem]' : 'w-[4.75rem]'
+      } ${isOverlay ? 'shadow-2xl' : ''}`}
     >
       <div
         className={`flex items-center ${
@@ -111,9 +84,6 @@ export default function AppSidebar() {
           href="/dashboard"
           className={`flex min-w-0 flex-1 items-center ${collapsed ? '' : 'gap-3'}`}
           title="Veyron"
-          onClick={() => {
-            if (isMobileNav) closeMobile();
-          }}
         >
           <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-sidebar-logo-bg text-sm font-bold text-white">
             <Terminal className="size-5 text-white" />
@@ -127,17 +97,6 @@ export default function AppSidebar() {
             </div>
           ) : null}
         </Link>
-
-        {isMobileNav ? (
-          <Button variant="none" debounce={false}
-            type="button"
-            aria-label="Close navigation"
-            onClick={closeMobile}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-sidebar-text transition-colors hover:bg-sidebar-hover-bg hover:text-sidebar-hover-fg"
-          >
-            <X className="size-4" />
-          </Button>
-        ) : null}
       </div>
 
       <div className={`shrink-0 ${collapsed ? 'px-2 pb-3' : 'px-3 pb-4'}`}>
@@ -212,7 +171,6 @@ export default function AppSidebar() {
                           event.preventDefault();
                           event.stopPropagation();
                         }
-                        if (isMobileNav) closeMobile();
                       }}
                       className={`flex items-center rounded-2xl text-sm transition-colors ${
                         collapsed

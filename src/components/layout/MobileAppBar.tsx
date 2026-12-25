@@ -1,27 +1,66 @@
 'use client';
-import Button from '@/components/ui/Button';
 
-import { Menu } from 'lucide-react';
-import { useSidebar } from '@/providers/SidebarProvider';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { X } from 'lucide-react';
+import UserAvatar from '@/components/layout/UserAvatar';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { prefetchLazyPage } from '@/lib/lazy/pages';
+import { isModuleNavActive } from '@/lib/navigation/portalModules';
+import { useSettings } from '@/providers/SettingsProvider';
+
+type MobileAppBarProps = {
+  /** Shows a close button for pages that have no bottom bar. */
+  closeHref?: string;
+};
 
 /** Mobile/tablet only — desktop shell is unchanged. */
-export default function MobileAppBar() {
-  const { toggleMobile } = useSidebar();
+export default function MobileAppBar({ closeHref }: MobileAppBarProps) {
+  const pathname = usePathname();
+  const { visibleModules } = useSettings();
+  const user = useCurrentUser();
+  const isSettings =
+    pathname === '/settings' || pathname.startsWith('/settings/');
+  const title = isSettings
+    ? 'Settings'
+    : (visibleModules.find((module) => isModuleNavActive(module, pathname))
+        ?.shortName ?? 'Veyron');
 
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/95 px-3 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden">
-      <Button variant="none" debounce={false}
-        type="button"
-        onClick={toggleMobile}
-        aria-label="Open navigation"
-        className="inline-flex size-10 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-muted"
-      >
-        <Menu className="size-5" />
-      </Button>
-      <div className="min-w-0">
-        <p className="truncate text-sm font-bold text-foreground">Veyron</p>
-        <p className="truncate text-[11px] text-muted-foreground">Portal</p>
-      </div>
+    <header className="sticky top-0 z-30 flex shrink-0 items-center justify-between gap-3 bg-background px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] lg:hidden">
+      <p className="min-w-0 truncate text-xl font-bold tracking-tight text-foreground">
+        {title}
+      </p>
+
+      {closeHref ? (
+        <Link
+          href={closeHref}
+          aria-label="Close"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-card text-foreground"
+        >
+          <X className="size-5" aria-hidden />
+        </Link>
+      ) : (
+        <Link
+          href="/settings"
+          aria-label="Open settings"
+          aria-current={isSettings ? 'page' : undefined}
+          onTouchStart={() => prefetchLazyPage('settings')}
+          onFocus={() => prefetchLazyPage('settings')}
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full"
+        >
+          {user.isLoading ? (
+            <span className="size-9 rounded-full bg-muted" />
+          ) : (
+            <UserAvatar
+              name={user.name}
+              email={user.email}
+              avatar={user.avatar}
+              size={36}
+            />
+          )}
+        </Link>
+      )}
     </header>
   );
 }

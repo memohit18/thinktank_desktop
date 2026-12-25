@@ -22,6 +22,7 @@ export const PORTAL_MODULES = [
   {
     id: 'dashboard',
     name: 'Dashboard',
+    shortName: 'Home',
     href: '/dashboard',
     description: 'Overview and quick links for your workspace.',
     group: 'workspace',
@@ -31,6 +32,7 @@ export const PORTAL_MODULES = [
   {
     id: 'design',
     name: 'Design',
+    shortName: 'Design',
     href: '/design',
     description: 'HLD and LLD whiteboard designs.',
     group: 'workspace',
@@ -40,6 +42,7 @@ export const PORTAL_MODULES = [
   {
     id: 'coding-challenges',
     name: 'Coding Challenges',
+    shortName: 'Code',
     href: '/code',
     description: 'DSA practice track with editor and submissions.',
     group: 'workspace',
@@ -49,6 +52,7 @@ export const PORTAL_MODULES = [
   {
     id: 'fitforge',
     name: 'Fitness',
+    shortName: 'Fitness',
     href: '/fitness/transformation',
     description: 'Fitness onboarding, workouts, nutrition, and coaching.',
     group: 'personal',
@@ -58,6 +62,7 @@ export const PORTAL_MODULES = [
   {
     id: 'career',
     name: 'Career',
+    shortName: 'Career',
     href: '/career/dashboard',
     description: 'Career profile, preferences, resumes, and auto-apply.',
     group: 'personal',
@@ -100,4 +105,36 @@ export function groupPortalModules<T extends { group: PortalModuleGroupId }>(
     ...group,
     items: modules.filter((module) => module.group === group.id),
   })).filter((group) => group.items.length > 0);
+}
+
+/** Tab order in the phone bottom bar. */
+const BOTTOM_NAV_ORDER: readonly PortalModuleId[] = [
+  'dashboard',
+  'fitforge',
+  'career',
+  'coding-challenges',
+  'design',
+];
+
+export function sortForBottomNav<T extends { id: PortalModuleId }>(
+  modules: readonly T[],
+) {
+  return [...modules].sort(
+    (a, b) => BOTTOM_NAV_ORDER.indexOf(a.id) - BOTTOM_NAV_ORDER.indexOf(b.id),
+  );
+}
+
+/**
+ * How the phone shell frames a route:
+ * - tabs: top bar and bottom bar
+ * - guided: top bar with a way out, no bottom bar (step-by-step setup)
+ * - workspace: neither, because the page fills the screen and has its own back link
+ */
+export type MobileChrome = 'tabs' | 'guided' | 'workspace';
+
+export function getMobileChrome(pathname: string): MobileChrome {
+  if (/^\/code\/[^/]+$/.test(pathname)) return 'workspace';
+  if (pathname.startsWith('/design/board/')) return 'workspace';
+  if (pathname.startsWith('/fitness/setup')) return 'guided';
+  return 'tabs';
 }

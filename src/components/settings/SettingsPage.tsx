@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import {
   ImageIcon,
   LayoutTemplate,
+  LogOut,
   Palette,
   UserRound,
 } from 'lucide-react';
@@ -12,6 +13,7 @@ import ProfileImagesSection from '@/components/settings/ProfileImagesSection';
 import ProfileSettingsSection from '@/components/settings/ProfileSettingsSection';
 import ThemeSettingsSection from '@/components/settings/ThemeSettingsSection';
 import WorkspaceLayoutSection from '@/components/settings/WorkspaceLayoutSection';
+import { useSignOut } from '@/hooks/useSignOut';
 import { colorThemeDisplayName } from '@/lib/settings/colorTheme';
 import type { SettingsSectionId } from '@/lib/settings/types';
 import { useSettings } from '@/providers/SettingsProvider';
@@ -30,6 +32,7 @@ const SECTION_NAV: {
 export default function SettingsPage() {
   const { settings, activeSection, setActiveSection } = useSettings();
   const scrollingRef = useRef(false);
+  const signOut = useSignOut();
 
   useEffect(() => {
     const observers: IntersectionObserver[] = [];
@@ -140,6 +143,17 @@ export default function SettingsPage() {
             <WorkspaceLayoutSection />
             <ProfileImagesSection />
             <ThemeSettingsSection />
+
+            {/* Desktop signs out from the sidebar. */}
+            <Button
+              variant="danger"
+              size="lg"
+              onClick={signOut}
+              className="min-h-12 w-full lg:hidden"
+            >
+              <LogOut className="size-4" aria-hidden />
+              Sign out
+            </Button>
           </div>
         </div>
       </div>

@@ -2,14 +2,12 @@
 import Button from '@/components/ui/Button';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { LogOut } from 'lucide-react';
 import UserAvatar from '@/components/layout/UserAvatar';
-import { clearAuthTokens, getAccessToken } from '@/lib/auth/cookies';
-import { clearRefreshTimer } from '@/lib/auth/refreshToken';
-import { decodeTokenPayload } from '@/lib/auth/token';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useSignOut } from '@/hooks/useSignOut';
 import { prefetchLazyPage } from '@/lib/lazy/pages';
-import { useGetProfileQuery } from '@/lib/services/profileApi';
 import { useSettings } from '@/providers/SettingsProvider';
 
 type SidebarUserMenuProps = {
@@ -17,25 +15,12 @@ type SidebarUserMenuProps = {
 };
 
 export default function SidebarUserMenu({ collapsed = false }: SidebarUserMenuProps) {
-  const router = useRouter();
   const pathname = usePathname();
   const { setActiveSection } = useSettings();
-  const { data: profile, isLoading } = useGetProfileQuery();
-
-  const token = getAccessToken();
-  const tokenPayload = token ? decodeTokenPayload(token) : null;
-  const fallbackName = tokenPayload?.email?.split('@')[0] ?? 'User';
-  const displayName = profile?.name || fallbackName;
-  const email = profile?.email ?? tokenPayload?.email ?? 'user@veyron.com';
-  const avatar = profile?.avatar ?? null;
+  const { name: displayName, email, avatar, isLoading } = useCurrentUser();
+  const handleSignOut = useSignOut();
   const isSettingsActive =
     pathname === '/settings' || pathname.startsWith('/settings/');
-
-  function handleSignOut() {
-    clearAuthTokens();
-    clearRefreshTimer();
-    router.push('/');
-  }
 
   function openProfileSettings(
     event: React.MouseEvent<HTMLAnchorElement>,
@@ -69,7 +54,7 @@ export default function SidebarUserMenu({ collapsed = false }: SidebarUserMenuPr
             collapsed ? 'justify-center p-1.5' : 'gap-3 px-2 py-2 pr-11'
           } ${isSettingsActive ? 'bg-sidebar-hover-bg' : ''}`}
         >
-          {profile || !isLoading ? (
+          {!isLoading ? (
             <UserAvatar
               name={displayName}
               email={email}
@@ -78,7 +63,7 @@ export default function SidebarUserMenu({ collapsed = false }: SidebarUserMenuPr
             />
           ) : (
             <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
-              {isLoading ? '…' : displayName.charAt(0).toUpperCase()}
+              …
             </div>
           )}
 
