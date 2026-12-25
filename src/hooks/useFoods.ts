@@ -43,10 +43,15 @@ export function useFoods({ pageSize = DEFAULT_PAGE_SIZE } = {}) {
 
   const {
     data: categoriesResult,
-    isLoading: isCategoriesLoading,
-    isError: isCategoriesError,
-    refetch: refetchCategories,
+    error: categoriesError,
+    isFetching: isCategoriesFetching,
+    refetch: refetchCategoriesQuery,
   } = useGetFoodCategoriesQuery();
+
+  const isCategoriesError = Boolean(categoriesError) && !categoriesResult;
+  const refetchCategories = () => {
+    void refetchCategoriesQuery();
+  };
 
   const foods = foodsResult?.items ?? [];
   const meta = foodsResult?.meta;
@@ -75,12 +80,15 @@ export function useFoods({ pageSize = DEFAULT_PAGE_SIZE } = {}) {
     setPage,
     canGoPrevious: (meta?.page ?? 1) > 1,
     canGoNext: (meta?.page ?? 1) < (meta?.totalPages ?? 0),
-    isLoading: (isFoodsLoading && !foodsResult) || (isCategoriesLoading && !categoriesResult),
+    isLoading: isFoodsLoading && !foodsResult,
     isFetching: isFoodsFetching,
-    isError: isFoodsError || isCategoriesError,
+    isError: isFoodsError,
+    isCategoriesError,
+    isCategoriesFetching,
+    refetchCategories,
     refetch: () => {
       void refetchFoods();
-      void refetchCategories();
+      void refetchCategoriesQuery();
     },
   };
 }

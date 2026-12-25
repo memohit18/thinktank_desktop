@@ -1,4 +1,5 @@
-import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
+import { retry } from '@reduxjs/toolkit/query';
+import type { BaseQueryFn, FetchBaseQueryError } from '@reduxjs/toolkit/query';
 import {
   isFitnessErrorEnvelope,
   isMissingFitnessProfileStatus,
@@ -26,6 +27,17 @@ import { apiSlice } from './apiSlice';
 import { RTK_QUERY_STABLE_CACHE, invalidateTagsOnSuccess, withQueryDefaults } from './rtkQueryDefaults';
 
 const foodQueryOptions = { keepUnusedDataFor: RTK_QUERY_STABLE_CACHE.keepUnusedDataFor };
+
+function isRetryable(error: FetchBaseQueryError): boolean {
+  if (typeof error.status === 'number') return error.status >= 500;
+  if (error.status === 'TIMEOUT_ERROR' || error.status === 'FETCH_ERROR') {
+    return true;
+  }
+  if (error.status === 'PARSING_ERROR') {
+    return typeof error.originalStatus === 'number' && error.originalStatus >= 500;
+  }
+  return false;
+}
 
 function buildFoodsQuery(params?: FoodsQueryParams) {
   const searchParams = new URLSearchParams();
@@ -87,8 +99,21 @@ export const foodApi = apiSlice.injectEndpoints({
       ...foodQueryOptions,
     }),
     getFoodCategories: builder.query<FoodCategoriesResult, void>({
-      query: () => '/foods/categories',
-      transformResponse: (response: unknown) => unwrapFoodCategories(response),
+      async queryFn(_arg, queryApi, extraOptions, baseQuery) {
+        const fetchCategories: BaseQueryFn<void, unknown, FetchBaseQueryError> =
+          async () => baseQuery({ url: '/foods/categories', timeout: 8000 });
+
+        const result = await retry(fetchCategories, {
+          retryCondition: (error, _args, { attempt }) =>
+            attempt <= 2 && isRetryable(error as FetchBaseQueryError),
+        })(undefined, queryApi, extraOptions);
+
+        if (result.error) {
+          return { error: result.error };
+        }
+
+        return { data: unwrapFoodCategories(result.data) };
+      },
       providesTags: ['FoodCategories'],
       ...foodQueryOptions,
     }),

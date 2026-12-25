@@ -79,6 +79,9 @@ export default function FoodPreferencesPage() {
     isFetching: isFoodsFetching,
     isError: isFoodsError,
     refetch: refetchFoods,
+    isCategoriesError,
+    isCategoriesFetching,
+    refetchCategories,
   } = useFoods();
 
   const {
@@ -412,6 +415,9 @@ export default function FoodPreferencesPage() {
             categories={categories}
             activeCategoryId={categoryId}
             onChange={setCategoryId}
+            hasError={isCategoriesError}
+            isRetrying={isCategoriesFetching}
+            onRetry={refetchCategories}
           />
 
           <PreferenceSection
