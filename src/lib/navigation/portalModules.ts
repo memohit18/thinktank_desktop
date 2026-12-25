@@ -5,6 +5,7 @@ import {
   Code2,
   Dumbbell,
   LayoutDashboard,
+  ListTodo,
 } from 'lucide-react';
 
 /**
@@ -27,6 +28,15 @@ export const PORTAL_MODULES = [
     group: 'workspace',
     icon: LayoutDashboard,
     pathPrefixes: ['/dashboard'],
+  },
+  {
+    id: 'todo',
+    name: 'Todo',
+    href: '/todo',
+    description: 'Your own list of things to do.',
+    group: 'personal',
+    icon: ListTodo,
+    pathPrefixes: ['/todo'],
   },
   {
     id: 'design',

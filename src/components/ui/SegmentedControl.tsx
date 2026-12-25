@@ -75,6 +75,7 @@ export default function SegmentedControl<T extends string>({
             debounce={false}
             key={option.value}
             type="button"
+            aria-pressed={isActive}
             disabled={disabled}
             onClick={() => onChange(option.value)}
             className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
