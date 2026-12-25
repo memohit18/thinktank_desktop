@@ -10,18 +10,30 @@ import type {
 type ProgressHeroProps = {
   analytics?: ProgressAnalytics | null;
   insights?: ProgressInsights | null;
+  currentWeightHint?: string;
   isRefreshing?: boolean;
   onRefresh?: () => void;
   onAddProgress?: () => void;
 };
 
-function StatCard({ label, value }: { label: string; value: string }) {
+function StatCard({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+}) {
   return (
     <div className="rounded-xl border border-border bg-muted/20 px-4 py-3">
       <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </p>
       <p className="mt-1 text-sm font-semibold text-foreground">{value}</p>
+      {hint ? (
+        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+      ) : null}
     </div>
   );
 }
@@ -47,6 +59,7 @@ function toneStyles(tone?: string | null) {
 export default function ProgressHero({
   analytics,
   insights,
+  currentWeightHint,
   isRefreshing = false,
   onRefresh,
   onAddProgress,
@@ -130,6 +143,7 @@ export default function ProgressHero({
           <StatCard
             label="Current Weight"
             value={formatKg(analytics?.currentWeightKg)}
+            hint={currentWeightHint}
           />
           <StatCard
             label="Target Weight"

@@ -43,9 +43,14 @@ export default function ProgressPage() {
     return toChartPoints(progress.entries, 'bodyFatPercentage');
   }, [analytics?.bodyFatTrend, progress.entries]);
 
+  const loggedWeightKg =
+    analytics?.currentWeightKg ?? progress.latest?.weightKg ?? null;
+
   const resolvedAnalytics = useMemo(() => {
     const latest = progress.latest;
     if (!analytics && !latest) return null;
+    // Until the first weigh-in, the starting weight is the best number we have.
+    const currentWeightKg = loggedWeightKg ?? analytics?.startWeightKg ?? null;
     return {
       ...(analytics ?? {
         currentWeightKg: null,
@@ -71,19 +76,25 @@ export default function ProgressPage() {
         insights: null,
         insightMessage: null,
       }),
-      currentWeightKg: analytics?.currentWeightKg ?? latest?.weightKg ?? null,
+      currentWeightKg,
       remainingWeightKg:
         analytics?.remainingWeightKg ??
-        (analytics?.targetWeightKg != null &&
-        (analytics?.currentWeightKg ?? latest?.weightKg) != null
-          ? analytics.targetWeightKg -
-            (analytics.currentWeightKg ?? latest?.weightKg ?? 0)
+        (analytics?.targetWeightKg != null && currentWeightKg != null
+          ? analytics.targetWeightKg - currentWeightKg
           : null),
       insightMessage:
         insights?.summary || analytics?.insightMessage || null,
       insights: insights ?? analytics?.insights ?? null,
     };
-  }, [analytics, insights, progress.latest]);
+  }, [analytics, insights, loggedWeightKg, progress.latest]);
+
+  const lastWeighIn = weightPoints[weightPoints.length - 1]?.label;
+  let currentWeightHint: string | undefined;
+  if (loggedWeightKg != null) {
+    currentWeightHint = lastWeighIn ? `Weighed ${lastWeighIn}` : undefined;
+  } else if (resolvedAnalytics?.currentWeightKg != null) {
+    currentWeightHint = 'Starting weight, no weigh-in yet';
+  }
 
   const isLoading =
     progress.isLoading && analyticsState.isLoading && !resolvedAnalytics;
@@ -128,6 +139,7 @@ export default function ProgressPage() {
         <ProgressHero
           analytics={resolvedAnalytics}
           insights={insights}
+          currentWeightHint={currentWeightHint}
           isRefreshing={
             progress.isFetching ||
             analyticsState.isFetching ||

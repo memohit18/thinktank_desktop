@@ -28,6 +28,19 @@ function Card({
   );
 }
 
+function weightChangeHint(changeKg?: number | null) {
+  if (changeKg == null) return undefined;
+  if (changeKg === 0) return 'No change so far';
+  return changeKg < 0 ? 'Net loss so far' : 'Net gain so far';
+}
+
+/** The server sends weeks ahead of plan: positive is ahead, negative is behind. */
+function planPaceHint(weeksAhead?: number | null) {
+  const weeks = Math.round(Math.abs(weeksAhead ?? 0));
+  if (weeksAhead == null || weeks === 0) return undefined;
+  return `${weeks} ${weeks === 1 ? 'week' : 'weeks'} ${weeksAhead > 0 ? 'ahead' : 'behind'}`;
+}
+
 export default function AnalyticsCards({ analytics }: AnalyticsCardsProps) {
   return (
     <section className="space-y-3">
@@ -45,13 +58,7 @@ export default function AnalyticsCards({ analytics }: AnalyticsCardsProps) {
               ? '—'
               : `${analytics.weightChangeKg > 0 ? '+' : ''}${analytics.weightChangeKg.toFixed(1)} kg`
           }
-          hint={
-            analytics?.weightChangeKg == null
-              ? undefined
-              : analytics.weightChangeKg <= 0
-                ? 'Net loss so far'
-                : 'Net gain so far'
-          }
+          hint={weightChangeHint(analytics?.weightChangeKg)}
         />
         <Card
           label="Body Fat Change"
@@ -84,13 +91,7 @@ export default function AnalyticsCards({ analytics }: AnalyticsCardsProps) {
               ? `${Math.round(analytics.estimatedWeeksRemaining)} wk`
               : '—'
           }
-          hint={
-            analytics?.etaWeeksDelta != null && analytics.etaWeeksDelta !== 0
-              ? analytics.etaWeeksDelta < 0
-                ? `${Math.abs(Math.round(analytics.etaWeeksDelta))} weeks ahead`
-                : `${Math.abs(Math.round(analytics.etaWeeksDelta))} weeks behind`
-              : undefined
-          }
+          hint={planPaceHint(analytics?.etaWeeksDelta)}
         />
         <Card
           label="Current Streak"
