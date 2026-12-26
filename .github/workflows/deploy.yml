@@ -1,3 +1,6 @@
+# The four deploy workflows (services, auth-service, thinktank_desktop and
+# ai-management-tool) share one layout. Only the parts marked "This app" differ,
+# so copy a change to any other part into all four.
 name: Deploy thinktank_desktop
 
 on:
@@ -5,7 +8,8 @@ on:
     branches: [main]
   workflow_dispatch: # manual "Run workflow" button in the Actions tab
 
-# Never run two deploys at once; a newer push waits for the running one.
+# Within this repository, a newer push waits for the running deploy. Deploys from
+# the other repositories wait too, through the lock in the deploy script.
 concurrency:
   group: deploy-production
   cancel-in-progress: false
@@ -15,15 +19,43 @@ permissions:
 
 jobs:
   deploy:
+    # The server always runs main, so a manual run from another branch is skipped.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    # Secrets can live in the "production" environment, which can be
+    timeout-minutes: 35
+    # Secrets live in the "production" environment, which can be
     # restricted to the main branch (Settings -> Environments).
     environment: production
     steps:
+      # Prints only whether each secret is set, never its value or length.
+      - name: Check secrets
+        id: secrets
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
+          VPS_SSH_FINGERPRINT: ${{ secrets.VPS_SSH_FINGERPRINT }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in VPS_HOST VPS_USER VPS_SSH_KEY VPS_SSH_PORT VPS_SSH_FINGERPRINT; do
+            value="${!name}"
+            if [ -z "${value//[[:space:]]/}" ]; then
+              echo "::error::Secret $name is empty in the production environment."
+              missing=1
+            else
+              echo "$name: set"
+            fi
+          done
+          [ -n "$SLACK_WEBHOOK_URL" ] || echo "::warning::SLACK_WEBHOOK_URL is empty, so nothing will be posted to Slack."
+          exit "$missing"
+
       - name: Slack — deploy started
-        continue-on-error: true
-        uses: slackapi/slack-github-action@v2.1.1
+        continue-on-error: true # a Slack problem must never fail a deploy
+        timeout-minutes: 2
+        uses: slackapi/slack-github-action@91efab103c0de0a537f72a35f6b8cda0ee76bf0a # v2.1.1
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
           webhook-type: incoming-webhook
@@ -33,56 +65,123 @@ jobs:
               - type: section
                 text:
                   type: mrkdwn
-                  text: ":rocket: *thinktank_desktop* deploy started\n*By:* ${{ github.actor }}\n*Commit:* `${{ github.sha }}`\n*Run:* <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Actions>"
+                  text: ":rocket: *thinktank_desktop* deploy started\n*By:* ${{ github.actor }}\n*Commit:* <${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}|${{ github.sha }}>\n*Run:* <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Actions>"
 
       # GitHub sometimes can't reach the server for a moment. Retrying here, before
-      # the deploy, means the build and restarts never run twice.
-      - name: Wait for the server to answer
+      # the deploy, means the build and restarts never run twice. The deploy step
+      # checks the fingerprint again; checking it here first gives a clear error.
+      - name: Connect to the server and check its fingerprint
+        id: connect
         env:
           SSH_HOST: ${{ secrets.VPS_HOST }}
           SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
+          EXPECTED: ${{ secrets.VPS_SSH_FINGERPRINT }}
         run: |
+          set -euo pipefail
+          scan() { timeout 20 ssh-keyscan -T 10 -p "$SSH_PORT" "$@" "$SSH_HOST" 2>/dev/null || true; }
+          fingerprints() { ssh-keygen -lf - | awk '{print $2}'; }
+
           ATTEMPTS=6
+          KEYS=""
           for attempt in $(seq 1 "$ATTEMPTS"); do
-            # Connected only counts once the SSH server sends its greeting.
-            if timeout 15 bash -c 'exec 3<>"/dev/tcp/$SSH_HOST/${SSH_PORT:-22}" && read -r greeting <&3 && [[ "$greeting" == SSH-* ]]' 2>/dev/null; then
+            # The deploy step uses the server's ECDSA key when it has one.
+            KEYS=$(scan -t ecdsa)
+            [ -n "$KEYS" ] || KEYS=$(scan)
+            if [ -n "$KEYS" ]; then
               echo "Server answered on attempt $attempt."
-              exit 0
+              break
             fi
             echo "No answer on attempt $attempt of $ATTEMPTS."
             if [ "$attempt" -lt "$ATTEMPTS" ]; then sleep 10; fi
           done
-          echo "::error::Could not connect to the server after $ATTEMPTS attempts. Nothing was deployed."
+          if [ -z "$KEYS" ]; then
+            echo "::error::Could not connect to the server after $ATTEMPTS attempts. Nothing was deployed."
+            exit 1
+          fi
+
+          FOUND=$(fingerprints <<< "$KEYS")
+          if grep -qxF -- "$EXPECTED" <<< "$FOUND"; then
+            echo "The server's fingerprint matches."
+            exit 0
+          fi
+          OTHERS=$(scan | fingerprints || true)
+          if grep -qxF -- "$EXPECTED" <<< "$OTHERS"; then
+            echo "::error::VPS_SSH_FINGERPRINT is for another of the server's keys. It must be the ECDSA one. Nothing was deployed."
+          else
+            echo "::error::The server's fingerprint does not match VPS_SSH_FINGERPRINT. Either the server was moved or rebuilt, or this is not your server. Nothing was deployed."
+          fi
           exit 1
 
       - name: Deploy over SSH
-        uses: appleboy/ssh-action@v1.2.0
+        id: deploy
+        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_SSH_PORT }}
           fingerprint: ${{ secrets.VPS_SSH_FINGERPRINT }} # verifies it is really your server
-          command_timeout: 15m
+          envs: DEPLOY_SHA
+          command_timeout: 25m
           script: |
             set -euo pipefail
 
+            # ---- Shared helpers ----
+            CURRENT_STEP="Starting"
+            step() { CURRENT_STEP="$*"; echo "==> $*"; }
+            on_exit() {
+              local code=$?
+              if [ "$code" -ne 0 ]; then
+                echo "::error::Deploy stopped during \"$CURRENT_STEP\" (exit code $code)."
+              fi
+            }
+            trap on_exit EXIT
+
+            # pm2 must not inherit the deploy lock (9), or its processes would hold it forever.
+            pm2() { command pm2 "$@" 9>&-; }
+
+            # Fails when a process is down, or crashes and restarts while we watch.
+            check_stays_up() {
+              local name before after
+              before=$(for name in "$@"; do pm2 pid "$name" || true; done)
+              sleep 10
+              after=$(for name in "$@"; do pm2 pid "$name" || true; done)
+              if [ "$before" != "$after" ] || [ "$(grep -cE '^[1-9][0-9]*$' <<< "$after")" -lt "$#" ]; then
+                echo "Not staying up: $*. On the server, check: pm2 logs"
+                return 1
+              fi
+              echo "Staying up: $*"
+            }
+
             # Non-interactive SSH skips your shell profile; load nvm if Node came from it.
             export NVM_DIR="$HOME/.nvm"
-            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+            if [ -s "$NVM_DIR/nvm.sh" ]; then . "$NVM_DIR/nvm.sh"; fi
 
+            step "Waiting for any other deploy on this server"
+            mkdir -p "$HOME/.deploy-state"
+            exec 9> "$HOME/.deploy-state/deploy.lock"
+            flock -w 600 9
+            echo "Node $(node -v), npm $(npm -v)"
+
+            step "Updating the code to ${DEPLOY_SHA:0:7}"
             cd /var/www/services/thinktank_desktop
+            git checkout main
+            git fetch origin main
+            git merge --ff-only "$DEPLOY_SHA"
+            if [ "$(git rev-parse HEAD)" != "$DEPLOY_SHA" ]; then
+              echo "::warning::The server already has newer code than ${DEPLOY_SHA:0:7}. Deploying $(git rev-parse --short HEAD)."
+            fi
 
-            echo "==> Pulling latest code"
-            git pull --ff-only origin main
-
-            echo "==> Installing dependencies"
+            # ---- This app ----
+            step "Installing dependencies"
             npm install
 
             # When the API runs on this server, calling it directly saves about half
             # a second per request compared with going out through Cloudflare.
             # Always set, because pm2 keeps the value from the previous deploy.
-            echo "==> Choosing the API address"
+            step "Choosing the API address"
             LOCAL_API=http://127.0.0.1:3303
             if curl --fail --silent --max-time 5 --retry 5 --retry-delay 3 --retry-connrefused "$LOCAL_API/health" > /dev/null; then
               export SERVICE_API_URL="$LOCAL_API"
@@ -91,19 +190,42 @@ jobs:
             fi
             echo "Using $SERVICE_API_URL"
 
-            echo "==> Building"
+            step "Building"
             npm run build
 
-            echo "==> Restarting app"
-            pm2 restart thinktank-desktop --update-env
+            step "Restarting thinktank-desktop"
+            pm2 restart thinktank-desktop --update-env # passes on SERVICE_API_URL
             pm2 save
 
-            echo "==> Deployed $(git rev-parse --short HEAD)"
+            step "Health checks"
+            check_stays_up thinktank-desktop
+
+            step "Deployed $(git rev-parse --short HEAD)"
+
+      # The app has no health endpoint, so this loads its real sign-in page instead.
+      - name: Public health check
+        id: public
+        run: |
+          set -euo pipefail
+          check() {
+            local name=$1 url=$2 want=${3:-} body
+            for _ in $(seq 1 10); do
+              if body=$(curl --fail --silent --location --max-time 10 "$url") && [[ "$body" == *"$want"* ]]; then
+                echo "$name is healthy at $url"
+                return 0
+              fi
+              sleep 5
+            done
+            echo "::error::$name did not become healthy at $url. The new version is already running on the server."
+            return 1
+          }
+          check "Sign-in page" https://algoarena.co.in/
 
       - name: Slack — deploy succeeded
         if: success()
-        continue-on-error: true
-        uses: slackapi/slack-github-action@v2.1.1
+        continue-on-error: true # a Slack problem must never fail a deploy
+        timeout-minutes: 2
+        uses: slackapi/slack-github-action@91efab103c0de0a537f72a35f6b8cda0ee76bf0a # v2.1.1
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
           webhook-type: incoming-webhook
@@ -113,12 +235,13 @@ jobs:
               - type: section
                 text:
                   type: mrkdwn
-                  text: ":white_check_mark: *thinktank_desktop* deploy succeeded\n*By:* ${{ github.actor }}\n*Commit:* `${{ github.sha }}`\n*Run:* <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Actions>"
+                  text: ":white_check_mark: *thinktank_desktop* deploy succeeded\n*By:* ${{ github.actor }}\n*Commit:* <${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}|${{ github.sha }}>\n*Run:* <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Actions>"
 
       - name: Slack — deploy failed
-        if: failure()
-        continue-on-error: true
-        uses: slackapi/slack-github-action@v2.1.1
+        if: failure() || cancelled()
+        continue-on-error: true # a Slack problem must never fail a deploy
+        timeout-minutes: 2
+        uses: slackapi/slack-github-action@91efab103c0de0a537f72a35f6b8cda0ee76bf0a # v2.1.1
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
           webhook-type: incoming-webhook
@@ -128,4 +251,4 @@ jobs:
               - type: section
                 text:
                   type: mrkdwn
-                  text: ":x: *thinktank_desktop* deploy failed\n*By:* ${{ github.actor }}\n*Commit:* `${{ github.sha }}`\n*Run:* <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Actions>"
+                  text: ":x: *thinktank_desktop* deploy failed\n*By:* ${{ github.actor }}\n*Commit:* <${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}|${{ github.sha }}>\n*Stopped while:* ${{ steps.secrets.outcome != 'success' && 'checking secrets' || steps.connect.outcome != 'success' && 'connecting to the server' || steps.deploy.outcome != 'success' && 'deploying on the server' || steps.public.outcome != 'success' && 'public health check' || 'after deploying' }}\n*Run:* <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View Actions>"
