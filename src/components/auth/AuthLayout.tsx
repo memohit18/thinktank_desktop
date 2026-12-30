@@ -50,7 +50,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
             Security Whitepaper
           </Link>
         </div>
-        <span>© 2026 Veyron Systems. All rights reserved.</span>
+        <span>© {new Date().getFullYear()} Veyron Systems. All rights reserved.</span>
       </footer>
     </div>
   );
