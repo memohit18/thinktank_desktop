@@ -3,16 +3,16 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Camera, ChevronLeft, Image as ImageIcon } from 'lucide-react';
+import { FitnessPage } from '@/components/fitness/phone/page';
 import {
   Card,
+  CARD_TITLE_CLASS,
   DeleteButton,
   IconTile,
   LIST_CLASS,
   PhoneButton,
-  PhonePage,
   ROW_CLASS,
   RowText,
-  SectionTitle,
   Segments,
   SMALL_CLASS,
   TITLE_CLASS,
@@ -61,7 +61,7 @@ export default function PhoneProgressPhotos({
   const earliest = withAngle.length > 1 ? withAngle.at(-1) : undefined;
 
   return (
-    <PhonePage>
+    <FitnessPage>
       <div className="flex items-center gap-3">
         <Link
           href="/fitness/progress"
@@ -97,7 +97,7 @@ export default function PhoneProgressPhotos({
 
       {photos.length ? (
         <section className="flex flex-col gap-3">
-          <SectionTitle title="Timeline" />
+          <h2 className={CARD_TITLE_CLASS}>Timeline</h2>
           <ul className={LIST_CLASS}>
             {photos.map((set) => {
               const shots = ANGLES.filter(({ value }) => urlFor(set, value));
@@ -143,7 +143,7 @@ export default function PhoneProgressPhotos({
           </ul>
         </section>
       ) : null}
-    </PhonePage>
+    </FitnessPage>
   );
 }
 

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { UseFormSetValue } from 'react-hook-form';
 import { Ban, Heart, Salad, X } from 'lucide-react';
 import type { FoodPreferenceAction } from '@/components/fitness/food-preferences/FoodCard';
+import { FitnessPage } from '@/components/fitness/phone/page';
 import {
   Card,
   Chips,
@@ -13,7 +14,6 @@ import {
   KeyValues,
   Pager,
   PhoneButton,
-  PhonePage,
   RoundButton,
   RowText,
   SearchField,
@@ -76,7 +76,7 @@ export default function PhoneFood(props: PhoneFoodProps) {
   const { foodError, isMealSetupInvalid, isSaving, onSave } = props;
 
   return (
-    <PhonePage>
+    <FitnessPage>
       <Segments label="Section" options={TABS} value={tab} onChange={setTab} />
       {tab === 'foods' ? <Foods {...props} /> : <MealSetup {...props} />}
 
@@ -98,7 +98,7 @@ export default function PhoneFood(props: PhoneFoodProps) {
       <PhoneButton disabled={isSaving} onClick={onSave}>
         {isSaving ? 'Saving' : 'Save preferences'}
       </PhoneButton>
-    </PhonePage>
+    </FitnessPage>
   );
 }
 

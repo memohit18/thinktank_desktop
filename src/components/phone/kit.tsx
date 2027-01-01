@@ -49,16 +49,18 @@ export function PhonePage({ children }: { children: ReactNode }) {
 export function Hero({
   tone = 'accent',
   label,
+  className = '',
   children,
 }: {
   tone?: keyof typeof HERO_TONE;
   label?: string;
+  className?: string;
   children: ReactNode;
 }) {
   return (
     <section
       aria-label={label}
-      className={`rounded-[1.75rem] p-5 ${HERO_TONE[tone]}`}
+      className={`rounded-[1.75rem] p-5 ${HERO_TONE[tone]} ${className}`}
     >
       {children}
     </section>
@@ -535,7 +537,7 @@ export function DayPills<T extends string>({
     <div
       role="group"
       aria-label="Day"
-      className="-mx-5 flex justify-between gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
+      className="-mx-5 flex justify-between gap-1 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:gap-2 sm:px-0 [&::-webkit-scrollbar]:hidden"
     >
       {days.map((day) => {
         const isActive = day.key === value;
@@ -546,7 +548,7 @@ export function DayPills<T extends string>({
             key={day.key}
             aria-pressed={isActive}
             onClick={() => onChange(day.key)}
-            className={`flex h-[62px] min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors ${
+            className={`flex h-[62px] min-w-9 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors ${
               isActive ? 'bg-foreground text-background' : 'bg-card'
             }`}
           >

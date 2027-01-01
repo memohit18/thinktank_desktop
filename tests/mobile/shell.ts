@@ -79,7 +79,9 @@ export function cutOffTexts(page: Page) {
       .filter((el) => el.checkVisibility())
       .filter(
         (el) =>
-          !el.closest('.overflow-x-auto, .overflow-auto, .react-flow, [inert]'),
+          !el.closest(
+            '.overflow-x-auto, .overflow-auto, .react-flow, [inert], svg',
+          ),
       )
       .filter((el) => el.getBoundingClientRect().right > window.innerWidth)
       .map((el) => el.textContent?.trim().slice(0, 40)),

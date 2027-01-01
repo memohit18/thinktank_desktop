@@ -186,6 +186,7 @@ export default function MealsPage() {
           plan={plan}
           execution={execution}
           checkin={checkin}
+          hydration={hydration}
           calories={calories}
           protein={protein}
           onRefresh={refreshAll}

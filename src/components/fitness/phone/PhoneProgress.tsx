@@ -3,24 +3,22 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ImagePlus, Plus } from 'lucide-react';
+import { ImagePlus } from 'lucide-react';
+import LineChart from '@/components/fitness/phone/LineChart';
+import { FitnessPage, PageHeader } from '@/components/fitness/phone/page';
 import PhoneProgressPhotos, {
   PROGRESS_PHOTOS_HREF,
   type PhotoActions,
 } from '@/components/fitness/phone/PhoneProgressPhotos';
-import PhoneTrend from '@/components/fitness/phone/PhoneTrend';
 import {
   Bar,
   Card,
-  Chips,
+  CARD_TITLE_CLASS,
   Field,
-  Hero,
   PhoneButton,
-  PhonePage,
-  SectionTitle,
   SMALL_CLASS,
   Stats,
-  TITLE_CLASS,
+  TextButton,
 } from '@/components/phone/kit';
 import PhoneSheet from '@/components/phone/PhoneSheet';
 import { signed } from '@/lib/phoneFormat';
@@ -33,8 +31,9 @@ import type {
   ProgressInsights,
 } from '@/lib/fitness/progress/types';
 
+const short = (value: number) => String(Number(value.toFixed(1)));
 const kg = (value?: number | null) =>
-  value == null ? '–' : `${Number(value.toFixed(1))} kg`;
+  value == null ? '–' : `${short(value)} kg`;
 
 type PhoneProgressProps = {
   analytics: ProgressAnalytics | null;
@@ -65,61 +64,63 @@ export default function PhoneProgress({
 
   if (showsPhotos) return <PhoneProgressPhotos {...photos} />;
 
+  const change = analytics?.weightChangeKg;
+  const weeks = analytics?.weeksElapsed ? Math.round(analytics.weeksElapsed) : 0;
   const remaining = analytics?.remainingWeightKg;
-  const weeksLeft = analytics?.estimatedWeeksRemaining;
+  const weeksLeft = Math.round(analytics?.estimatedWeeksRemaining ?? 0);
   const summary =
     insights?.paceLine || insights?.summary || analytics?.insightMessage;
-  const bodyFat = bodyFatPoints.at(-1)?.value;
   const urls = photos.photos.flatMap(
     (set) =>
       set.frontImageUrl ?? set.sideImageUrl ?? set.backImageUrl ?? [],
   );
+  const percent = (value?: number | null) =>
+    value == null ? '–' : `${Math.round(value)}%`;
 
   return (
-    <PhonePage>
-      <Hero label="Weight">
-        <div className="flex items-end justify-between gap-4">
-          <p>
-            <span className={`block ${SMALL_CLASS}`}>Current weight</span>
-            <span className="block text-[38px] font-bold leading-[42px] tracking-[-1px]">
-              {kg(analytics?.currentWeightKg)}
-            </span>
-          </p>
-          <p className="pb-1">
-            <span className={`block ${SMALL_CLASS}`}>Target</span>
-            <span className={`block ${TITLE_CLASS}`}>
-              {kg(analytics?.targetWeightKg)}
-            </span>
-          </p>
-        </div>
-        <div className="mt-3.5">
-          <Bar
-            on="accent"
-            label="Way to your target"
-            value={analytics?.goalCompletionPercent ?? 0}
-          />
-        </div>
-        <p className={`mt-3 ${SMALL_CLASS}`}>
-          {remaining != null && weeksLeft != null && Math.round(weeksLeft) > 0
-            ? `${kg(Math.abs(remaining))} left, about ${Math.round(weeksLeft)} ${
-                Math.round(weeksLeft) === 1 ? 'week' : 'weeks'
+    <FitnessPage>
+      <PageHeader
+        title={
+          change && Math.abs(change) >= 0.05
+            ? `${short(Math.abs(change))} kg ${change < 0 ? 'down' : 'up'}${
+                weeks ? ` in ${weeks} ${weeks === 1 ? 'week' : 'weeks'}` : ''
+              }`
+            : analytics?.currentWeightKg
+              ? `${kg(analytics.currentWeightKg)} now`
+              : 'Your progress'
+        }
+        hint={
+          remaining != null && weeksLeft > 0
+            ? `${kg(Math.abs(remaining))} left, about ${weeksLeft} ${
+                weeksLeft === 1 ? 'week' : 'weeks'
               } at this pace.`
-            : (currentWeightHint ?? 'Add your weight to see your progress.')}
-        </p>
-      </Hero>
+            : (currentWeightHint ?? 'Add your weight to see your progress.')
+        }
+      />
 
-      <PhoneButton
-        tone="ink"
-        icon={Plus}
-        debounce={false}
-        onClick={() => setIsAdding(true)}
-      >
-        Add progress
-      </PhoneButton>
+      <Metrics
+        series={{
+          weight: weightPoints,
+          bodyFat: bodyFatPoints,
+          ...pickMeasurements(entries, analytics?.measurementTrends),
+        }}
+        currentWeightKg={analytics?.currentWeightKg}
+        targetWeightKg={analytics?.targetWeightKg}
+        goalPercent={analytics?.goalCompletionPercent}
+      />
+
+      <WeighIn
+        // Starts again from the new weight after saving.
+        key={analytics?.currentWeightKg ?? 'none'}
+        currentKg={analytics?.currentWeightKg ?? null}
+        isSaving={isSaving}
+        onSave={onSave}
+        onAddMore={() => setIsAdding(true)}
+      />
 
       {summary ? (
         <Card>
-          <h2 className="text-base font-semibold leading-[22px]">
+          <h2 className={CARD_TITLE_CLASS}>
             {insights?.headline ?? 'How it is going'}
           </h2>
           <p className="mt-1 text-sm leading-[21px] text-muted-foreground">
@@ -128,34 +129,11 @@ export default function PhoneProgress({
         </Card>
       ) : null}
 
-      <TrendCard
-        title="Weight"
-        value={weightPoints.length ? kg(weightPoints.at(-1)?.value) : null}
-        points={weightPoints}
-      />
-      <TrendCard
-        title="Body fat"
-        value={bodyFat != null ? `${Number(bodyFat.toFixed(1))}%` : null}
-        points={bodyFatPoints}
-      />
-      <Measurements
-        entries={entries}
-        trends={analytics?.measurementTrends ?? null}
-      />
-
       <Stats
         on="card"
-        columns={2}
         items={[
           {
-            label: 'Weight change',
-            value:
-              analytics?.weightChangeKg == null
-                ? '–'
-                : `${signed(analytics.weightChangeKg)} kg`,
-          },
-          {
-            label: 'Weekly average',
+            label: 'A week',
             value:
               analytics?.weeklyAverageWeightChangeKg == null
                 ? '–'
@@ -163,24 +141,18 @@ export default function PhoneProgress({
           },
           {
             label: 'Consistency',
-            value:
-              analytics?.consistencyPercent == null
-                ? '–'
-                : `${Math.round(analytics.consistencyPercent)}%`,
-          },
-          {
-            label: 'Current streak',
-            value:
-              analytics?.currentStreakDays == null
-                ? '–'
-                : `${Math.round(analytics.currentStreakDays)} days`,
+            value: percent(analytics?.consistencyPercent),
           },
           {
             label: 'Plan followed',
+            value: percent(analytics?.compliancePercent),
+          },
+          {
+            label: 'Day streak',
             value:
-              analytics?.compliancePercent == null
+              analytics?.currentStreakDays == null
                 ? '–'
-                : `${Math.round(analytics.compliancePercent)}%`,
+                : Math.round(analytics.currentStreakDays),
           },
           {
             label: 'Weeks done',
@@ -188,23 +160,25 @@ export default function PhoneProgress({
               analytics?.weeksElapsed == null
                 ? '–'
                 : analytics.plannedEtaWeeks
-                  ? `${Math.round(analytics.weeksElapsed)} of ${Math.round(analytics.plannedEtaWeeks)}`
-                  : Math.round(analytics.weeksElapsed),
+                  ? `${weeks} of ${Math.round(analytics.plannedEtaWeeks)}`
+                  : weeks,
           },
+          { label: 'Target', value: kg(analytics?.targetWeightKg) },
         ]}
       />
 
-      <section className="flex flex-col gap-3">
-        <SectionTitle title="Photos">
+      <Card className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className={CARD_TITLE_CLASS}>Photos</h2>
           {urls.length ? (
             <Link
               href={PROGRESS_PHOTOS_HREF}
-              className="font-semibold text-foreground underline underline-offset-[3px]"
+              className="text-[13px] font-semibold text-foreground underline underline-offset-[3px]"
             >
               See all
             </Link>
           ) : null}
-        </SectionTitle>
+        </div>
         {urls.length ? (
           <Link
             href={PROGRESS_PHOTOS_HREF}
@@ -230,7 +204,7 @@ export default function PhoneProgress({
             Add your first photos
           </Link>
         )}
-      </section>
+      </Card>
 
       {isAdding ? (
         <AddProgressSheet
@@ -239,76 +213,224 @@ export default function PhoneProgress({
           onSave={onSave}
         />
       ) : null}
-    </PhonePage>
+    </FitnessPage>
   );
 }
 
-function TrendCard({
-  title,
-  value,
-  points,
-}: {
-  title: string;
-  value: string | null;
-  points: ChartPoint[];
-}) {
-  return (
-    <Card>
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="text-base font-semibold leading-[22px]">{title}</h2>
-        {value ? <p className={TITLE_CLASS}>{value}</p> : null}
-      </div>
-      <PhoneTrend label={title} points={points} />
-    </Card>
-  );
-}
-
-const MEASUREMENTS = [
-  { value: 'waist', label: 'Waist', field: 'waistCm' },
-  { value: 'chest', label: 'Chest', field: 'chestCm' },
-  { value: 'arm', label: 'Arms', field: 'armCm' },
-  { value: 'thigh', label: 'Thighs', field: 'thighCm' },
+const METRICS = [
+  { id: 'weight', label: 'Weight', unit: ' kg' },
+  { id: 'bodyFat', label: 'Body fat', unit: '%' },
+  { id: 'waist', label: 'Waist', unit: ' cm' },
+  { id: 'chest', label: 'Chest', unit: ' cm' },
+  { id: 'arm', label: 'Arms', unit: ' cm' },
+  { id: 'thigh', label: 'Thighs', unit: ' cm' },
 ] as const;
 
-type Measurement = (typeof MEASUREMENTS)[number];
+type MetricId = (typeof METRICS)[number]['id'];
 
-function Measurements({
-  entries,
-  trends,
+const MEASUREMENTS = [
+  { id: 'waist', field: 'waistCm' },
+  { id: 'chest', field: 'chestCm' },
+  { id: 'arm', field: 'armCm' },
+  { id: 'thigh', field: 'thighCm' },
+] as const;
+
+/** The server's trend, or one made from the entries. */
+function pickMeasurements(
+  entries: ProgressEntry[],
+  trends?: ProgressAnalytics['measurementTrends'] | null,
+) {
+  return Object.fromEntries(
+    MEASUREMENTS.map(({ id, field }) => [
+      id,
+      trends?.[id]?.length ? trends[id] : toChartPoints(entries, field),
+    ]),
+  ) as Record<(typeof MEASUREMENTS)[number]['id'], ChartPoint[]>;
+}
+
+/** One chart, and a tile for each thing it can show. */
+function Metrics({
+  series,
+  currentWeightKg,
+  targetWeightKg,
+  goalPercent,
 }: {
-  entries: ProgressEntry[];
-  trends: ProgressAnalytics['measurementTrends'] | null;
+  series: Record<MetricId, ChartPoint[]>;
+  currentWeightKg?: number | null;
+  targetWeightKg?: number | null;
+  goalPercent?: number | null;
 }) {
-  const [selected, setSelected] = useState<Measurement['value']>('waist');
-  const { field } = MEASUREMENTS.find((item) => item.value === selected)!;
-  const points = trends?.[selected]?.length
-    ? trends[selected]
-    : toChartPoints(entries, field);
-  const latest = points.at(-1)?.value;
-  const change = latest != null ? latest - points[0].value : 0;
+  const [metricId, setMetricId] = useState<MetricId>('weight');
+  // Null stays on the newest entry.
+  const [picked, setPicked] = useState<number | null>(null);
+  const metric = METRICS.find(({ id }) => id === metricId)!;
+  const points = series[metricId];
+  const last = points.length - 1;
+  const index = Math.min(picked ?? last, last);
+  const point = points[index];
+  const ticks = [...new Set([0, Math.round(last / 2), last])]
+    .filter((x) => x >= 0)
+    .map((x) => ({ x, label: points[x]?.label ?? '' }));
 
   return (
+    <>
+      <Card className="p-5">
+        {point ? (
+          <>
+            <div className="flex items-start justify-between gap-4">
+              <p className="flex flex-col-reverse">
+                <span className={`text-muted-foreground ${SMALL_CLASS}`}>
+                  {metric.label}, {point.label}
+                </span>
+                <span className="text-[30px] font-bold leading-9 tracking-[-0.8px]">
+                  {short(point.value)}
+                  {metric.unit}
+                </span>
+              </p>
+              {metricId === 'weight' && targetWeightKg ? (
+                <p className="flex flex-col-reverse text-right">
+                  <span className={`text-muted-foreground ${SMALL_CLASS}`}>
+                    target
+                  </span>
+                  <span className="text-xl font-bold leading-9 tracking-[-0.3px]">
+                    {kg(targetWeightKg)}
+                  </span>
+                </p>
+              ) : null}
+            </div>
+            {points.length > 1 ? (
+              <LineChart
+                label={`${metric.label} over time`}
+                line={points.map(({ value }, x) => ({ x, y: value }))}
+                from={0}
+                to={last}
+                ticks={ticks}
+                selected={index}
+                selectedText={`${point.label}, ${short(point.value)}${metric.unit}`}
+                onSelect={setPicked}
+              />
+            ) : (
+              <p className="mt-3 text-sm leading-[21px] text-muted-foreground">
+                One entry so far. The line starts with the next one.
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="text-sm leading-[21px] text-muted-foreground">
+            No {metric.label.toLowerCase()} yet. Add progress to start this
+            chart.
+          </p>
+        )}
+        {metricId === 'weight' && goalPercent != null ? (
+          <div className="mt-3 flex flex-col gap-1.5">
+            <p className={`flex justify-between ${SMALL_CLASS}`}>
+              <span>Way to your target</span>
+              <span className="font-semibold">{Math.round(goalPercent)}%</span>
+            </p>
+            <Bar label="Way to your target" value={goalPercent} />
+          </div>
+        ) : null}
+      </Card>
+
+      <div
+        role="group"
+        aria-label="Show in the chart"
+        className="grid grid-cols-3 gap-2 md:grid-cols-6"
+      >
+        {METRICS.map(({ id, label, unit }) => {
+          const values = series[id];
+          const latest =
+            values.at(-1)?.value ?? (id === 'weight' ? currentWeightKg : null);
+          const change =
+            latest != null && values.length > 1 ? latest - values[0].value : null;
+          const isShown = id === metricId;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={isShown}
+              onClick={() => {
+                setMetricId(id);
+                setPicked(null);
+              }}
+              className={`flex min-w-0 flex-col rounded-[1.125rem] p-3 text-left transition-colors ${
+                isShown
+                  ? 'bg-inverse text-inverse-foreground dark:ring-2 dark:ring-inset dark:ring-accent'
+                  : 'bg-card'
+              }`}
+            >
+              <span className="text-[13px] leading-[18px] opacity-70">
+                {label}
+              </span>
+              <span className="whitespace-nowrap text-[17px] font-bold leading-6 tracking-[-0.3px]">
+                {latest == null ? '–' : `${short(latest)}${unit}`}
+              </span>
+              <span className="text-xs leading-4 opacity-70">
+                {change == null || Math.abs(change) < 0.05
+                  ? 'no change yet'
+                  : `${signed(change)} so far`}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+/** The one number most people add, without opening a sheet. */
+function WeighIn({
+  currentKg,
+  isSaving,
+  onSave,
+  onAddMore,
+}: {
+  currentKg: number | null;
+  isSaving: boolean;
+  onSave: PhoneProgressProps['onSave'];
+  onAddMore: () => void;
+}) {
+  const [weight, setWeight] = useState(currentKg == null ? '' : short(currentKg));
+  const isValid = Number(weight) > 0;
+  return (
     <Card className="flex flex-col gap-3">
-      <h2 className="text-base font-semibold leading-[22px]">Measurements</h2>
-      <Chips
-        label="Measurement"
-        options={MEASUREMENTS}
-        value={selected}
-        onChange={setSelected}
-      />
-      <PhoneTrend label="Measurement" points={points} />
-      {latest != null ? (
-        <p className="flex items-baseline justify-between gap-3">
-          <span className={`text-muted-foreground ${SMALL_CLASS}`}>
-            {change === 0
-              ? 'No change so far'
-              : `${change < 0 ? 'Down' : 'Up'} ${Number(Math.abs(change).toFixed(1))} cm since you started`}
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className={CARD_TITLE_CLASS}>Weigh in</h2>
+        <TextButton debounce={false} className="-my-3 py-3" onClick={onAddMore}>
+          Add progress
+        </TextButton>
+      </div>
+      <form
+        className="flex gap-2.5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (isValid && !isSaving) void onSave({ weightKg: Number(weight) });
+        }}
+      >
+        <label className="flex h-[50px] min-w-0 flex-1 items-center gap-1.5 rounded-2xl bg-background px-4 focus-within:ring-2 focus-within:ring-foreground">
+          <span className="sr-only">Weight today</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            step="any"
+            min={0}
+            placeholder="0"
+            value={weight}
+            onChange={(event) => setWeight(event.target.value)}
+            className="w-full min-w-0 bg-transparent text-xl font-bold outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+          />
+          <span aria-hidden className="text-sm text-muted-foreground">
+            kg
           </span>
-          <span className="text-sm font-semibold">
-            {Number(latest.toFixed(1))} cm
-          </span>
-        </p>
-      ) : null}
+        </label>
+        <PhoneButton
+          type="submit"
+          className="shrink-0"
+          disabled={!isValid || isSaving}
+        >
+          {isSaving ? 'Saving' : 'Save weight'}
+        </PhoneButton>
+      </form>
     </Card>
   );
 }

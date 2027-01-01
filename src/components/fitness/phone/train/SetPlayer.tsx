@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, type ReactNode } from 'react';
-import { Check, Minus, Play, Plus } from 'lucide-react';
+import { Check, Dumbbell, Minus, Play, Plus } from 'lucide-react';
 import ExerciseDemo from '@/components/fitness/phone/train/ExerciseDemo';
 import LoggedSetChip from '@/components/fitness/phone/train/LoggedSetChip';
 import {
@@ -10,17 +10,14 @@ import {
   PhoneButton,
   RoundButton,
   SMALL_CLASS,
+  Stats,
 } from '@/components/phone/kit';
 import { useNextSet } from '@/hooks/useNextSet';
 import type { useWorkoutExecution } from '@/hooks/useWorkoutExecution';
 import { isDurationPrescription } from '@/lib/fitness/workout/exercisePrescription';
-import {
-  describeTarget,
-  isOpenExercise,
-  stepValue,
-} from '@/lib/fitness/workout/training';
+import { isOpenExercise, stepValue } from '@/lib/fitness/workout/training';
 import type { WorkoutExercise } from '@/lib/fitness/workout/types';
-import { formatClock } from '@/lib/phoneFormat';
+import { formatClock, formatVolume } from '@/lib/phoneFormat';
 
 type Workout = ReturnType<typeof useWorkoutExecution>;
 
@@ -39,37 +36,10 @@ export default function SetPlayer({
   exercise: WorkoutExercise | null;
   onFinish: () => void;
 }) {
-  const { status } = workout;
-  const isLive = status === 'active' || status === 'paused';
-  const isResting = isLive && workout.restSecondsLeft > 0;
+  const isResting = workout.restSecondsLeft > 0;
 
   if (!exercise) {
-    const isEmpty = workout.exercises.length === 0;
-    return (
-      <Hero tone="ink" label="Current exercise">
-        <Title
-          hint={status === 'finished' ? 'Workout saved' : 'Today'}
-          title={
-            isEmpty
-              ? 'No exercises planned for today'
-              : 'Every exercise is done or skipped'
-          }
-        />
-        {isLive ? (
-          <PhoneButton
-            icon={Check}
-            className="mt-4 w-full"
-            debounce={false}
-            disabled={workout.isEnding}
-            onClick={onFinish}
-          >
-            Finish workout
-          </PhoneButton>
-        ) : isEmpty ? null : (
-          <StartButton workout={workout} className="mt-4" />
-        )}
-      </Hero>
-    );
+    return <Summary workout={workout} onFinish={onFinish} />;
   }
 
   const logged = exercise.loggedSets.length;
@@ -78,39 +48,33 @@ export default function SetPlayer({
     ? 'Done'
     : exercise.skipped
       ? 'Skipped'
-      : !isLive
-        ? describeTarget(exercise)
-        : logged < exercise.targetSets
-          ? `Set ${logged + 1} of ${exercise.targetSets}`
-          : 'All sets logged';
+      : logged < exercise.targetSets
+        ? `Set ${logged + 1} of ${exercise.targetSets}`
+        : 'All sets logged';
 
   return (
-    <Hero tone="ink" label="Current exercise">
-      <div className="flex flex-col gap-3.5">
+    <Hero tone="ink" label="Current exercise" className="flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col justify-between gap-3.5">
         <div className="flex items-start justify-between gap-3">
           <Title
             hint={isResting && isOpen ? `Next: ${hint.toLowerCase()}` : hint}
             title={exercise.name}
           />
-          {isLive ? (
-            <PhoneButton
-              tone="onInk"
-              size="sm"
-              className="min-h-11 shrink-0"
-              debounce={false}
-              disabled={workout.isEnding}
-              onClick={onFinish}
-            >
-              Finish
-            </PhoneButton>
-          ) : null}
+          <PhoneButton
+            tone="onInk"
+            size="sm"
+            className="min-h-11 shrink-0"
+            debounce={false}
+            disabled={workout.isEnding}
+            onClick={onFinish}
+          >
+            Finish
+          </PhoneButton>
         </div>
 
         <ExerciseDemo key={exercise.id} exercise={exercise} />
 
-        {!isLive ? (
-          <StartButton workout={workout} />
-        ) : isResting ? (
+        {isResting ? (
           <Rest workout={workout} />
         ) : isOpen ? (
           <SetForm key={exercise.id} workout={workout} exercise={exercise} />
@@ -141,29 +105,76 @@ function Title({ hint, title }: { hint: string; title: string }) {
   );
 }
 
-function StartButton({
+/** Nothing left to do: finish the session, or see what a finished one held. */
+function Summary({
   workout,
-  className = '',
+  onFinish,
 }: {
   workout: Workout;
-  className?: string;
+  onFinish: () => void;
 }) {
+  const { status, analytics, exercises } = workout;
+  const isLive = status === 'active' || status === 'paused';
+  const isEmpty = exercises.length === 0;
   return (
-    <PhoneButton
-      icon={Play}
-      className={`w-full ${className}`}
-      disabled={workout.isStarting}
-      onClick={workout.start}
-    >
-      {workout.status === 'finished' ? 'Start again' : 'Start workout'}
-    </PhoneButton>
+    <Hero tone="ink" label="Current exercise" className="flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col justify-between gap-5">
+        <div className="my-auto flex flex-col items-center gap-3 py-4 text-center">
+          <span className="grid size-20 place-items-center rounded-full bg-accent text-accent-foreground">
+            {isEmpty ? (
+              <Dumbbell className="size-9" aria-hidden />
+            ) : (
+              <Check className="size-10" strokeWidth={3} aria-hidden />
+            )}
+          </span>
+          <h2 className="text-2xl font-bold leading-8 tracking-[-0.5px]">
+            {isEmpty
+              ? 'No exercises planned for today'
+              : status === 'finished'
+                ? 'Workout saved'
+                : 'Every exercise is done or skipped'}
+          </h2>
+        </div>
+        {analytics.setsCompleted ? (
+          <Stats
+            on="ink"
+            items={[
+              { label: 'Sets', value: analytics.setsCompleted },
+              { label: 'Lifted', value: formatVolume(analytics.volumeKg) },
+              { label: 'Time', value: formatClock(workout.elapsedSeconds) },
+            ]}
+          />
+        ) : null}
+        {isLive ? (
+          <PhoneButton
+            icon={Check}
+            debounce={false}
+            disabled={workout.isEnding}
+            onClick={onFinish}
+          >
+            Finish workout
+          </PhoneButton>
+        ) : isEmpty ? null : (
+          <PhoneButton
+            icon={Play}
+            disabled={workout.isStarting}
+            onClick={workout.start}
+          >
+            Start again
+          </PhoneButton>
+        )}
+      </div>
+    </Hero>
   );
 }
 
 function Rest({ workout }: { workout: Workout }) {
   return (
-    <section aria-label="Rest" className="flex flex-col gap-4">
-      <div className="text-center">
+    <section
+      aria-label="Rest"
+      className="flex flex-1 flex-col justify-between gap-4"
+    >
+      <div className="my-auto text-center">
         <p className={`opacity-70 ${SMALL_CLASS}`}>Rest</p>
         <p className="mb-3 text-[64px] font-bold tabular-nums leading-[72px] tracking-[-2px]">
           {formatClock(workout.restSecondsLeft)}

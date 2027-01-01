@@ -15,17 +15,19 @@ const LANES = [
 const TURN = {
   today: '-rotate-[32deg]',
   train: 'rotate-[18deg]',
+  eat: 'rotate-[64deg]',
+  plan: 'rotate-[112deg]',
+  progress: 'rotate-[158deg]',
 };
 
+export type FitnessField = keyof typeof TURN;
+
 /**
- * Running-track lanes behind a fitness page. `data-fitness-field` also switches
+ * Running-track lanes behind a fitness page, still while it scrolls. Phones and
+ * tablets only. `data-fitness-field` also switches
  * the page color, see globals.css.
  */
-export default function FitnessBackdrop({
-  field,
-}: {
-  field: keyof typeof TURN;
-}) {
+export default function FitnessBackdrop({ field }: { field: FitnessField }) {
   return (
     <div
       aria-hidden

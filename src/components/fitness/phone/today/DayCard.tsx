@@ -64,7 +64,7 @@ export default function DayCard({
         nextId={next?.id}
         onPick={setPickedId}
       />
-      <div className="mt-4 border-t border-inverse-foreground/15 pt-4">
+      <div className="mt-3 border-t border-inverse-foreground/15 pt-3 md:mt-4 md:pt-4">
         {shown.kind === 'meal' ? (
           <MealDetail
             stop={shown}
@@ -192,7 +192,7 @@ function MealDetail({
   const isPartlyLogged = isOpen && stop.pending.length < stop.foods.length;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3 md:gap-4">
       <StopTitle
         hint={[
           stop.time ? `${stop.label} at ${stop.time}` : stop.label,

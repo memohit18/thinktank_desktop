@@ -4,6 +4,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { User } from 'lucide-react';
+import FitnessBackdrop, {
+  type FitnessField,
+} from '@/components/fitness/phone/FitnessBackdrop';
 import {
   FITNESS_MODULE_NAV_ITEMS,
   FITNESS_SETUP_NAV_ITEMS,
@@ -20,8 +23,19 @@ type FitnessModuleShellProps = {
   };
   footer?: ReactNode;
   progressPercent?: number;
-  /** Decoration behind the page. It stays still while the page scrolls. */
-  backdrop?: ReactNode;
+};
+
+/** Pages without a tab share the color of the closest one. */
+const FIELDS: Record<FitnessModuleNavId, FitnessField> = {
+  dashboard: 'today',
+  workout: 'train',
+  meals: 'eat',
+  diet: 'eat',
+  nutrition: 'eat',
+  transformation: 'plan',
+  setup: 'plan',
+  progress: 'progress',
+  analytics: 'progress',
 };
 
 // Footer heights of all mounted shells (including hidden keep-alive copies).
@@ -48,7 +62,6 @@ export default function FitnessModuleShell({
   setupMeta,
   footer,
   progressPercent,
-  backdrop,
 }: FitnessModuleShellProps) {
   const pathname = usePathname();
   const footerRef = useRef<HTMLDivElement>(null);
@@ -163,12 +176,14 @@ export default function FitnessModuleShell({
         ) : null}
 
         <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden max-sm:-mx-5">
-          {backdrop}
+          <FitnessBackdrop field={FIELDS[resolvedActiveNav]} />
           <div
             data-fitness-scroll
             className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-5 pt-3 pb-6 sm:px-6 lg:px-8 lg:py-8"
           >
-            <div className="mx-auto w-full max-w-6xl">{children}</div>
+            <div className="mx-auto w-full max-w-6xl max-lg:flex max-lg:min-h-full max-lg:flex-col">
+              {children}
+            </div>
           </div>
           {footer ? (
             <div ref={footerRef} className="shrink-0">

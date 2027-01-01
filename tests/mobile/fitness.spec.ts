@@ -201,6 +201,21 @@ test.describe('phone', () => {
     await expect(page.getByText(/^Saved 1 of 2 foods\./)).toBeVisible();
   });
 
+  test('today shows the next step without scrolling on a 375 x 812 phone', async ({
+    context,
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await openSignedIn(context, page, '/fitness/dashboard', {
+      responses: FITNESS_RESPONSES,
+    });
+    const ate = (await button(page, 'Ate it').boundingBox())!;
+    const area = (await page
+      .locator('[data-fitness-scroll]:visible')
+      .boundingBox())!;
+    expect(ate.y + ate.height).toBeLessThanOrEqual(area.y + area.height);
+  });
+
   test('today adds water and opens the swap sheet', async ({
     context,
     page,
@@ -312,6 +327,110 @@ test.describe('phone', () => {
       page.getByRole('img', { name: 'Incline dumbbell press movement' }),
     ).toBeVisible();
   });
+
+  test('eating half of a food, and skipping one, goes through its sheet', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/meals', {
+      responses: {
+        ...FITNESS_RESPONSES,
+        '/api/meals/meal-3/partial': { id: 'meal-3' },
+        '/api/meals/meal-3/skip': { id: 'meal-3' },
+      },
+    });
+    await expect(page.getByText('860 kcal left to eat')).toBeVisible();
+    const write = () =>
+      page.waitForRequest(
+        (item) => item.method() === 'POST' && item.url().includes('/meal-3/'),
+      );
+    await button(page, /^Roasted chana/).click();
+    await button(page, '½').click();
+    const half = write();
+    await button(page, 'Save as eaten').click();
+    expect((await half).postDataJSON()).toMatchObject({ consumedQuantity: 0.5 });
+    await expect(page.getByRole('dialog')).toBeHidden();
+
+    await button(page, /^Roasted chana/).click();
+    const skip = write();
+    await button(page, 'Skip it').click();
+    expect(new URL((await skip).url()).pathname).toMatch(/\/skip$/);
+  });
+
+  test('eating opens on the next meal and shows other days', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/meals', {
+      responses: FITNESS_RESPONSES,
+    });
+    await expect(page.getByRole('region', { name: 'Snack' })).toBeInViewport({
+      ratio: 0.9,
+    });
+    const todayIndex = (new Date().getDay() + 6) % 7;
+    await page
+      .getByRole('group', { name: 'Day' })
+      .getByRole('button')
+      .nth(todayIndex === 0 ? 1 : 0)
+      .click();
+    await expect(
+      page.getByText('You can log meals on the day itself.'),
+    ).toBeVisible();
+    await expect(button(page, 'Ate it')).toHaveCount(0);
+  });
+
+  test('the plan can be read week by week', async ({ context, page }) => {
+    await openSignedIn(context, page, '/fitness/transformation', {
+      responses: FITNESS_RESPONSES,
+    });
+    await expect(page.getByText('78 to 72 kg in 12 weeks')).toBeVisible();
+    const plan = page.getByRole('region', { name: 'Your plan by week' });
+    await expect(plan).toContainText('Week 5');
+    await page.getByRole('button', { name: /^Week 8/ }).click();
+    await expect(plan).toContainText('74 kg');
+    await plan.getByRole('slider').fill('0');
+    await expect(plan).toContainText('78 kg');
+  });
+
+  test('progress switches charts and saves a weigh-in', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/progress', {
+      responses: FITNESS_RESPONSES,
+    });
+    await expect(page.getByText('3.4 kg down in 4 weeks')).toBeVisible();
+    await page.getByRole('button', { name: /^Waist/ }).click();
+    await expect(
+      page.getByRole('img', { name: 'Waist over time' }),
+    ).toBeVisible();
+    const sent = captureWrite(page, '/api/progress', { id: 'new' });
+    await page.getByLabel('Weight today').fill('74.1');
+    await button(page, 'Save weight').click();
+    expect(await sent).toMatchObject({ weightKg: 74.1 });
+  });
+
+  for (const height of [812, 1180]) {
+    test(`training reaches down to the bar at ${height}`, async ({
+      context,
+      page,
+    }) => {
+      await page.setViewportSize({ width: height > 900 ? 820 : 375, height });
+      const day = FITNESS_RESPONSES['/api/workouts/today'];
+      await openSignedIn(context, page, '/fitness/workout', {
+        responses: {
+          ...FITNESS_RESPONSES,
+          '/api/workouts/today': day,
+          '/api/workouts/session/active': null,
+        },
+      });
+      const start = page.getByRole('region', { name: 'Start' });
+      await expect(start).toBeVisible();
+      const box = (await start.boundingBox())!;
+      const bar = (await bottomNav(page).boundingBox())!;
+      expect(bar.y - (box.y + box.height)).toBeLessThan(60);
+    });
+  }
 
   test('the coach fills the screen and answers', async ({ context, page }) => {
     await openSignedIn(context, page, '/fitness/meals', {

@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { Route, Sparkles } from 'lucide-react';
+import { FitnessPage } from '@/components/fitness/phone/page';
 import {
   LIST_CLASS,
   PhoneButton,
   PhoneLink,
-  PhonePage,
   ROW_CLASS,
   SectionTitle,
   SMALL_CLASS,
@@ -21,7 +21,7 @@ export default function PhonePlanStart({
 }: TransformationGenerateViewProps) {
   if (!profile) {
     return (
-      <PhonePage>
+      <FitnessPage>
         <StartHero
           icon={Route}
           title="Map your transformation"
@@ -31,12 +31,12 @@ export default function PhonePlanStart({
             Set up fitness
           </PhoneLink>
         </StartHero>
-      </PhonePage>
+      </FitnessPage>
     );
   }
 
   return (
-    <PhonePage>
+    <FitnessPage>
       <StartHero
         icon={Route}
         title="Map your transformation"
@@ -75,6 +75,6 @@ export default function PhonePlanStart({
           ))}
         </ul>
       </section>
-    </PhonePage>
+    </FitnessPage>
   );
 }

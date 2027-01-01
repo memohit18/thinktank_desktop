@@ -1,17 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import type { FitnessProfileViewProps } from '@/components/fitness/FitnessProfileView';
+import { FitnessPage } from '@/components/fitness/phone/page';
 import {
-  LIST_CLASS,
   PhoneButton,
   PhoneLink,
-  PhonePage,
-  ROW_CLASS,
   SMALL_CLASS,
   Stats,
-  TextButton,
   TITLE_CLASS,
 } from '@/components/phone/kit';
 import PhoneSheet from '@/components/phone/PhoneSheet';
@@ -42,7 +39,7 @@ export default function PhoneProfile({
   );
 
   return (
-    <PhonePage>
+    <FitnessPage>
       {profile.physiqueGoal ? (
         <GoalCard goal={profile.physiqueGoal} onEdit={() => onEdit('goal')} />
       ) : null}
@@ -62,24 +59,29 @@ export default function PhoneProfile({
         ]}
       />
 
-      <ul className={LIST_CLASS}>
+      <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
         {rows.map((row) => (
-          <li key={row.label} className={ROW_CLASS}>
-            <span className="min-w-0 flex-1">
-              <span className={`block text-muted-foreground ${SMALL_CLASS}`}>
+          <li
+            key={row.label}
+            className="relative flex min-h-24 min-w-0 max-md:last:odd:col-span-2 flex-col justify-between gap-2 rounded-[1.375rem] bg-card p-3.5"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <p className={`text-muted-foreground ${SMALL_CLASS}`}>
                 {row.label}
-              </span>
-              <span className="mt-0.5 block text-sm font-semibold leading-5">
-                {row.value}
-              </span>
-            </span>
-            <TextButton
-              className="-mr-2 min-h-11 px-2"
-              aria-label={`Edit ${row.label.toLowerCase()}`}
-              onClick={() => onEdit(row.step)}
-            >
-              Edit
-            </TextButton>
+              </p>
+              {/* The whole tile is the target. */}
+              <button
+                type="button"
+                aria-label={`Edit ${row.label.toLowerCase()}`}
+                onClick={() => onEdit(row.step)}
+                className="shrink-0 rounded-md after:absolute after:inset-0 after:rounded-[1.375rem]"
+              >
+                <Pencil className="size-4" aria-hidden />
+              </button>
+            </div>
+            <p className="break-words text-[15px] font-semibold leading-5">
+              {row.value}
+            </p>
           </li>
         ))}
       </ul>
@@ -125,7 +127,7 @@ export default function PhoneProfile({
           </p>
         </PhoneSheet>
       ) : null}
-    </PhonePage>
+    </FitnessPage>
   );
 }
 
@@ -139,7 +141,7 @@ function GoalCard({
   const fallback = getPhysiqueGoalFallbackImage(goal.title);
   const [src, setSrc] = useState(goal.imageUrl ?? fallback);
   return (
-    <section className="flex items-center gap-4 rounded-[1.375rem] bg-card p-4">
+    <section className="flex items-center gap-4 rounded-[1.75rem] bg-inverse p-4 text-inverse-foreground">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
@@ -148,14 +150,19 @@ function GoalCard({
         className="h-28 w-[92px] shrink-0 rounded-2xl bg-muted object-cover"
       />
       <div className="min-w-0">
-        <p className={`text-muted-foreground ${SMALL_CLASS}`}>Physique goal</p>
+        <p className={`opacity-70 ${SMALL_CLASS}`}>Physique goal</p>
         <h1 className={TITLE_CLASS}>{goal.title}</h1>
-        <p className={`mt-1 text-muted-foreground ${SMALL_CLASS}`}>
+        <p className={`mt-1 opacity-70 ${SMALL_CLASS}`}>
           {goal.description}
         </p>
-        <TextButton className="mt-2" onClick={onEdit}>
+        <PhoneButton
+          tone="accent"
+          size="sm"
+          className="mt-3"
+          onClick={onEdit}
+        >
           Change goal
-        </TextButton>
+        </PhoneButton>
       </div>
     </section>
   );

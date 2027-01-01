@@ -11,11 +11,11 @@ import {
   Sparkles,
   UtensilsCrossed,
 } from 'lucide-react';
+import { FitnessPage } from '@/components/fitness/phone/page';
 import {
   IconTile,
   LIST_CLASS,
   PhoneButton,
-  PhonePage,
   ROW_CLASS,
   RowText,
   StartHero,
@@ -66,7 +66,7 @@ export default function DietGenerateView({
 }: DietGenerateViewProps) {
   if (useIsMobileNav()) {
     return (
-      <PhonePage>
+      <FitnessPage>
         <StartHero
           icon={Salad}
           title="Get your 7 day diet plan"
@@ -89,7 +89,7 @@ export default function DietGenerateView({
             </li>
           ))}
         </ul>
-      </PhonePage>
+      </FitnessPage>
     );
   }
 

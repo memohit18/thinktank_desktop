@@ -6,8 +6,10 @@ import FitnessApiErrorState from '@/components/fitness/FitnessApiErrorState';
 import { AteSomethingElseSheet } from '@/components/fitness/meals/EatenFoodSheet';
 import DayCard from '@/components/fitness/phone/today/DayCard';
 import ScoreTiles from '@/components/fitness/phone/today/ScoreTiles';
+import FuelCard from '@/components/fitness/phone/FuelCard';
+import { PageHeader } from '@/components/fitness/phone/page';
 import WaterCard from '@/components/fitness/phone/WaterCard';
-import { Card, LoadingCards, MetricBar } from '@/components/phone/kit';
+import { Card, LoadingCards } from '@/components/phone/kit';
 import { useCompliance } from '@/hooks/useCompliance';
 import { useDailyCheckin } from '@/hooks/useDailyCheckin';
 import { useDashboard } from '@/hooks/useDashboard';
@@ -74,26 +76,27 @@ export default function PhoneToday() {
   };
 
   return (
-    <div className="mx-auto grid w-full max-w-3xl gap-4 md:grid-cols-2">
-      <header className="flex items-start justify-between gap-3 md:col-span-2">
-        <div>
-          <h1 className="text-[22px] font-bold leading-8 tracking-[-0.5px] md:text-[30px] md:leading-9">
-            {dayHeadline(stops)}
-          </h1>
-          {stops.length ? (
-            <p className="hidden text-sm text-foreground/75 md:block">
-              {settled} of {stops.length} done today
+    <div className="mx-auto grid w-full max-w-3xl gap-3.5 md:grid-cols-2 md:gap-4">
+      <div className="md:col-span-2">
+        <PageHeader
+          title={dayHeadline(stops)}
+          hint={
+            stops.length ? (
+              <span className="max-md:hidden">
+                {settled} of {stops.length} done today
+              </span>
+            ) : null
+          }
+        >
+          {streak ? (
+            <p className="flex h-9 items-center gap-1.5 rounded-full bg-card px-3 text-sm font-semibold text-difficulty-easy-text">
+              <Flame className="size-[18px]" aria-hidden />
+              {streak}
+              <span className="max-md:sr-only"> day streak</span>
             </p>
           ) : null}
-        </div>
-        {streak ? (
-          <p className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-card px-3 text-sm font-semibold text-difficulty-easy-text">
-            <Flame className="size-[18px]" aria-hidden />
-            {streak}
-            <span className="max-md:sr-only"> day streak</span>
-          </p>
-        ) : null}
-      </header>
+        </PageHeader>
+      </div>
 
       <ScoreTiles
         dashboard={dashboard}
@@ -101,37 +104,13 @@ export default function PhoneToday() {
       />
 
       {/* Last on phones, next to the score on tablets. Nothing in it takes focus. */}
-      <Card className="flex flex-col justify-between gap-3 max-md:order-1">
-        <h2 className="text-base font-semibold leading-[22px]">Fuel</h2>
-        <MetricBar
-          label="Calories"
-          current={dashboard.calories.current}
-          goal={dashboard.calories.goal}
-          unit="kcal"
-        />
-        <MetricBar
-          label="Protein"
-          current={dashboard.protein.current}
-          goal={dashboard.protein.goal}
-          unit="g"
-        />
-        {today?.nutrition ? (
-          <>
-            <MetricBar
-              label="Carbs"
-              current={today.nutrition.carbs.current}
-              goal={today.nutrition.carbs.goal}
-              unit="g"
-            />
-            <MetricBar
-              label="Fats"
-              current={today.nutrition.fats.current}
-              goal={today.nutrition.fats.goal}
-              unit="g"
-            />
-          </>
-        ) : null}
-      </Card>
+      <FuelCard
+        className="max-md:order-1"
+        calories={dashboard.calories}
+        protein={dashboard.protein}
+        carbs={today?.nutrition?.carbs}
+        fats={today?.nutrition?.fats}
+      />
 
       <div className="md:col-span-2">
         <WaterCard

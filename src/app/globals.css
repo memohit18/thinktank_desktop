@@ -456,25 +456,34 @@ html.theme-studio .text-accent:not(.bg-auth-panel *) {
 }
 
 /*
- * Phones and tablets: redesigned Fitness tabs color the whole screen, bars too.
+ * Phones and tablets: Fitness pages color the whole screen, bars too.
  * Theme colors are set inline on the root, so this needs !important.
  */
 @media (width < 1024px) {
   :root {
     --field-today: #dfeea0;
     --field-train: #d9d4f0;
+    --field-eat: #f5d9cc;
+    --field-plan: #c9d9f0;
+    --field-progress: #c8e6d9;
     --field-lanes: 0.62;
   }
 
   html.theme-shades {
     --field-today: #dfdcb4;
     --field-train: #d8d0e4;
+    --field-eat: #eccfbb;
+    --field-plan: #c8d5e0;
+    --field-progress: #cbdcc8;
     --field-lanes: 0.5;
   }
 
   html.theme-black-white {
     --field-today: #101d0b;
     --field-train: #171430;
+    --field-eat: #26160e;
+    --field-plan: #0c1930;
+    --field-progress: #08211c;
     --field-lanes: 0.1;
   }
 
@@ -484,6 +493,18 @@ html.theme-studio .text-accent:not(.bg-auth-panel *) {
 
   :root:has([data-fitness-field='train']:not([inert] *)) {
     --background: var(--field-train) !important;
+  }
+
+  :root:has([data-fitness-field='eat']:not([inert] *)) {
+    --background: var(--field-eat) !important;
+  }
+
+  :root:has([data-fitness-field='plan']:not([inert] *)) {
+    --background: var(--field-plan) !important;
+  }
+
+  :root:has([data-fitness-field='progress']:not([inert] *)) {
+    --background: var(--field-progress) !important;
   }
 }
 
@@ -648,8 +669,8 @@ body:has([data-phone-fullscreen]:not([inert] *))
   appearance: none;
   background: linear-gradient(
       to right,
-      var(--foreground) var(--slider-fill),
-      color-mix(in srgb, var(--foreground) 10%, transparent) 0
+      var(--slider-ink, var(--foreground)) var(--slider-fill),
+      color-mix(in srgb, var(--slider-ink, var(--foreground)) 10%, transparent) 0
     )
     center / 100% 0.5rem no-repeat;
   cursor: pointer;
@@ -659,7 +680,7 @@ body:has([data-phone-fullscreen]:not([inert] *))
   width: 1.75rem;
   height: 1.75rem;
   appearance: none;
-  border: 3px solid var(--foreground);
+  border: 3px solid var(--slider-ink, var(--foreground));
   border-radius: 999px;
   background: var(--accent);
 }
@@ -667,9 +688,14 @@ body:has([data-phone-fullscreen]:not([inert] *))
 .phone-slider::-moz-range-thumb {
   width: 1.375rem;
   height: 1.375rem;
-  border: 3px solid var(--foreground);
+  border: 3px solid var(--slider-ink, var(--foreground));
   border-radius: 999px;
   background: var(--accent);
+}
+
+/* On an ink card the track and the thumb take its colors. */
+.on-ink {
+  --slider-ink: var(--inverse-foreground);
 }
 
 @keyframes ui-sheet-in {

@@ -81,7 +81,7 @@ function Tile({
   return (
     <Link
       href={href}
-      className={`relative flex min-h-[6.25rem] flex-col justify-between overflow-hidden rounded-[1.125rem] bg-card px-3 py-2.5 text-foreground ${className}`}
+      className={`relative flex min-h-[5.75rem] md:min-h-[6.25rem] flex-col justify-between overflow-hidden rounded-[1.125rem] bg-card px-3 py-2.5 text-foreground ${className}`}
     >
       <span
         aria-hidden
