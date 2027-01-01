@@ -1,26 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { Dumbbell, History, Pause, Play, Sparkles } from 'lucide-react';
+import ExerciseStrip from '@/components/fitness/phone/train/ExerciseStrip';
+import LastTimeCard from '@/components/fitness/phone/train/LastTimeCard';
+import SetPlayer from '@/components/fitness/phone/train/SetPlayer';
 import {
-  Check,
-  ChevronDown,
-  Dumbbell,
-  History,
-  Minus,
-  Pause,
-  Play,
-  Sparkles,
-} from 'lucide-react';
-import PhoneExerciseCard, {
-  describeTarget,
-} from '@/components/fitness/phone/PhoneExerciseCard';
-import {
-  Bar,
-  Card,
   EmptyCard,
-  Hero,
   IconTile,
-  LIST_CLASS,
   PhoneButton,
   PhonePage,
   ROW_CLASS,
@@ -30,11 +17,10 @@ import {
   Stats,
 } from '@/components/phone/kit';
 import PhoneSheet from '@/components/phone/PhoneSheet';
-import Button from '@/components/ui/Button';
 import type { useWorkoutExecution } from '@/hooks/useWorkoutExecution';
 import type { useWorkoutHistory } from '@/hooks/useWorkoutHistory';
-import { formatDay } from '@/lib/phoneFormat';
-import type { WorkoutExercise } from '@/lib/fitness/workout/types';
+import { findLastTime, pickExercise } from '@/lib/fitness/workout/training';
+import { formatClock, formatDay, formatVolume } from '@/lib/phoneFormat';
 
 type Workout = ReturnType<typeof useWorkoutExecution>;
 
@@ -44,28 +30,14 @@ type PhoneWorkoutProps = {
   onFinished: () => void;
 };
 
-function formatClock(totalSeconds: number) {
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = String(totalSeconds % 60).padStart(2, '0');
-  return hours
-    ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}`
-    : `${minutes}:${seconds}`;
-}
-
-const formatVolume = (kg: number) =>
-  kg >= 1000 ? `${(kg / 1000).toFixed(1)} t` : `${Math.round(kg)} kg`;
-
-/** Fitness, Workout tab. WorkoutPage loads the data and has the desktop version. */
+/** Fitness, Train tab. WorkoutPage loads the data and has the desktop version. */
 export default function PhoneWorkout({
   workout,
   history,
   onFinished,
 }: PhoneWorkoutProps) {
   const [sheet, setSheet] = useState<'finish' | 'history' | null>(null);
-  const { today, exercises, expandedExerciseId } = workout;
-  const open = exercises.find((exercise) => exercise.id === expandedExerciseId);
-  const others = exercises.filter((exercise) => exercise !== open);
+  const { today, exercises } = workout;
 
   if (!today) {
     return (
@@ -112,65 +84,81 @@ export default function PhoneWorkout({
     );
   }
 
+  const shown = pickExercise(exercises, workout.expandedExerciseId);
+  const isLive = workout.status === 'active' || workout.status === 'paused';
+  const totalSets = exercises.reduce((sum, item) => sum + item.targetSets, 0);
+  const lastTime = findLastTime(history.items, today, workout.sessionId);
+
   return (
-    <PhonePage>
-      <WorkoutHero
-        workout={workout}
-        onFinish={() => setSheet('finish')}
-        onOpenHistory={() => setSheet('history')}
-      />
-
-      {workout.restSecondsLeft > 0 ? (
-        <section
-          aria-label="Rest"
-          className="flex items-center justify-between rounded-[1.75rem] bg-accent p-5 text-accent-foreground"
-        >
-          <p>
-            <span className={`block ${SMALL_CLASS}`}>Rest</span>
-            <span className="block text-3xl font-bold tabular-nums leading-[34px] tracking-[-0.8px]">
-              {formatClock(workout.restSecondsLeft)}
-            </span>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-[22px] font-bold leading-8 tracking-[-0.5px] md:text-[30px] md:leading-9">
+            {today.label ||
+              (today.dayNumber ? `Day ${today.dayNumber}` : "Today's workout")}
+          </h1>
+          <p className={`tabular-nums text-foreground/75 ${SMALL_CLASS}`}>
+            {isLive
+              ? `${workout.analytics.setsCompleted} of ${totalSets} sets, ${formatClock(workout.elapsedSeconds)}${
+                  workout.status === 'paused' ? ', paused' : ''
+                }`
+              : [
+                  today.focus,
+                  today.estimatedMinutes
+                    ? `about ${today.estimatedMinutes} min`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
           </p>
-          <PhoneButton tone="ink" size="sm" onClick={workout.clearRest}>
-            Skip rest
-          </PhoneButton>
-        </section>
-      ) : null}
+        </div>
+        <div className="flex shrink-0 gap-2">
+          {workout.status === 'active' ? (
+            <RoundButton
+              icon={Pause}
+              label="Pause workout"
+              tone="card"
+              disabled={workout.isPausing}
+              onClick={workout.pause}
+            />
+          ) : workout.status === 'paused' ? (
+            <RoundButton
+              icon={Play}
+              label="Resume workout"
+              tone="card"
+              disabled={workout.isResuming}
+              onClick={workout.resume}
+            />
+          ) : null}
+          <RoundButton
+            icon={History}
+            label="Workout history"
+            tone="card"
+            debounce={false}
+            onClick={() => setSheet('history')}
+          />
+        </div>
+      </header>
 
-      {open ? (
-        <PhoneExerciseCard
-          key={open.id}
-          exercise={open}
-          canLog={workout.status === 'active'}
-          isLogging={workout.isLoggingSet}
-          isCompleting={workout.isCompletingExercise}
-          onCollapse={() => workout.setExpandedExerciseId(null)}
-          onLogSet={(values) => workout.logExerciseSet(open, values)}
-          onComplete={() => workout.markExerciseComplete(open, false)}
-          onSkip={() => workout.markExerciseComplete(open, true)}
+      {exercises.length ? (
+        <ExerciseStrip
+          exercises={exercises}
+          shownId={shown?.id ?? null}
+          onPick={workout.setExpandedExerciseId}
         />
       ) : null}
 
-      {others.length ? (
-        <ul className={LIST_CLASS}>
-          {others.map((exercise) => (
-            <li key={exercise.id}>
-              <ExerciseRow
-                exercise={exercise}
-                onOpen={() => workout.setExpandedExerciseId(exercise.id)}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <SetPlayer
+        workout={workout}
+        exercise={shown}
+        onFinish={() => setSheet('finish')}
+      />
 
-      {exercises.length === 0 ? (
-        <Card>
-          <p className="text-sm text-muted-foreground">
-            No exercises planned for today.
-          </p>
-        </Card>
-      ) : null}
+      <LastTimeCard
+        lastKg={lastTime?.volumeKg ?? null}
+        lastDate={lastTime?.date}
+        todayKg={workout.analytics.volumeKg}
+      />
 
       {sheet === 'finish' ? (
         <FinishSheet
@@ -186,151 +174,7 @@ export default function PhoneWorkout({
       {sheet === 'history' ? (
         <HistorySheet history={history} onClose={() => setSheet(null)} />
       ) : null}
-    </PhonePage>
-  );
-}
-
-function WorkoutHero({
-  workout,
-  onFinish,
-  onOpenHistory,
-}: {
-  workout: Workout;
-  onFinish: () => void;
-  onOpenHistory: () => void;
-}) {
-  const { today, status, analytics, exercises } = workout;
-  if (!today) return null;
-  const isLive = status === 'active' || status === 'paused';
-  const totalSets = exercises.reduce((sum, item) => sum + item.targetSets, 0);
-  const stats = isLive
-    ? [
-        { label: 'Time', value: formatClock(workout.elapsedSeconds) },
-        { label: 'Sets', value: `${analytics.setsCompleted} of ${totalSets}` },
-        { label: 'Volume', value: formatVolume(analytics.volumeKg) },
-      ]
-    : [
-        {
-          label: 'Time',
-          value: today.estimatedMinutes ? `${today.estimatedMinutes} min` : '–',
-        },
-        { label: 'Exercises', value: exercises.length },
-        { label: 'Sets', value: totalSets },
-      ];
-
-  return (
-    <Hero tone="ink" label="Today's workout">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-[28px] font-bold leading-[34px] tracking-[-0.6px]">
-            {today.label ||
-              (today.dayNumber ? `Day ${today.dayNumber}` : "Today's workout")}
-          </h1>
-          {today.focus ? (
-            <p className={`mt-0.5 opacity-70 ${SMALL_CLASS}`}>{today.focus}</p>
-          ) : null}
-        </div>
-        <RoundButton
-          icon={History}
-          label="Workout history"
-          tone="onInk"
-          debounce={false}
-          onClick={onOpenHistory}
-        />
-      </div>
-      <div className="mt-4">
-        <Stats on="ink" items={stats} />
-      </div>
-      <div className="mt-4">
-        <Bar
-          on="ink"
-          label="Workout progress"
-          value={analytics.completionPercent}
-        />
-      </div>
-      <div className="mt-4 flex gap-2">
-        {isLive ? (
-          <>
-            {status === 'active' ? (
-              <PhoneButton
-                tone="onInk"
-                icon={Pause}
-                className="flex-1"
-                disabled={workout.isPausing}
-                onClick={() => void workout.pause()}
-              >
-                Pause
-              </PhoneButton>
-            ) : (
-              <PhoneButton
-                tone="onInk"
-                icon={Play}
-                className="flex-1"
-                disabled={workout.isResuming}
-                onClick={() => void workout.resume()}
-              >
-                Resume
-              </PhoneButton>
-            )}
-            <PhoneButton
-              className="flex-1"
-              debounce={false}
-              disabled={workout.isEnding}
-              onClick={onFinish}
-            >
-              Finish
-            </PhoneButton>
-          </>
-        ) : (
-          <PhoneButton
-            icon={Play}
-            className="flex-1"
-            disabled={workout.isStarting}
-            onClick={() => void workout.start()}
-          >
-            {status === 'finished' ? 'Start again' : 'Start workout'}
-          </PhoneButton>
-        )}
-      </div>
-    </Hero>
-  );
-}
-
-function ExerciseRow({
-  exercise,
-  onOpen,
-}: {
-  exercise: WorkoutExercise;
-  onOpen: () => void;
-}) {
-  const logged = exercise.loggedSets.length;
-  let hint = describeTarget(exercise);
-  if (exercise.completed) {
-    hint = logged ? `Done, ${logged} ${logged === 1 ? 'set' : 'sets'}` : 'Done';
-  } else if (exercise.skipped) {
-    hint = 'Skipped';
-  } else if (logged) {
-    hint = `${logged} of ${exercise.targetSets} sets logged`;
-  }
-
-  return (
-    <Button
-      variant="none"
-      debounce={false}
-      aria-expanded={false}
-      onClick={onOpen}
-      className={ROW_CLASS}
-    >
-      <IconTile
-        icon={exercise.completed ? Check : exercise.skipped ? Minus : Dumbbell}
-        tone={exercise.completed ? 'accent' : 'soft'}
-      />
-      <RowText title={exercise.name} hint={hint} />
-      <ChevronDown
-        className="size-5 shrink-0 text-muted-foreground"
-        aria-hidden
-      />
-    </Button>
+    </div>
   );
 }
 

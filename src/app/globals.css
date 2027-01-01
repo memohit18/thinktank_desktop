@@ -456,27 +456,34 @@ html.theme-studio .text-accent:not(.bg-auth-panel *) {
 }
 
 /*
- * Phones and tablets: the Fitness Today page colors the whole screen, bars too.
+ * Phones and tablets: redesigned Fitness tabs color the whole screen, bars too.
  * Theme colors are set inline on the root, so this needs !important.
  */
 @media (width < 1024px) {
   :root {
-    --today-field: #dfeea0;
-    --today-lanes: 0.62;
+    --field-today: #dfeea0;
+    --field-train: #d9d4f0;
+    --field-lanes: 0.62;
   }
 
   html.theme-shades {
-    --today-field: #dfdcb4;
-    --today-lanes: 0.5;
+    --field-today: #dfdcb4;
+    --field-train: #d8d0e4;
+    --field-lanes: 0.5;
   }
 
   html.theme-black-white {
-    --today-field: #101d0b;
-    --today-lanes: 0.1;
+    --field-today: #101d0b;
+    --field-train: #171430;
+    --field-lanes: 0.1;
   }
 
-  :root:has([data-today-field]:not([inert] *)) {
-    --background: var(--today-field) !important;
+  :root:has([data-fitness-field='today']:not([inert] *)) {
+    --background: var(--field-today) !important;
+  }
+
+  :root:has([data-fitness-field='train']:not([inert] *)) {
+    --background: var(--field-train) !important;
   }
 }
 

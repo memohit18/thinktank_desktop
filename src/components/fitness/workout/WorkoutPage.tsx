@@ -10,6 +10,7 @@ import WorkoutHero from '@/components/fitness/workout/WorkoutHero';
 import WorkoutHistoryDrawer from '@/components/fitness/workout/WorkoutHistoryDrawer';
 import WorkoutPlayer from '@/components/fitness/workout/WorkoutPlayer';
 import WorkoutProgress from '@/components/fitness/workout/WorkoutProgress';
+import FitnessBackdrop from '@/components/fitness/phone/FitnessBackdrop';
 import PhoneWorkout from '@/components/fitness/phone/PhoneWorkout';
 import { LoadingCards } from '@/components/phone/kit';
 import { useDailyCheckin } from '@/hooks/useDailyCheckin';
@@ -35,9 +36,11 @@ export default function WorkoutPage() {
     Boolean(workout.today),
   );
 
+  const backdrop = isPhone ? <FitnessBackdrop field="train" /> : null;
+
   if (showLoader) {
     return (
-      <FitnessModuleShell activeNav="workout">
+      <FitnessModuleShell activeNav="workout" backdrop={backdrop}>
         {isPhone ? (
           <LoadingCards label="Loading your workout" />
         ) : (
@@ -53,7 +56,7 @@ export default function WorkoutPage() {
 
   if (isPhone) {
     return (
-      <FitnessModuleShell activeNav="workout">
+      <FitnessModuleShell activeNav="workout" backdrop={backdrop}>
         <PhoneWorkout
           workout={workout}
           history={history}

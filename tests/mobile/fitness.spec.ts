@@ -27,7 +27,7 @@ test.describe('phone', () => {
   for (const [path, text] of [
     ['dashboard', 'Snack is next'],
     ['meals', 'Add a meal you ate'],
-    ['workout', 'Incline dumbbell press'],
+    ['workout', 'Set 2 of 3'],
     ['diet', 'Weekly plan'],
     ['progress', 'Add progress'],
     ['progress?view=photos', 'Add this week'],
@@ -229,6 +229,88 @@ test.describe('phone', () => {
     );
     await button(page, 'Ate it').first().click();
     expect(new URL((await request).url()).pathname).toMatch(/\/complete$/);
+  });
+
+  test('training logs a set with the steppers, then rests', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/workout', {
+      responses: {
+        ...FITNESS_RESPONSES,
+        '/api/workouts/exercises/ex-2/set': { id: 'ex-2-set-2' },
+      },
+    });
+    const player = page.getByRole('region', { name: 'Current exercise' });
+    await expect(player).toContainText('Incline dumbbell press');
+    await button(page, 'More weight').click();
+    await button(page, 'Less reps').click();
+    const sent = page.waitForRequest(
+      (item) => item.method() === 'POST' && item.url().endsWith('/ex-2/set'),
+    );
+    await button(page, 'Log set 2').click();
+    expect((await sent).postDataJSON()).toMatchObject({ weight: 42.5, reps: 9 });
+
+    const rest = page.getByRole('region', { name: 'Rest' });
+    await expect(rest).toContainText(/1:(30|2\d)/);
+    await button(page, 'Add 15 s').click();
+    await expect(rest).toContainText(/1:(4\d|3\d)/);
+    await button(page, 'Skip rest').click();
+    await expect(button(page, 'More weight')).toBeVisible();
+  });
+
+  test('training moves between exercises and corrects a set', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/workout', {
+      responses: {
+        ...FITNESS_RESPONSES,
+        '/api/workouts/exercises/ex-2/complete': { id: 'ex-2' },
+      },
+    });
+    const player = page.getByRole('region', { name: 'Current exercise' });
+    await button(page, /^Bench press/).click();
+    await expect(player).toContainText('Done');
+
+    await button(page, 'Edit set 2, 40 kg × 10').click();
+    await page.getByLabel('Reps', { exact: true }).fill('12');
+    const change = page.waitForRequest((item) =>
+      item.url().endsWith('/ex-1/set/ex-1-set-2'),
+    );
+    await button(page, 'Save').click();
+    expect((await change).postDataJSON()).toMatchObject({ reps: 12, weight: 40 });
+    await button(page, 'Close').click();
+
+    await button(page, 'Next exercise').click();
+    await expect(player).toContainText('Incline dumbbell press');
+    await button(page, 'Exercise done').click();
+    await expect(player).toContainText('Cable fly');
+  });
+
+  test('training shows how to do an exercise and last time', async ({
+    context,
+    page,
+  }) => {
+    await page.route('https://cdn.algoarena.co.in/**', (route) =>
+      route.fulfill({ path: 'public/fitness/goals/fat-loss.jpg' }),
+    );
+    await openSignedIn(context, page, '/fitness/workout', {
+      responses: {
+        ...FITNESS_RESPONSES,
+        '/api/workouts/sessions/history': {
+          items: [
+            { id: 's1', label: 'Upper body', date: '2026-12-20', volumeKg: 2400 },
+          ],
+        },
+      },
+    });
+    await expect(page.getByText('Against last time')).toBeVisible();
+    await expect(page.getByText('2.4 t')).toBeVisible();
+    await button(page, 'See how to do Incline dumbbell press').click();
+    await expect(
+      page.getByRole('img', { name: 'Incline dumbbell press movement' }),
+    ).toBeVisible();
   });
 
   test('the coach fills the screen and answers', async ({ context, page }) => {

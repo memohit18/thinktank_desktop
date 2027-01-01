@@ -34,6 +34,8 @@ export function useWorkoutExecution() {
     useCompleteWorkoutExerciseMutation();
 
   const [restSecondsLeft, setRestSecondsLeft] = useState(0);
+  /** Length of the running rest, for its progress bar. */
+  const [restTotalSeconds, setRestTotalSeconds] = useState(0);
   const [activeExerciseId, setActiveExerciseId] = useState<string | null>(null);
   const [expandedExerciseId, setExpandedExerciseId] = useState<string | null>(
     null,
@@ -49,6 +51,16 @@ export function useWorkoutExecution() {
     }, 1000);
     return () => clearInterval(timer);
   }, [restSecondsLeft, session.status]);
+
+  const startRest = useCallback((seconds: number) => {
+    setRestSecondsLeft(seconds);
+    setRestTotalSeconds(seconds);
+  }, []);
+
+  const extendRest = useCallback((seconds: number) => {
+    setRestSecondsLeft((value) => value + seconds);
+    setRestTotalSeconds((value) => value + seconds);
+  }, []);
 
   // Reset local overrides when starting a fresh session id.
   useEffect(() => {
@@ -134,7 +146,7 @@ export function useWorkoutExecution() {
           restSeconds: exercise.restSeconds,
         }).unwrap();
         if (exercise.restSeconds > 0) {
-          setRestSecondsLeft(exercise.restSeconds);
+          startRest(exercise.restSeconds);
         }
         setActiveExerciseId(exercise.id);
         showToast(`Set ${exercise.loggedSets.length + 1} logged.`);
@@ -145,7 +157,7 @@ export function useWorkoutExecution() {
         return false;
       }
     },
-    [logSet, session, showToast, workout],
+    [logSet, session, showToast, startRest, workout],
   );
 
   const markExerciseComplete = useCallback(
@@ -172,7 +184,7 @@ export function useWorkoutExecution() {
         );
         advanceToNext(exercise.id);
         if (!skipped && exercise.restSeconds > 0) {
-          setRestSecondsLeft(exercise.restSeconds);
+          startRest(exercise.restSeconds);
         }
         await Promise.all([workout.refetch(), session.refetchSession()]);
         return true;
@@ -201,6 +213,7 @@ export function useWorkoutExecution() {
       completeExercise,
       session,
       showToast,
+      startRest,
       workout,
     ],
   );
@@ -230,6 +243,8 @@ export function useWorkoutExecution() {
     status: session.status,
     elapsedSeconds: session.elapsedSeconds,
     restSecondsLeft,
+    restTotalSeconds,
+    extendRest,
     activeExerciseId,
     expandedExerciseId,
     setExpandedExerciseId,
