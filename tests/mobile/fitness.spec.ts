@@ -25,7 +25,7 @@ test.describe('phone', () => {
   test.use({ viewport: PHONE });
 
   for (const [path, text] of [
-    ['dashboard', 'On track today'],
+    ['dashboard', 'Snack is next'],
     ['meals', 'Add a meal you ate'],
     ['workout', 'Incline dumbbell press'],
     ['diet', 'Weekly plan'],
@@ -151,6 +151,73 @@ test.describe('phone', () => {
     expect(await sent).toMatchObject({ weightKg: 74.2 });
     expect(await sent).not.toHaveProperty('waistCm');
     await expect(page.getByRole('dialog')).toBeHidden();
+  });
+
+  test('today logs the next meal, and it can be undone', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/dashboard', {
+      responses: FITNESS_RESPONSES,
+    });
+    const nextWrite = (part: string) =>
+      page.waitForRequest(
+        (item) => item.method() === 'POST' && item.url().includes(part),
+      );
+
+    const ate = nextWrite('/meals/');
+    await button(page, 'Ate it').click();
+    expect(new URL((await ate).url()).pathname).toMatch(/\/meal-3\/complete$/);
+
+    await page.getByRole('button', { name: 'Breakfast done' }).click();
+    const undo = nextWrite('/meals/');
+    await button(page, 'Undo breakfast').click();
+    expect(new URL((await undo).url()).pathname).toMatch(/\/meal-1\/undo$/);
+  });
+
+  test('a meal with two foods logs both and says when one fails', async ({
+    context,
+    page,
+  }) => {
+    const plan = FITNESS_RESPONSES['/api/meal-plans/today'] as {
+      meals: { id: string; type: string }[];
+    };
+    const snack = plan.meals.find(({ type }) => type === 'snack')!;
+    await openSignedIn(context, page, '/fitness/dashboard', {
+      responses: {
+        ...FITNESS_RESPONSES,
+        '/api/meal-plans/today': {
+          ...plan,
+          meals: [snack, { ...snack, id: 'meal-3b', name: 'Green tea' }],
+        },
+        // The second food has no answer, so it fails.
+        '/api/meals/meal-3/complete': { id: 'meal-3' },
+      },
+    });
+    await expect(page.getByText('Roasted chana, Green tea')).toBeVisible();
+    const second = page.waitForRequest('**/api/meals/meal-3b/complete');
+    await button(page, 'Ate it').click();
+    await second;
+    await expect(page.getByText(/^Saved 1 of 2 foods\./)).toBeVisible();
+  });
+
+  test('today adds water and opens the swap sheet', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/dashboard', {
+      responses: FITNESS_RESPONSES,
+    });
+    const water = page.waitForRequest(
+      (item) => item.method() === 'POST' && item.url().includes('/hydration'),
+    );
+    await button(page, 'Add 250 ml').click();
+    expect((await water).postDataJSON()).toMatchObject({ amountMl: 250 });
+
+    await button(page, 'Swap').click();
+    await expect(
+      page.getByRole('dialog', { name: 'What did you eat for snack?' }),
+    ).toBeVisible();
   });
 
   test('a meal can be marked as eaten', async ({ context, page }) => {

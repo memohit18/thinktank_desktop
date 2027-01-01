@@ -4,10 +4,15 @@ import Button from '@/components/ui/Button';
 import { useEffect } from 'react';
 import { MessageCircle, Sparkles } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import AppBarActions from '@/components/layout/AppBarActions';
 import ChatDrawer from '@/components/fitness/coach/ChatDrawer';
+import { PhoneButton } from '@/components/phone/kit';
+import { useIsMobileNav } from '@/hooks/useIsMobileNav';
 import { useAIChat } from '@/hooks/useAIChat';
 
+/** "Ask AI": in the top bar on phones, floating in the corner on desktop. */
 export default function FloatingCoach() {
+  const isPhone = useIsMobileNav();
   const chat = useAIChat();
   const { open } = chat;
   const router = useRouter();
@@ -24,18 +29,28 @@ export default function FloatingCoach() {
 
   return (
     <>
-      {!chat.isOpen ? (
-        <Button variant="none"
-          type="button"
+      {chat.isOpen ? null : isPhone ? (
+        <AppBarActions path={pathname}>
+          <PhoneButton
+            tone="card"
+            size="sm"
+            icon={Sparkles}
+            className="min-h-11 rounded-full"
+            onClick={chat.open}
+          >
+            Ask AI
+          </PhoneButton>
+        </AppBarActions>
+      ) : (
+        <Button
+          variant="none"
           onClick={chat.open}
-          data-coach-button
-          className="fixed bottom-[calc(1.5rem+var(--bottom-nav-h,0px)+var(--fitness-footer-h,0px)+env(safe-area-inset-bottom))] right-4 z-40 inline-flex items-center gap-2 rounded-full bg-accent p-3.5 text-sm font-semibold text-accent-foreground shadow-[0_0_24px_var(--neon-glow)] transition-opacity hover:opacity-90 lg:dark:text-black max-lg:bottom-[calc(1rem+var(--bottom-nav-h,0px)+env(safe-area-inset-bottom))] max-lg:right-5 max-lg:h-12 max-lg:border-[1.5px] max-lg:border-foreground max-lg:bg-card max-lg:px-[18px] max-lg:py-0 max-lg:text-foreground max-lg:shadow-[0_8px_20px_rgba(26,28,34,0.14)]"
+          className="fixed bottom-[calc(1.5rem+var(--fitness-footer-h,0px))] right-4 z-40 inline-flex items-center gap-2 rounded-full bg-accent p-3.5 text-sm font-semibold text-accent-foreground shadow-[0_0_24px_var(--neon-glow)] transition-opacity hover:opacity-90 dark:text-black"
         >
-          <MessageCircle className="size-4 max-lg:hidden" />
-          <Sparkles className="size-[18px] lg:hidden" />
+          <MessageCircle className="size-4" />
           Ask AI
         </Button>
-      ) : null}
+      )}
 
       <ChatDrawer
         open={chat.isOpen}

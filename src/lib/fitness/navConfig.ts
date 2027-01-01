@@ -1,12 +1,15 @@
-import { toPhoneTabs } from '@/lib/navigation/phoneTabs';
 import {
   Activity,
   CalendarDays,
+  Clock,
   Dumbbell,
+  Flag,
   LayoutDashboard,
   LineChart,
   Salad,
   Sparkles,
+  TrendingUp,
+  UserRound,
   UtensilsCrossed,
 } from 'lucide-react';
 
@@ -80,22 +83,54 @@ export const FITNESS_MODULE_NAV_ITEMS = [
   },
 ] as const;
 
-/** Same pages in the order and wording of the mobile design. */
-const FITNESS_PHONE_TAB_LABELS: Partial<Record<FitnessModuleNavId, string>> = {
-  dashboard: 'Today',
-  meals: 'Meals',
-  workout: 'Workout',
-  diet: 'Diet',
-  progress: 'Progress',
-  transformation: 'Plan',
-  nutrition: 'Food',
-  setup: 'Profile',
-};
+/** The five tabs of the phone bottom bar. */
+export const FITNESS_PHONE_TABS = [
+  { id: 'dashboard', label: 'Today', icon: Clock, href: '/fitness/dashboard' },
+  { id: 'workout', label: 'Train', icon: Dumbbell, href: '/fitness/workout' },
+  { id: 'meals', label: 'Eat', icon: Salad, href: '/fitness/meals' },
+  {
+    id: 'transformation',
+    label: 'Plan',
+    icon: Flag,
+    href: '/fitness/transformation',
+  },
+  {
+    id: 'progress',
+    label: 'Progress',
+    icon: TrendingUp,
+    href: '/fitness/progress',
+  },
+] as const;
 
-export const FITNESS_PHONE_TABS = toPhoneTabs(
-  FITNESS_MODULE_NAV_ITEMS,
-  FITNESS_PHONE_TAB_LABELS,
-);
+/** Fitness pages without a tab. The square button in the bottom bar has them. */
+export const FITNESS_PHONE_MORE = [
+  { id: 'diet', label: 'Diet', icon: CalendarDays, href: '/fitness/diet' },
+  {
+    id: 'nutrition',
+    label: 'Food',
+    icon: UtensilsCrossed,
+    href: '/fitness/food-preferences',
+  },
+  {
+    id: 'setup',
+    label: 'Profile',
+    icon: UserRound,
+    href: '/fitness/setup?mode=edit',
+  },
+] as const;
+
+export function isFitnessPhonePageActive(href: string, pathname: string) {
+  return pathname === href.split('?')[0];
+}
+
+/** Name of a fitness page in the phone top bar, e.g. "Eat". */
+export function getFitnessPhoneTitle(pathname: string): string {
+  return (
+    [...FITNESS_PHONE_TABS, ...FITNESS_PHONE_MORE].find(({ href }) =>
+      isFitnessPhonePageActive(href, pathname),
+    )?.label ?? 'Fitness'
+  );
+}
 
 /** Browser tab title for a fitness page, e.g. "Diet — Veyron". */
 export function getFitnessPageTitle(id: FitnessModuleNavId): string {

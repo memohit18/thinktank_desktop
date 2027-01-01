@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import AppSidebar from '@/components/layout/AppSidebar';
 import BottomNav from '@/components/layout/BottomNav';
+import FitnessBottomNav from '@/components/layout/FitnessBottomNav';
 import MobileAppBar from '@/components/layout/MobileAppBar';
 import RouteKeepAlive from '@/components/layout/RouteKeepAlive';
 import { useIsMobileNav } from '@/hooks/useIsMobileNav';
@@ -35,12 +36,14 @@ export default function ProtectedShell({
   children: React.ReactNode;
 }) {
   const { pinned, unpin } = useSidebar();
-  const { settings } = useSettings();
+  const { settings, isModuleEnabled } = useSettings();
   const pathname = usePathname();
   const isMobileNav = useIsMobileNav();
   useEffect(() => rememberPageBeforeSettings(pathname), [pathname]);
   const fixedViewport = isFixedViewportRoute(pathname);
   const mobileChrome = getMobileChrome(pathname);
+  const inFitness =
+    pathname.startsWith('/fitness/') && isModuleEnabled('fitforge');
   // Home has its own greeting in place of the top bar.
   const hidesTopBar = mobileChrome === 'workspace' || pathname === '/dashboard';
   const sidebarFixed = settings.workspace.sidebarMode === 'fixed';
@@ -71,7 +74,7 @@ export default function ProtectedShell({
             : ''
         }`}
       >
-        {hidesTopBar ? null : <MobileAppBar />}
+        {hidesTopBar ? null : <MobileAppBar inFitness={inFitness} />}
 
         <div
           className={`min-w-0 flex-1 sm:px-4 sm:py-4 ${
@@ -99,7 +102,11 @@ export default function ProtectedShell({
 
       {pathname.startsWith('/fitness') ? <FloatingCoach /> : null}
 
-      {mobileChrome === 'tabs' ? <BottomNav /> : null}
+      {inFitness ? (
+        <FitnessBottomNav />
+      ) : mobileChrome === 'tabs' ? (
+        <BottomNav />
+      ) : null}
     </div>
   );
 }

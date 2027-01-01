@@ -364,17 +364,21 @@ export function Stats({
 const RING_RADIUS = 50.5;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
-/** Score out of 100. Colors come from the hero it sits in. */
+/** Score out of 100. Colors come from the hero, or the page (`field`), it sits in. */
 export function ScoreRing({
   score,
   on,
 }: {
   score: number | null;
-  on: 'accent' | 'ink';
+  on: 'accent' | 'ink' | 'field';
 }) {
   const progress = Math.min(Math.max(score ?? 0, 0), 100) / 100;
   return (
-    <div className="relative grid size-28 shrink-0 place-items-center text-center">
+    <div
+      className={`relative grid shrink-0 place-items-center text-center ${
+        on === 'field' ? 'size-36' : 'size-28'
+      }`}
+    >
       <svg
         aria-hidden
         viewBox="0 0 112 112"
@@ -384,7 +388,11 @@ export function ScoreRing({
           cx="56"
           cy="56"
           r={RING_RADIUS}
-          className={`stroke-current ${on === 'accent' ? 'opacity-[0.14]' : 'opacity-10'}`}
+          className={
+            on === 'field'
+              ? 'stroke-card'
+              : `stroke-current ${on === 'accent' ? 'opacity-[0.14]' : 'opacity-10'}`
+          }
         />
         {progress > 0 ? (
           <circle
@@ -392,7 +400,7 @@ export function ScoreRing({
             cy="56"
             r={RING_RADIUS}
             className={`transition-[stroke-dashoffset] duration-700 motion-reduce:transition-none ${
-              on === 'accent' ? 'stroke-current' : 'stroke-accent'
+              on === 'ink' ? 'stroke-accent' : 'stroke-current'
             }`}
             strokeDasharray={RING_LENGTH}
             strokeDashoffset={RING_LENGTH * (1 - progress)}
@@ -400,7 +408,11 @@ export function ScoreRing({
         ) : null}
       </svg>
       <p>
-        <span className="block text-3xl font-bold leading-[34px] tracking-[-0.8px]">
+        <span
+          className={`block font-bold tracking-[-0.8px] ${
+            on === 'field' ? 'text-[42px] leading-[44px]' : 'text-3xl leading-[34px]'
+          }`}
+        >
           {score == null ? '–' : Math.round(score)}
         </span>
         <span className="block text-xs opacity-70">of 100</span>

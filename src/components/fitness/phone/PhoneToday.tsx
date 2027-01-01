@@ -1,134 +1,108 @@
 'use client';
 
-import Link from 'next/link';
-import { ChevronRight, Utensils } from 'lucide-react';
+import { useState } from 'react';
+import { Flame } from 'lucide-react';
 import FitnessApiErrorState from '@/components/fitness/FitnessApiErrorState';
+import { AteSomethingElseSheet } from '@/components/fitness/meals/EatenFoodSheet';
+import DayCard from '@/components/fitness/phone/today/DayCard';
+import ScoreTiles from '@/components/fitness/phone/today/ScoreTiles';
 import WaterCard from '@/components/fitness/phone/WaterCard';
-import {
-  Bar,
-  Card,
-  Hero,
-  LIST_CLASS,
-  LoadingCards,
-  MetricBar,
-  PhoneLink,
-  PhonePage,
-  ROW_CLASS,
-  RowText,
-  ScoreRing,
-  SectionTitle,
-  SMALL_CLASS,
-  TITLE_CLASS,
-} from '@/components/phone/kit';
+import { Card, LoadingCards, MetricBar } from '@/components/phone/kit';
 import { useCompliance } from '@/hooks/useCompliance';
+import { useDailyCheckin } from '@/hooks/useDailyCheckin';
 import { useDashboard } from '@/hooks/useDashboard';
 import { useHydration } from '@/hooks/useHydration';
+import { useMealExecution } from '@/hooks/useMealExecution';
 import { useTodayMeals } from '@/hooks/useTodayMeals';
-import type {
-  DashboardComplianceDetail,
-  DashboardTask,
-} from '@/lib/fitness/dashboard/types';
-import { MEAL_TYPE_LABELS } from '@/lib/fitness/meals/constants';
-
-function headline(score: number | null) {
-  if (score == null) return 'No score yet';
-  if (score >= 90) return 'Great day';
-  if (score >= 60) return 'On track today';
-  if (score > 0) return 'Off to a start';
-  return 'A fresh day';
-}
+import { buildDayStops, dayHeadline } from '@/lib/fitness/dashboard/dayStops';
+import type { DashboardComplianceDetail } from '@/lib/fitness/dashboard/types';
+import { useGetTodayWorkoutQuery } from '@/lib/services/workoutApi';
 
 /** Fitness, Today tab. The desktop version is HomeFitnessDashboard. */
 export default function PhoneToday() {
   const { dashboard, isLoading, isError, refetch } = useDashboard();
   const compliance = useCompliance();
   const { hydration } = useHydration();
-  const { meals } = useTodayMeals();
+  const todayMeals = useTodayMeals();
+  // Not useWorkout: on a rest day that falls back to the first day of the plan.
+  const workout = useGetTodayWorkoutQuery();
+  const execution = useMealExecution();
+  const checkin = useDailyCheckin();
+  const [swapId, setSwapId] = useState<string | null>(null);
 
-  if (isLoading && !dashboard) return <LoadingCards label="Loading your day" />;
-  if (!dashboard) {
+  if (
+    (isLoading && !dashboard) ||
+    todayMeals.isLoading ||
+    workout.isLoading
+  ) {
+    return <LoadingCards label="Loading your day" />;
+  }
+  if (!dashboard || (todayMeals.isError && !todayMeals.today)) {
     return (
       <FitnessApiErrorState
-        title={isError ? 'Today did not load' : 'Nothing for today yet'}
+        title={
+          isError || todayMeals.isError
+            ? 'Today did not load'
+            : 'Nothing for today yet'
+        }
         message="Check your connection, then try again."
-        onRetry={() => void refetch()}
+        onRetry={() => {
+          void refetch();
+          void todayMeals.refetch();
+        }}
       />
     );
   }
 
-  const nextMeal = meals.find((meal) => meal.status === 'pending');
-  const nextMealName = nextMeal
-    ? MEAL_TYPE_LABELS[nextMeal.type].toLowerCase()
-    : null;
-  const followed = compliance.percent ?? dashboard.compliance;
+  const { meals, today } = todayMeals;
+  const stops = buildDayStops(
+    meals,
+    workout.data ?? null,
+    dashboard.workout.completed,
+  );
+  const settled = stops.filter((stop) => stop.status !== 'todo').length;
   const streak = compliance.currentStreak ?? dashboard.currentStreak;
-  const openTasks = dashboard.tasks.filter((task) => !task.done);
   const waterGoal =
     hydration?.goalMl ?? (dashboard.water.targetMl || dashboard.water.goalMl);
+  const swapMeal = meals.find((meal) => meal.id === swapId);
 
-  const hints: Record<DashboardTask['category'], string | undefined> = {
-    meals: nextMeal?.name,
-    workout: undefined,
-    water: undefined,
-    macros: undefined,
+  /** Runs a change, then updates the score. */
+  const run = async (change: Promise<boolean>) => {
+    const ok = await change;
+    if (ok) void checkin.refresh();
+    return ok;
   };
 
   return (
-    <PhonePage>
-      <Hero label="Today's score">
-        <div className="flex items-center gap-4">
-          <ScoreRing score={dashboard.todayScore} on="accent" />
-          <div className="min-w-0 flex-1">
-            <h1 className={TITLE_CLASS}>{headline(dashboard.todayScore)}</h1>
-            {followed != null ? (
-              <p className={`mt-1 ${SMALL_CLASS}`}>
-                {Math.round(followed)}% of your plan followed.
-              </p>
-            ) : null}
-            {streak ? (
-              <p className="mt-1.5 text-sm font-semibold">{streak} day streak</p>
-            ) : null}
-          </div>
+    <div className="mx-auto grid w-full max-w-3xl gap-4 md:grid-cols-2">
+      <header className="flex items-start justify-between gap-3 md:col-span-2">
+        <div>
+          <h1 className="text-[22px] font-bold leading-8 tracking-[-0.5px] md:text-[30px] md:leading-9">
+            {dayHeadline(stops)}
+          </h1>
+          {stops.length ? (
+            <p className="hidden text-sm text-foreground/75 md:block">
+              {settled} of {stops.length} done today
+            </p>
+          ) : null}
         </div>
-        <PhoneLink href="/fitness/meals" tone="ink" className="mt-4 w-full">
-          <Utensils className="size-[18px]" aria-hidden />
-          {nextMealName ? `Log ${nextMealName}` : 'Open meals'}
-        </PhoneLink>
-      </Hero>
+        {streak ? (
+          <p className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-card px-3 text-sm font-semibold text-difficulty-easy-text">
+            <Flame className="size-[18px]" aria-hidden />
+            {streak}
+            <span className="max-md:sr-only"> day streak</span>
+          </p>
+        ) : null}
+      </header>
 
-      <div className="grid grid-cols-2 gap-3">
-        <HalfCard
-          href="/fitness/meals"
-          title="Meals"
-          note={`${dashboard.meals.completed} of ${dashboard.meals.assigned}`}
-          value={dashboard.meals.completed}
-          max={dashboard.meals.assigned}
-          hint={
-            nextMeal
-              ? `${MEAL_TYPE_LABELS[nextMeal.type]} is next`
-              : 'All logged'
-          }
-        />
-        <HalfCard
-          href="/fitness/workout"
-          title="Workout"
-          note={dashboard.workout.completed ? 'Done' : 'To do'}
-          value={dashboard.workout.completed ? 1 : 0}
-          max={1}
-          hint={dashboard.workout.completed ? 'Well done' : 'Tap to start'}
-        />
-      </div>
-
-      <WaterCard
-        currentMl={hydration?.amountMl ?? dashboard.water.currentMl}
-        goalMl={waterGoal || 3500}
-        onChange={() => void refetch()}
+      <ScoreTiles
+        dashboard={dashboard}
+        hasWorkout={stops.some((stop) => stop.kind === 'workout')}
       />
 
-      <Card className="flex flex-col gap-3.5">
-        <h2 className="text-base font-semibold leading-[22px]">
-          Calories and protein
-        </h2>
+      {/* Last on phones, next to the score on tablets. Nothing in it takes focus. */}
+      <Card className="flex flex-col justify-between gap-3 max-md:order-1">
+        <h2 className="text-base font-semibold leading-[22px]">Fuel</h2>
         <MetricBar
           label="Calories"
           current={dashboard.calories.current}
@@ -141,60 +115,63 @@ export default function PhoneToday() {
           goal={dashboard.protein.goal}
           unit="g"
         />
+        {today?.nutrition ? (
+          <>
+            <MetricBar
+              label="Carbs"
+              current={today.nutrition.carbs.current}
+              goal={today.nutrition.carbs.goal}
+              unit="g"
+            />
+            <MetricBar
+              label="Fats"
+              current={today.nutrition.fats.current}
+              goal={today.nutrition.fats.goal}
+              unit="g"
+            />
+          </>
+        ) : null}
       </Card>
 
-      {openTasks.length ? (
-        <section className="flex flex-col gap-3">
-          <SectionTitle title="Left to do" />
-          <ul className={LIST_CLASS}>
-            {openTasks.map((task) => (
-              <li key={task.id}>
-                <Link href={task.href} className={ROW_CLASS}>
-                  <span className="size-[26px] shrink-0 rounded-full border-2 border-muted-foreground/45" />
-                  <RowText title={task.label} hint={hints[task.category]} />
-                  <ChevronRight
-                    className="size-[18px] shrink-0 text-muted-foreground"
-                    aria-hidden
-                  />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <div className="md:col-span-2">
+        <WaterCard
+          currentMl={hydration?.amountMl ?? dashboard.water.currentMl}
+          goalMl={waterGoal || 3500}
+          onChange={() => void refetch()}
+        />
+      </div>
+
+      <div className="md:col-span-2">
+        <DayCard
+          stops={stops}
+          isActing={execution.isActing}
+          onAte={(foods) =>
+            run(execution.ateWholeMeal(foods.map(({ id }) => id)))
+          }
+          onUndo={(foods) =>
+            run(execution.undoWholeMeal(foods.map(({ id }) => id)))
+          }
+          onSwap={(food) => setSwapId(food.id)}
+        />
+      </div>
 
       {compliance.detail ? <PlanFollowed detail={compliance.detail} /> : null}
-    </PhonePage>
-  );
-}
 
-function HalfCard({
-  href,
-  title,
-  note,
-  value,
-  max,
-  hint,
-}: {
-  href: string;
-  title: string;
-  note: string;
-  value: number;
-  max: number;
-  hint: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="flex flex-col gap-2.5 rounded-[1.375rem] bg-card p-4"
-    >
-      <span className="flex items-baseline justify-between gap-2">
-        <span className="text-base font-semibold leading-[22px]">{title}</span>
-        <span className={`text-muted-foreground ${SMALL_CLASS}`}>{note}</span>
-      </span>
-      <Bar label={title} value={value} max={max} />
-      <span className={`text-muted-foreground ${SMALL_CLASS}`}>{hint}</span>
-    </Link>
+      {swapMeal ? (
+        <AteSomethingElseSheet
+          key={swapMeal.id}
+          meal={swapMeal}
+          meals={meals}
+          isSubmitting={execution.isReplacing}
+          onClose={() => setSwapId(null)}
+          onConfirm={async (input) => {
+            const ok = await run(execution.replace(swapMeal.id, input));
+            if (ok) setSwapId(null);
+            return ok;
+          }}
+        />
+      ) : null}
+    </div>
   );
 }
 
@@ -207,7 +184,7 @@ function PlanFollowed({ detail }: { detail: DashboardComplianceDetail }) {
   ];
   if (items.every((item) => item.value == null)) return null;
   return (
-    <Card>
+    <Card className="max-md:order-1 md:col-span-2">
       <h2 className="text-base font-semibold leading-[22px]">Plan followed</h2>
       <dl className="mt-3 grid grid-cols-4 gap-2">
         {items.map(({ label, value }) => (

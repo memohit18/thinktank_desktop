@@ -4,10 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { User } from 'lucide-react';
-import ModuleTabs from '@/components/layout/ModuleTabs';
 import {
   FITNESS_MODULE_NAV_ITEMS,
-  FITNESS_PHONE_TABS,
   FITNESS_SETUP_NAV_ITEMS,
   type FitnessModuleNavId,
 } from '@/lib/fitness/navConfig';
@@ -22,6 +20,8 @@ type FitnessModuleShellProps = {
   };
   footer?: ReactNode;
   progressPercent?: number;
+  /** Decoration behind the page. It stays still while the page scrolls. */
+  backdrop?: ReactNode;
 };
 
 // Footer heights of all mounted shells (including hidden keep-alive copies).
@@ -48,6 +48,7 @@ export default function FitnessModuleShell({
   setupMeta,
   footer,
   progressPercent,
+  backdrop,
 }: FitnessModuleShellProps) {
   const pathname = usePathname();
   const footerRef = useRef<HTMLDivElement>(null);
@@ -161,16 +162,11 @@ export default function FitnessModuleShell({
           </div>
         ) : null}
 
-        <ModuleTabs
-          label="Fitness pages"
-          items={mode === 'setup' ? FITNESS_SETUP_NAV_ITEMS : FITNESS_PHONE_TABS}
-          activeId={resolvedActiveNav}
-        />
-
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden max-sm:-mx-5">
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden max-sm:-mx-5">
+          {backdrop}
           <div
             data-fitness-scroll
-            className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-5 pt-3 pb-24 sm:px-6 sm:pt-6 lg:px-8 lg:py-8"
+            className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-5 pt-3 pb-6 sm:px-6 lg:px-8 lg:py-8"
           >
             <div className="mx-auto w-full max-w-6xl">{children}</div>
           </div>

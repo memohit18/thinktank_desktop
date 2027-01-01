@@ -98,6 +98,55 @@ export function useMealExecution() {
     [showToast, undoMeal],
   );
 
+  /**
+   * Logs or reverts all given foods of one meal, one request each. It stops at
+   * the first failure; what was saved before that stays saved.
+   */
+  const changeWholeMeal = useCallback(
+    async (
+      mealIds: string[],
+      change: (mealId: string) => Promise<unknown>,
+      messages: { done: string; failed: string },
+    ) => {
+      let saved = 0;
+      try {
+        for (const mealId of mealIds) {
+          await change(mealId);
+          saved += 1;
+        }
+        showToast(messages.done);
+        return true;
+      } catch (error) {
+        const reason = getApiErrorMessage(error, messages.failed);
+        showToast(
+          saved ? `Saved ${saved} of ${mealIds.length} foods. ${reason}` : reason,
+          'error',
+        );
+        return false;
+      }
+    },
+    [showToast],
+  );
+
+  const ateWholeMeal = useCallback(
+    (mealIds: string[]) =>
+      changeWholeMeal(
+        mealIds,
+        (mealId) => completeMeal({ mealId, consumedQuantity: 1 }).unwrap(),
+        { done: 'Meal marked as eaten.', failed: 'Failed to log meal.' },
+      ),
+    [changeWholeMeal, completeMeal],
+  );
+
+  const undoWholeMeal = useCallback(
+    (mealIds: string[]) =>
+      changeWholeMeal(mealIds, (mealId) => undoMeal(mealId).unwrap(), {
+        done: 'Meal log reverted.',
+        failed: 'Failed to undo meal.',
+      }),
+    [changeWholeMeal, undoMeal],
+  );
+
   const replace = useCallback(
     async (
       mealId: string,
@@ -159,6 +208,8 @@ export function useMealExecution() {
     logPortion,
     skip,
     undo,
+    ateWholeMeal,
+    undoWholeMeal,
     replace,
     addMeal,
     isActing:

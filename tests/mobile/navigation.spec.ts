@@ -1,12 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { FITNESS_RESPONSES } from './fitnessData';
-import { openSignedIn } from './shell';
+import { cutOffTexts, openSignedIn } from './shell';
 
 const PHONE = { width: 390, height: 844 };
 const SMALL_PHONE = { width: 360, height: 640 };
 const DESKTOP = { width: 1440, height: 900 };
 
 const bottomNav = (page: Page) => page.locator('[data-bottom-nav]');
+const sections = (page: Page) =>
+  bottomNav(page).getByRole('button', { name: 'Other sections' });
+const tiles = (page: Page) =>
+  page.getByRole('group', { name: 'Other sections' });
 const sidebar = (page: Page) =>
   page.getByRole('complementary', { name: 'Primary navigation' });
 
@@ -35,9 +39,102 @@ test.describe('phone', () => {
       const link = bottomNav(page).getByRole('link', { name: label });
       await link.click();
       await expect(page).toHaveURL(path);
-      await expect(link).toHaveAttribute('aria-current', 'page');
+      // Fitness has its own bar, so the way out is the square button.
+      if (label === 'Fitness') {
+        await sections(page).click();
+        await tiles(page).getByRole('link', { name: 'Home' }).click();
+        await expect(page).toHaveURL('/dashboard');
+      } else {
+        await expect(link).toHaveAttribute('aria-current', 'page');
+      }
     }
     await expect(sidebar(page)).toBeHidden();
+  });
+
+  test('fitness has five tabs, and tiles for everything else', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/dashboard', {
+      responses: {
+        ...FITNESS_RESPONSES,
+        '/api/todos': [
+          { id: 't1', title: 'Book dentist', status: 'todo' },
+          { id: 't2', title: 'Pay rent', status: 'done' },
+        ],
+      },
+    });
+    await expect(bottomNav(page).getByRole('link')).toHaveText([
+      'Today',
+      'Train',
+      'Eat',
+      'Plan',
+      'Progress',
+    ]);
+    for (const [label, path] of [
+      ['Train', '/fitness/workout'],
+      ['Eat', '/fitness/meals'],
+      ['Plan', '/fitness/transformation'],
+      ['Progress', '/fitness/progress'],
+      ['Today', '/fitness/dashboard'],
+    ]) {
+      const link = bottomNav(page).getByRole('link', { name: label });
+      await link.click();
+      await expect(page).toHaveURL(path);
+      await expect(link).toHaveAttribute('aria-current', 'page');
+      await expect(page.locator('[data-app-bar]')).toContainText(label);
+    }
+
+    await sections(page).click();
+    await expect(tiles(page)).toContainText('Book dentist');
+    await expect(tiles(page)).toContainText('1 left');
+    await page.keyboard.press('Escape');
+    await expect(tiles(page)).toBeHidden();
+    await expect(sections(page)).toBeFocused();
+
+    for (const [label, path] of [
+      ['Diet', '/fitness/diet'],
+      ['Food', '/fitness/food-preferences'],
+      ['Profile', '/fitness/setup?mode=edit'],
+      ['Career', '/career/dashboard'],
+    ]) {
+      await sections(page).click();
+      await tiles(page).getByRole('link', { name: label }).click();
+      await expect(page).toHaveURL(path);
+      await expect(tiles(page)).toBeHidden();
+    }
+  });
+
+  test('settings opens from the tiles, and back returns to fitness', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/meals', {
+      responses: FITNESS_RESPONSES,
+    });
+    await sections(page).click();
+    await tiles(page).getByRole('link', { name: 'Settings' }).click();
+    await expect(page).toHaveURL('/settings');
+    await page.goBack();
+    await expect(page).toHaveURL('/fitness/meals');
+  });
+
+  test('tiles fit a small phone', async ({ context, page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openSignedIn(context, page, '/fitness/meals', {
+      responses: FITNESS_RESPONSES,
+    });
+    await sections(page).click();
+    await expect(tiles(page)).toBeVisible();
+    expect(await cutOffTexts(page)).toEqual([]);
+    // Nothing in the bar is shortened either.
+    expect(
+      await bottomNav(page)
+        .locator('ul span')
+        .evaluateAll((labels) =>
+          labels.filter((el) => el.scrollWidth > el.clientWidth).length,
+        ),
+    ).toBe(0);
   });
 
   test('opens settings from the profile picture and signs out', async ({
