@@ -1010,6 +1010,11 @@ test.describe('phone', () => {
     await expect(sets).toContainText('Beat last time');
     await expect(sets).toContainText('Last 37.5 × 9');
     await expect(sets).toContainText('Last 35 × 8');
+    // The picture fills the room above the card.
+    const picture = await page
+      .locator('[data-movement="Incline dumbbell press"] > span')
+      .boundingBox();
+    expect(picture?.height).toBeGreaterThan(200);
     await button(page, 'See how to do Incline dumbbell press').click();
     await expect(
       page.getByRole('img', { name: 'Incline dumbbell press movement' }),
