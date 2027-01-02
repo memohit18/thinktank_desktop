@@ -6,6 +6,8 @@ import type { WorkoutAnalytics, WorkoutDay } from '@/lib/fitness/workout/types';
 
 type WorkoutHeroProps = {
   day: WorkoutDay | null;
+  /** Skipped yesterday, so it is today's. */
+  isMoved: boolean;
   status: 'idle' | 'active' | 'paused' | 'finished';
   elapsedSeconds: number;
   analytics: WorkoutAnalytics;
@@ -34,6 +36,7 @@ function formatElapsed(totalSeconds: number) {
 
 export default function WorkoutHero({
   day,
+  isMoved,
   status,
   elapsedSeconds,
   analytics,
@@ -56,7 +59,7 @@ export default function WorkoutHero({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-              Today&apos;s Workout
+              {isMoved ? 'Moved from yesterday' : "Today's Workout"}
             </p>
             <h1 className="mt-1 text-2xl font-bold text-foreground sm:text-3xl">
               {day?.label ||

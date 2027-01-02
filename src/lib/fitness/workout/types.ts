@@ -41,13 +41,16 @@ export type TodayWorkout = {
   /** Null on a rest day and without a plan. */
   day: WorkoutDay | null;
   isRestDay: boolean;
+  /** Skipped yesterday, so the plan moved on by a day. */
+  movedFromYesterday: boolean;
   /** Monday 1 to Sunday 7. */
   weekday: number;
-  /** Monday to Sunday. A day without a workout is a rest day. */
+  /** Monday to Sunday. A day without a workout is a rest day or was skipped. */
   week: {
     weekday: number;
     workoutPlanDayId: string | null;
     title: string | null;
+    isMissed: boolean;
   }[];
 };
 

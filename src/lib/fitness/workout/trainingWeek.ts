@@ -16,7 +16,8 @@ export function nextWorkout({ week, weekday }: TodayWorkout) {
     const item = week.find(
       (day) => day.weekday === ((weekday - 1 + ahead) % 7) + 1,
     );
-    if (item?.workoutPlanDayId) {
+    // A weekday skipped this week has a workout again next week.
+    if (item?.workoutPlanDayId || item?.isMissed) {
       return {
         title: item.title,
         day: ahead === 1 ? 'tomorrow' : `on ${WEEKDAYS[item.weekday - 1]}`,

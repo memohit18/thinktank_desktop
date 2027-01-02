@@ -6,6 +6,7 @@ const week = [1, 2, 0, 3, 4, 0, 0].map((number, index) => ({
   weekday: index + 1,
   workoutPlanDayId: number ? `day-${number}` : null,
   title: number ? `Workout ${number}` : null,
+  isMissed: false,
 }));
 
 describe('unwrapTodayWorkout', () => {
@@ -14,7 +15,13 @@ describe('unwrapTodayWorkout', () => {
       success: true,
       data: { workoutPlanDay: null, isRestDay: true, weekday: 3, week },
     });
-    expect(today).toEqual({ day: null, isRestDay: true, weekday: 3, week });
+    expect(today).toEqual({
+      day: null,
+      isRestDay: true,
+      movedFromYesterday: false,
+      weekday: 3,
+      week,
+    });
   });
 
   it('is no rest day without a plan or from an older server', () => {
@@ -28,15 +35,28 @@ describe('unwrapTodayWorkout', () => {
 });
 
 describe('nextWorkout', () => {
-  const next = (weekday: number) =>
-    nextWorkout({ day: null, isRestDay: true, weekday, week });
+  const next = (weekday: number, days = week) =>
+    nextWorkout({
+      day: null,
+      isRestDay: true,
+      movedFromYesterday: false,
+      weekday,
+      week: days,
+    });
 
   it('finds the next workout, also in the next week', () => {
     expect(next(3)).toEqual({ title: 'Workout 3', day: 'tomorrow' });
     expect(next(6)).toEqual({ title: 'Workout 1', day: 'on Monday' });
     expect(next(7)?.day).toBe('tomorrow');
-    expect(
-      nextWorkout({ day: null, isRestDay: false, weekday: 1, week: [] }),
-    ).toBeNull();
+    expect(next(1, [])).toBeNull();
+  });
+
+  it('knows a skipped weekday has a workout next week', () => {
+    const skipped = week.map((day) =>
+      day.weekday === 1
+        ? { ...day, workoutPlanDayId: null, title: null, isMissed: true }
+        : day,
+    );
+    expect(next(7, skipped)).toEqual({ title: null, day: 'tomorrow' });
   });
 });

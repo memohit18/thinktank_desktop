@@ -92,6 +92,10 @@ export function useWorkout() {
     /** Train another workout of the plan. Null goes back to today's. */
     pickDay: (dayId: string | null) =>
       setPicked(dayId ? { dayId, weekday: schedule?.weekday ?? 0 } : null),
+    /** Today's workout is the one skipped yesterday. */
+    isMoved: Boolean(
+      schedule?.movedFromYesterday && today?.id === schedule.day?.id,
+    ),
     isPicked: Boolean(today && schedule?.isRestDay),
     active: activeQuery.data,
     exercises: today?.exercises ?? [],

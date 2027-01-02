@@ -382,6 +382,39 @@ export const FITNESS_RESPONSES: Record<string, unknown> = {
   },
 };
 
+const PRIVATE_SET = '/progress/photos/set-2';
+export const PHOTO_CHECK = {
+  summary:
+    'Your shoulders look a little rounder than in December. Your waist looks the same.',
+  areas: [
+    { area: 'Shoulders', change: 'better', note: 'Rounder at the sides.' },
+    { area: 'Arms', change: 'better', note: 'More shape above the elbow.' },
+    { area: 'Waist', change: 'same', note: 'No visible change yet.' },
+    { area: 'Abs', change: 'unclear', note: 'The light is different here.' },
+    { area: 'Chest', change: 'same', note: 'Looks like the first photo.' },
+  ],
+  focus: 'Keep the hanging leg raises, and add a set of dips twice a week.',
+  photoTip: 'Stand at the same distance, with the light in front of you.',
+  comparedWith: '2026-12-05T06:00:00Z',
+  weightKg: 60.1,
+  weightChangeKg: 0.7,
+  workoutsSince: 9,
+};
+
+/** One private photo set of today and one of four weeks ago. */
+export const photoResponses = (analysis: unknown = null) => ({
+  ...FITNESS_RESPONSES,
+  '/api/progress/photos': list([
+    {
+      id: 'set-2',
+      recordedAt: today,
+      frontImageUrl: `${PRIVATE_SET}/front`,
+      analysis,
+    },
+    { id: 'set-1', recordedAt: localDate(-28), frontImageUrl: PHOTO },
+  ]),
+});
+
 /** A Wednesday without a workout, in a plan with four. */
 const planDays = ['Upper body', 'Legs', 'Push', 'Pull'].map((label, index) => ({
   ...workoutDay,
@@ -436,6 +469,25 @@ const logged = (id: string, weightKg: number, ...reps: number[]) =>
     weightKg,
     completed: true,
   }));
+
+/** A Sunday after a skipped Saturday: the workout of Saturday is today's. */
+export const MOVED_RESPONSES: Record<string, unknown> = {
+  ...REST_DAY_RESPONSES,
+  '/api/workouts/today': {
+    weekday: 7,
+    isRestDay: false,
+    movedFromYesterday: true,
+    week: [0, 1, 2, 0, 1, null, 3].map((day, index) => ({
+      weekday: index + 1,
+      workoutPlanDayId: day === null ? null : planDays[day].id,
+      title: day === null ? null : planDays[day].label,
+      isMissed: day === null,
+    })),
+    workoutPlanDay: planDays[3],
+    activeSession: null,
+  },
+  '/api/workouts/sessions/history': { items: [] },
+};
 
 /** A Wednesday with a workout, and none running. */
 export const BEFORE_RESPONSES: Record<string, unknown> = {

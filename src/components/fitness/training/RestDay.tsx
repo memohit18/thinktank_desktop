@@ -44,7 +44,12 @@ export default function RestDay({
               >
                 <span aria-hidden>{name.slice(0, 2)}</span>
                 <span className="sr-only">
-                  {name}: {item.workoutPlanDayId ? item.title || 'workout' : 'rest'}
+                  {name}:{' '}
+                  {item.isMissed
+                    ? 'skipped'
+                    : item.workoutPlanDayId
+                      ? item.title || 'workout'
+                      : 'rest'}
                 </span>
               </li>
             );

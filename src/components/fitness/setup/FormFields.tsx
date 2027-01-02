@@ -194,6 +194,7 @@ export function WeightSlider({
         type="range"
         min={min}
         max={max}
+        step={0.1}
         value={numericValue}
         onChange={(event) => onChange(Number(event.target.value))}
         className="h-2 w-full cursor-pointer appearance-none rounded-full bg-muted accent-accent"

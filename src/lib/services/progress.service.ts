@@ -67,11 +67,21 @@ export const progressService = {
       limit: params?.limit ?? 20,
     });
   },
-  savePhotos(body: SaveProgressPhotosPayload) {
+  savePhotos(files: SaveProgressPhotosPayload) {
+    const body = new FormData();
+    for (const [angle, file] of Object.entries(files)) {
+      if (file) body.append(angle, file);
+    }
     return {
-      url: '/progress/photos',
+      url: '/progress/photos/upload',
       method: 'POST' as const,
       body,
+    };
+  },
+  checkPhotos(id: string) {
+    return {
+      url: `/progress/photos/${id}/check`,
+      method: 'POST' as const,
     };
   },
   deletePhotos(id: string) {

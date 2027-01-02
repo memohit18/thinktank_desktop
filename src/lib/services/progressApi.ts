@@ -230,6 +230,13 @@ export const progressApi = apiSlice.injectEndpoints({
       },
       invalidatesTags: invalidateTagsOnSuccess(['Progress']),
     }),
+    /** Sends the photos of a set to the AI. */
+    checkProgressPhotos: builder.mutation<ProgressPhotoSet | null, string>({
+      query: (id) => progressService.checkPhotos(id),
+      transformResponse: (response: unknown) =>
+        normalizeProgressPhotoSet(unwrapFitnessDataSafe(response)),
+      invalidatesTags: invalidateTagsOnSuccess(['Progress']),
+    }),
     deleteProgressPhotos: builder.mutation<{ id: string } | null, string>({
       query: (id) => progressService.deletePhotos(id),
       invalidatesTags: invalidateTagsOnSuccess(['Progress']),
@@ -275,6 +282,7 @@ export const useGetProgressPhotosQuery = withQueryDefaults(
 export const {
   useAddProgressEntryMutation,
   useSaveProgressPhotosMutation,
+  useCheckProgressPhotosMutation,
   useDeleteProgressPhotosMutation,
   useGetPresignedUploadUrlMutation,
 } = progressApi;

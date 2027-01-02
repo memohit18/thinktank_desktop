@@ -85,11 +85,31 @@ export type ProgressAnalytics = {
 
 export type ProgressPhotoAngle = 'front' | 'side' | 'back';
 
+/** What the AI saw in a photo set, next to the earlier ones. */
+export type PhotoCheck = {
+  summary: string;
+  areas: {
+    area: string;
+    change: 'start' | 'better' | 'same' | 'less' | 'unclear';
+    note: string;
+  }[];
+  focus: string;
+  photoTip: string | null;
+  /** Null for the first set. */
+  comparedWith: string | null;
+  weightKg: number | null;
+  weightChangeKg: number | null;
+  workoutsSince: number | null;
+};
+
 export type ProgressPhotoSet = {
   id: string;
   frontImageUrl?: string | null;
   sideImageUrl?: string | null;
   backImageUrl?: string | null;
+  check?: PhotoCheck | null;
+  /** Older sets are public links, which the AI does not check. */
+  isPrivate?: boolean;
   recordedAt: string;
 };
 
@@ -98,11 +118,9 @@ export type ProgressPhotosResponse = {
   meta?: ProgressHistoryMeta;
 };
 
-export type SaveProgressPhotosPayload = {
-  frontImageUrl?: string;
-  sideImageUrl?: string;
-  backImageUrl?: string;
-};
+export type SaveProgressPhotosPayload = Partial<
+  Record<ProgressPhotoAngle, File | null>
+>;
 
 export type AddProgressPayload = {
   weightKg?: number;

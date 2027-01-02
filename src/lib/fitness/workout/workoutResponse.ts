@@ -254,12 +254,14 @@ export function unwrapTodayWorkout(response: unknown): TodayWorkout | null {
   return {
     day,
     isRestDay: !day && record.isRestDay === true,
+    movedFromYesterday: record.movedFromYesterday === true,
     weekday: readNumber(record.weekday, 1),
     week: (Array.isArray(record.week) ? record.week : []).map(
       (item: Record<string, unknown>) => ({
         weekday: readNumber(item.weekday),
         workoutPlanDayId: readString(item.workoutPlanDayId) || null,
         title: readString(item.title) || null,
+        isMissed: item.isMissed === true,
       }),
     ),
   };

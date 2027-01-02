@@ -1,8 +1,8 @@
-import { Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { WEEKDAYS } from '@/lib/fitness/workout/trainingWeek';
 import type { TodayWorkout } from '@/lib/fitness/workout/types';
 
-/** The training days of the week. Any of them can be done today. */
+/** The training days of the week. Any workout can be done today. */
 export default function PlanDays({
   schedule,
   shownId,
@@ -15,11 +15,25 @@ export default function PlanDays({
   doneIds: Set<string>;
   onPick: (dayId: string) => void;
 }) {
-  const days = schedule.week.filter((item) => item.workoutPlanDayId);
+  const days = schedule.week.filter(
+    ({ workoutPlanDayId, isMissed }) => workoutPlanDayId || isMissed,
+  );
   if (days.length < 2) return null;
   return (
     <div role="group" aria-label="Workouts this week" className="flex gap-2">
-      {days.map(({ weekday, workoutPlanDayId, title }) => {
+      {days.map(({ weekday, workoutPlanDayId, title, isMissed }) => {
+        if (isMissed) {
+          return (
+            <div
+              key={weekday}
+              className="flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[13px] font-semibold leading-4 text-muted-foreground"
+            >
+              <X className="size-[18px]" aria-hidden />
+              <span aria-hidden>{WEEKDAYS[weekday - 1].slice(0, 3)}</span>
+              <span className="sr-only">{WEEKDAYS[weekday - 1]}, skipped</span>
+            </div>
+          );
+        }
         const id = workoutPlanDayId ?? '';
         const isShown = id === shownId;
         const isDone = doneIds.has(id);

@@ -222,6 +222,7 @@ export default function PhoneWorkout({
             : status === 'finished'
               ? `Workout saved, ${workout.analytics.setsCompleted} sets in ${formatClock(workout.elapsedSeconds)}`
               : [
+                  workout.isMoved ? 'Moved from yesterday' : null,
                   `${totalSets} sets`,
                   today.estimatedMinutes
                     ? `about ${today.estimatedMinutes} min`

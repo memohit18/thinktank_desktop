@@ -5,6 +5,9 @@ import {
   FITNESS_PROFILE,
   FITNESS_RESPONSES,
   HANG_RESPONSES,
+  MOVED_RESPONSES,
+  PHOTO_CHECK,
+  photoResponses,
   REST_DAY_RESPONSES,
 } from './fitnessData';
 import { cutOffTexts, openSignedIn } from './shell';
@@ -1011,4 +1014,113 @@ test('desktop has rest days and a new workout plan too', async ({
   await button(page, /^Legs/).click();
   await expect(page.getByText('Legs move 1').first()).toBeVisible();
   await expect(button(page, 'Back to rest day')).toBeVisible();
+});
+
+for (const [name, viewport] of [
+  ['phone', PHONE],
+  ['small phone', SMALL_PHONE],
+  ['iPad', { width: 820, height: 1180 }],
+  ['desktop', DESKTOP],
+] as const) {
+  test(`photos are private and checked only when asked on ${name}`, async ({
+    context,
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openSignedIn(context, page, '/fitness/progress?view=photos', {
+      responses: photoResponses(),
+    });
+    let sent = '';
+    await page.route('**/api/progress/photos/upload', (route) => {
+      sent = route.request().postDataBuffer()?.toString('latin1') ?? '';
+      return route.fulfill({ json: { success: true, data: { id: 'set-3' } } });
+    });
+    let checks = 0;
+    await page.route('**/api/progress/photos/set-2/check', async (route) => {
+      checks += 1;
+      await page.route('**/api/progress/photos?*', (list) =>
+        list.fulfill({
+          json: {
+            success: true,
+            data: photoResponses(PHOTO_CHECK)['/api/progress/photos'],
+          },
+        }),
+      );
+      return route.fulfill({ json: { success: true, data: null } });
+    });
+
+    await expect(page.getByText(/sent to Google Gemini/)).toBeVisible();
+    await expect(
+      page.locator('img[src="/api/progress/photos/set-2/front"]').first(),
+    ).toBeAttached();
+
+    await page
+      .locator('input[type=file]')
+      .first()
+      .setInputFiles('public/fitness/goals/fat-loss.jpg');
+    await button(page, 'Save photo set').click();
+    await expect(page.getByText('Progress photos saved.')).toBeVisible();
+    expect(sent).toMatch(/name="front"; filename="fat-loss\.(webp|jpg)"/);
+    expect(checks).toBe(0);
+
+    await button(page, 'Analyse').click();
+    const result = page.getByRole('region', { name: 'AI photo check' });
+    await expect(result).toContainText('+0.7 kg');
+    await expect(result).toContainText('Rounder at the sides.');
+    await expect(result).toContainText('Train next');
+    await expect(button(page, 'Analyse')).toBeHidden();
+    expect(checks).toBe(1);
+    expect(await cutOffTexts(page)).toEqual([]);
+  });
+
+  test(`a skipped workout is today's on ${name}`, async ({ context, page }) => {
+    await page.setViewportSize(viewport);
+    await openSignedIn(context, page, '/fitness/workout', {
+      responses: MOVED_RESPONSES,
+    });
+    await expect(
+      page.getByRole('heading', { name: 'Pull', level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByText(/Moved from yesterday/)).toBeVisible();
+    if (name === 'desktop') return;
+    await expect(page.getByText('Saturday, skipped')).toBeAttached();
+    await expect(button(page, 'Pull, today')).toBeVisible();
+    expect(await cutOffTexts(page)).toEqual([]);
+  });
+}
+
+test('three grainy photos fit in one upload', async ({ context, page }) => {
+  await page.setViewportSize(PHONE);
+  await openSignedIn(context, page, '/fitness/progress?view=photos', {
+    responses: photoResponses(),
+  });
+  // Noise is the worst case for a compressed picture.
+  const grainy = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1500;
+    canvas.height = 2000;
+    const draw = canvas.getContext('2d')!;
+    const pixels = draw.createImageData(1500, 2000);
+    for (let i = 0; i < pixels.data.length; i += 1) {
+      pixels.data[i] = i % 4 === 3 ? 255 : 90 + Math.random() * 80;
+    }
+    draw.putImageData(pixels, 0, 0);
+    return canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
+  });
+  let size = 0;
+  await page.route('**/api/progress/photos/upload', (route) => {
+    size = route.request().postDataBuffer()?.length ?? 0;
+    return route.fulfill({ json: { success: true, data: { id: 'set-3' } } });
+  });
+  for (const index of [0, 1, 2]) {
+    await page.locator('input[type=file]').nth(index).setInputFiles({
+      name: 'photo.jpg',
+      mimeType: 'image/jpeg',
+      buffer: Buffer.from(grainy, 'base64'),
+    });
+  }
+  await button(page, 'Save photo set').click();
+  await expect(page.getByText('Progress photos saved.')).toBeVisible();
+  expect(size).toBeGreaterThan(100_000);
+  expect(size).toBeLessThan(1_000_000);
 });

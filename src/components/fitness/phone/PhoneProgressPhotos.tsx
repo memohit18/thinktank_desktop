@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Camera, ChevronLeft, Image as ImageIcon } from 'lucide-react';
 import { FitnessPage } from '@/components/fitness/phone/page';
+import PhotoCheck from '@/components/fitness/progress/PhotoCheck';
 import {
   Card,
   CARD_TITLE_CLASS,
@@ -33,6 +34,9 @@ export type PhotoActions = {
     files: Partial<Record<ProgressPhotoAngle, File | null>>,
   ) => Promise<unknown>;
   onDelete: (id: string) => Promise<void>;
+  /** The set the AI is looking at now. */
+  checkingId: string | null;
+  onCheck: (id: string) => Promise<unknown>;
 };
 
 const ANGLES = [
@@ -51,6 +55,8 @@ export default function PhoneProgressPhotos({
   isDeleting,
   onUpload,
   onDelete,
+  checkingId,
+  onCheck,
 }: PhotoActions) {
   const [angle, setAngle] = useState<ProgressPhotoAngle>('front');
   const [openSetId, setOpenSetId] = useState<string | null>(null);
@@ -93,6 +99,15 @@ export default function PhoneProgressPhotos({
         </Card>
       )}
 
+      {photos[0] ? (
+        <PhotoCheck
+          set={photos[0]}
+          isFirstSet={photos.length === 1}
+          isChecking={checkingId === photos[0].id}
+          onCheck={onCheck}
+        />
+      ) : null}
+
       <AddPhotos isUploading={isUploading} onUpload={onUpload} />
 
       {photos.length ? (
@@ -124,6 +139,11 @@ export default function PhoneProgressPhotos({
                       onDelete={() => onDelete(set.id)}
                     />
                   </div>
+                  {isOpen && set.check && set !== photos[0] ? (
+                    <p className="pb-3 text-sm leading-[21px]">
+                      {set.check.summary}
+                    </p>
+                  ) : null}
                   {isOpen ? (
                     <div className="grid grid-cols-3 gap-2 pb-4">
                       {shots.map(({ value }) => (
@@ -209,6 +229,9 @@ function AddPhotos({
       >
         {isUploading ? 'Saving' : 'Save photo set'}
       </PhoneButton>
+      <p className={`text-muted-foreground ${SMALL_CLASS}`}>
+        Private: only you can open these, signed in.
+      </p>
     </Card>
   );
 }

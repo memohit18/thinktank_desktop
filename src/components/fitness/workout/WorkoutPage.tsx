@@ -120,6 +120,7 @@ export default function WorkoutPage() {
         ) : (
           <WorkoutHero
             day={workout.today}
+            isMoved={workout.isMoved}
             status={workout.status}
             elapsedSeconds={workout.elapsedSeconds}
             analytics={workout.analytics}

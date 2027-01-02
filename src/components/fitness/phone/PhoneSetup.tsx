@@ -335,7 +335,7 @@ function Basics({ form, errors }: StepProps) {
         unit="kg"
         min={40}
         max={150}
-        step={0.5}
+        step={0.1}
         value={weight === '' ? null : weight}
         error={errors.weightKg}
         onChange={(value) =>

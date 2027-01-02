@@ -9,6 +9,7 @@ import type {
   ProgressHistoryMeta,
   ProgressHistoryResponse,
   ProgressInsights,
+  PhotoCheck,
   ProgressPhotoSet,
   ProgressPhotosResponse,
 } from '@/lib/fitness/progress/types';
@@ -368,16 +369,55 @@ export function unwrapProgressAnalytics(
   return normalizeProgressAnalytics(data ?? response, fallback);
 }
 
+const PHOTO_CHANGES = ['start', 'better', 'same', 'less', 'unclear'] as const;
+const PRIVATE_PHOTO = '/progress/photos/';
+
+/** Private photos come from our own API, which checks who asks. */
+function readPhotoUrl(value: unknown) {
+  const url = readString(value);
+  return url.startsWith(PRIVATE_PHOTO) ? `/api${url}` : url || null;
+}
+
+function normalizePhotoCheck(raw: unknown): PhotoCheck | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const record = raw as Record<string, unknown>;
+  const summary = readString(record.summary);
+  if (!summary) return null;
+  const number = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) ? value : null;
+  return {
+    summary,
+    areas: (Array.isArray(record.areas) ? record.areas : []).flatMap(
+      (item: Record<string, unknown> | null) => {
+        const area = readString(item?.area);
+        const change = PHOTO_CHANGES.find((name) => name === item?.change);
+        return area && change
+          ? [{ area, change, note: readString(item?.note) }]
+          : [];
+      },
+    ),
+    focus: readString(record.focus),
+    photoTip: readString(record.photoTip) || null,
+    comparedWith: readString(record.comparedWith) || null,
+    weightKg: number(record.weightKg),
+    weightChangeKg: number(record.weightChangeKg),
+    workoutsSince: number(record.workoutsSince),
+  };
+}
+
 export function normalizeProgressPhotoSet(raw: unknown): ProgressPhotoSet | null {
   if (!raw || typeof raw !== 'object') return null;
   const record = raw as Record<string, unknown>;
   const id = readString(record.id);
-  const frontImageUrl =
-    readString(record.frontImageUrl ?? record.front_image_url) || null;
-  const sideImageUrl =
-    readString(record.sideImageUrl ?? record.side_image_url) || null;
-  const backImageUrl =
-    readString(record.backImageUrl ?? record.back_image_url) || null;
+  const frontImageUrl = readPhotoUrl(
+    record.frontImageUrl ?? record.front_image_url,
+  );
+  const sideImageUrl = readPhotoUrl(
+    record.sideImageUrl ?? record.side_image_url,
+  );
+  const backImageUrl = readPhotoUrl(
+    record.backImageUrl ?? record.back_image_url,
+  );
 
   if (!id && !frontImageUrl && !sideImageUrl && !backImageUrl) return null;
 
@@ -386,6 +426,10 @@ export function normalizeProgressPhotoSet(raw: unknown): ProgressPhotoSet | null
     frontImageUrl,
     sideImageUrl,
     backImageUrl,
+    check: normalizePhotoCheck(record.analysis),
+    isPrivate: [frontImageUrl, sideImageUrl, backImageUrl].some((url) =>
+      url?.startsWith(`/api${PRIVATE_PHOTO}`),
+    ),
     recordedAt:
       readString(
         record.createdAt ??

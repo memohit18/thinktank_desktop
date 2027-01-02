@@ -9,6 +9,7 @@ import AnalyticsCards from '@/components/fitness/progress/AnalyticsCards';
 import BodyFatChart from '@/components/fitness/progress/BodyFatChart';
 import LoadingSkeleton from '@/components/fitness/progress/LoadingSkeleton';
 import MeasurementChart from '@/components/fitness/progress/MeasurementChart';
+import PhotoCheck from '@/components/fitness/progress/PhotoCheck';
 import PhotoComparison from '@/components/fitness/progress/PhotoComparison';
 import PhotoTimeline from '@/components/fitness/progress/PhotoTimeline';
 import ProgressEntryDialog from '@/components/fitness/progress/ProgressEntryDialog';
@@ -32,8 +33,16 @@ export default function ProgressPage() {
   const progress = useProgress();
   const analyticsState = useAnalytics();
   const photos = useProgressPhotos();
-  const { save, uploadPhotoSet, removePhotoSet, isSaving, isUploading, isDeletingPhotos } =
-    useAddProgress();
+  const {
+    save,
+    uploadPhotoSet,
+    checkPhotoSet,
+    removePhotoSet,
+    isSaving,
+    isUploading,
+    checkingPhotosId,
+    isDeletingPhotos,
+  } = useAddProgress();
 
   const [entryOpen, setEntryOpen] = useState(false);
   const [selectedSet, setSelectedSet] = useState<ProgressPhotoSet | null>(null);
@@ -155,6 +164,12 @@ export default function ProgressPage() {
     if (result) await photos.refetch();
     return result;
   };
+  const checkPhotos = async (id: string) => {
+    if (await checkPhotoSet(id)) await photos.refetch();
+  };
+  /** On a large screen the set picked in the timeline. */
+  const shownSet =
+    photos.photos.find(({ id }) => id === selectedSet?.id) ?? photos.photos[0];
   const deletePhotos = async (id: string) => {
     const ok = await removePhotoSet(id);
     if (!ok) return;
@@ -180,6 +195,8 @@ export default function ProgressPage() {
             isDeleting: isDeletingPhotos,
             onUpload: uploadPhotos,
             onDelete: deletePhotos,
+            checkingId: checkingPhotosId,
+            onCheck: checkPhotos,
           }}
         />
       </FitnessModuleShell>
@@ -230,6 +247,14 @@ export default function ProgressPage() {
             />
             <PhotoComparison photos={photos.photos} />
           </div>
+          {shownSet ? (
+            <PhotoCheck
+              set={shownSet}
+              isFirstSet={shownSet === photos.photos.at(-1)}
+              isChecking={checkingPhotosId === shownSet.id}
+              onCheck={checkPhotos}
+            />
+          ) : null}
           <PhotoTimeline
             photos={photos.photos}
             selectedId={selectedSet?.id}

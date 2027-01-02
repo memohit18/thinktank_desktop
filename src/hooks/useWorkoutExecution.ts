@@ -240,6 +240,7 @@ export function useWorkoutExecution() {
     restDay: workout.restDay,
     pickDay: workout.pickDay,
     isPicked: workout.isPicked,
+    isMoved: workout.isMoved,
     active: workout.active,
     exercises,
     analytics,

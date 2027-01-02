@@ -5,13 +5,13 @@ import { useToast } from '@/components/ui/Toast';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import {
   useAddProgressEntryMutation,
+  useCheckProgressPhotosMutation,
   useDeleteProgressPhotosMutation,
   useSaveProgressPhotosMutation,
 } from '@/lib/services/progressApi';
-import { uploadFileChunked } from '@/lib/uploads/chunkedR2Upload';
+import { prepareProgressPhoto } from '@/lib/fitness/progress/preparePhoto';
 import type {
   AddProgressPayload,
-  ProgressPhotoAngle,
   SaveProgressPhotosPayload,
 } from '@/lib/fitness/progress/types';
 
@@ -20,7 +20,8 @@ export function useAddProgress() {
   const [addProgress, addState] = useAddProgressEntryMutation();
   const [savePhotos, savePhotosState] = useSaveProgressPhotosMutation();
   const [deletePhotos, deletePhotosState] = useDeleteProgressPhotosMutation();
-  const [isUploadingAngles, setIsUploadingAngles] = useState(false);
+  const [checkPhotos, checkPhotosState] = useCheckProgressPhotosMutation();
+  const [isPreparing, setIsPreparing] = useState(false);
 
   const save = useCallback(
     async (payload: AddProgressPayload) => {
@@ -39,57 +40,18 @@ export function useAddProgress() {
     [addProgress, showToast],
   );
 
-  const uploadAngle = useCallback(
-    async (file: File, photoType: ProgressPhotoAngle) => {
-      const prepared =
-        file.type.startsWith('image/') || !file.type
-          ? file
-          : file;
-
-      const uploaded = await uploadFileChunked({
-        file: prepared,
-        category: 'progress',
-        purpose: 'progress',
-        photoType,
-      });
-
-      return uploaded.fileUrl || null;
-    },
-    [],
-  );
-
   const uploadPhotoSet = useCallback(
-    async (files: {
-      front?: File | null;
-      side?: File | null;
-      back?: File | null;
-    }) => {
-      setIsUploadingAngles(true);
+    async (files: SaveProgressPhotosPayload) => {
+      setIsPreparing(true);
       try {
-        const payload: SaveProgressPhotosPayload = {};
-
-        if (files.front) {
-          const url = await uploadAngle(files.front, 'front');
-          if (url) payload.frontImageUrl = url;
+        // Phone photos are large and often HEIC, which browsers do not show.
+        const prepared: SaveProgressPhotosPayload = {};
+        for (const angle of ['front', 'side', 'back'] as const) {
+          const file = files[angle];
+          if (!file) continue;
+          prepared[angle] = await prepareProgressPhoto(file);
         }
-        if (files.side) {
-          const url = await uploadAngle(files.side, 'side');
-          if (url) payload.sideImageUrl = url;
-        }
-        if (files.back) {
-          const url = await uploadAngle(files.back, 'back');
-          if (url) payload.backImageUrl = url;
-        }
-
-        if (
-          !payload.frontImageUrl &&
-          !payload.sideImageUrl &&
-          !payload.backImageUrl
-        ) {
-          throw new Error('Upload at least one front, side, or back photo.');
-        }
-
-        const saved = await savePhotos(payload).unwrap();
+        const saved = await savePhotos(prepared).unwrap();
         showToast('Progress photos saved.');
         return saved;
       } catch (error) {
@@ -99,10 +61,26 @@ export function useAddProgress() {
         );
         return null;
       } finally {
-        setIsUploadingAngles(false);
+        setIsPreparing(false);
       }
     },
-    [savePhotos, showToast, uploadAngle],
+    [savePhotos, showToast],
+  );
+
+  const checkPhotoSet = useCallback(
+    async (id: string) => {
+      try {
+        await checkPhotos(id).unwrap();
+        return true;
+      } catch (error) {
+        showToast(
+          getApiErrorMessage(error, 'Could not check these photos.'),
+          'error',
+        );
+        return false;
+      }
+    },
+    [checkPhotos, showToast],
   );
 
   const removePhotoSet = useCallback(
@@ -125,9 +103,14 @@ export function useAddProgress() {
   return {
     save,
     uploadPhotoSet,
+    checkPhotoSet,
     removePhotoSet,
     isSaving: addState.isLoading,
-    isUploading: isUploadingAngles || savePhotosState.isLoading,
+    isUploading: isPreparing || savePhotosState.isLoading,
+    /** The set the AI is looking at. */
+    checkingPhotosId: checkPhotosState.isLoading
+      ? (checkPhotosState.originalArgs ?? null)
+      : null,
     isDeletingPhotos: deletePhotosState.isLoading,
   };
 }
