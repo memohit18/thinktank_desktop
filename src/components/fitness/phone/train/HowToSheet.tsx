@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import MovementClip from '@/components/fitness/training/MovementClip';
 import ExerciseSteps from '@/components/fitness/training/ExerciseSteps';
 import { Stats } from '@/components/phone/kit';
 import PhoneSheet from '@/components/phone/PhoneSheet';
 import { describeTarget } from '@/lib/fitness/workout/training';
+import { movementOf } from '@/lib/fitness/movement';
 import type { WorkoutExercise } from '@/lib/fitness/workout/types';
 
 /** One exercise: the movement, the target, the steps and the coach's notes. */
@@ -18,7 +20,13 @@ export default function HowToSheet({
   const [hasFailed, setHasFailed] = useState(false);
   return (
     <PhoneSheet title={exercise.name} onClose={onClose}>
-      {exercise.imageUrl && !hasFailed ? (
+      {movementOf(exercise.name) ? (
+        <MovementClip
+          name={exercise.name}
+          label={`${exercise.name} movement`}
+          className="mx-auto aspect-square w-full max-w-80 shrink-0 rounded-[1.25rem]"
+        />
+      ) : exercise.imageUrl && !hasFailed ? (
         // A plain image keeps the GIF moving.
         // eslint-disable-next-line @next/next/no-img-element
         <img

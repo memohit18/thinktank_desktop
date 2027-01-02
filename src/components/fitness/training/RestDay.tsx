@@ -1,5 +1,6 @@
 import { ChevronRight, Moon } from 'lucide-react';
 import ExercisePicture from '@/components/fitness/phone/train/ExercisePicture';
+import { movementOf } from '@/lib/fitness/movement';
 import { CARD_TITLE_CLASS, Hero, SMALL_CLASS } from '@/components/phone/kit';
 import { nextWorkout, WEEKDAYS } from '@/lib/fitness/workout/trainingWeek';
 import type { TodayWorkout, WorkoutDay } from '@/lib/fitness/workout/types';
@@ -72,8 +73,9 @@ export default function RestDay({
                     <ExercisePicture
                       exercise={
                         // The first with a picture stands for the workout.
-                        day.exercises.find(({ imageUrl }) => imageUrl) ??
-                        day.exercises[0]
+                        day.exercises.find(
+                          ({ name, imageUrl }) => movementOf(name) ?? imageUrl,
+                        ) ?? day.exercises[0]
                       }
                       className="h-32 w-full rounded-2xl md:h-44"
                     />

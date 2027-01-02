@@ -2,10 +2,13 @@
 
 import { useState } from 'react';
 import { Dumbbell } from 'lucide-react';
+import MovementClip from '@/components/fitness/training/MovementClip';
+import { movementOf } from '@/lib/fitness/movement';
 import type { WorkoutExercise } from '@/lib/fitness/workout/types';
 
 /**
- * The movement, always whole. Its sides fade into the frame, since the pictures
+ * The movement, always whole: our drawing, or else the clip from the server. The
+ * sides of a clip fade into the frame, since the pictures
  * have backdrops of slightly different colors. Give it the exercise id as key,
  * so that one missing picture does not hide the next.
  */
@@ -22,6 +25,9 @@ export default function ExercisePicture({
   iconClassName?: string;
 }) {
   const [hasFailed, setHasFailed] = useState(false);
+  if (movementOf(exercise.name)) {
+    return <MovementClip name={exercise.name} className={className} />;
+  }
   if (!exercise.imageUrl || hasFailed) {
     return (
       <span

@@ -5,8 +5,10 @@ import { useEffect, useState } from 'react';
 import { ArrowLeftRight, Check, ChevronDown, SkipForward } from 'lucide-react';
 import LoggedSetRow from '@/components/fitness/workout/LoggedSetRow';
 import SetLogger from '@/components/fitness/workout/SetLogger';
+import MovementClip from '@/components/fitness/training/MovementClip';
 import ExerciseSteps from '@/components/fitness/training/ExerciseSteps';
 import SwapSheet from '@/components/fitness/training/SwapSheet';
+import { movementOf } from '@/lib/fitness/movement';
 import { canSwap } from '@/lib/fitness/workout/training';
 import {
   formatExerciseTarget,
@@ -59,7 +61,15 @@ export default function ExerciseCard({
               : 'border-border bg-card'
       }`}
     >
-      {exercise.imageUrl && !mediaFailed ? (
+      {movementOf(exercise.name) ? (
+        <MovementClip
+          name={exercise.name}
+          label={`${exercise.name} movement`}
+          className={`h-72 w-full ${
+            expanded ? '' : 'hidden sm:block'
+          }`}
+        />
+      ) : exercise.imageUrl && !mediaFailed ? (
         <div
           className={`bg-[#F4E7D4] ${expanded ? '' : 'hidden sm:block'}`}
         >

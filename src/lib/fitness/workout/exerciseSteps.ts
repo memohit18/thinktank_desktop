@@ -9,7 +9,7 @@ export function exerciseKey(name: string) {
 }
 
 /** How to do each exercise of the home plans: get ready, move, come back. */
-const STEPS: Record<string, string[]> = {
+export const STEPS: Record<string, string[]> = {
   // Chest
   'Push Ups': [
     'Hands on the floor, a little wider than your shoulders. Body straight from head to heels.',

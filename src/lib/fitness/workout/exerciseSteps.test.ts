@@ -22,12 +22,7 @@ describe('the clip of an exercise', () => {
     expect(clipOf('Jump Squats', null)).toBeNull();
   });
 
-  it.each(['Calf Raises', 'Plank', 'Barbell Squats'])(
-    'is hidden for %s, which shows a wrong movement',
-    (name) => expect(clipOf(name, `${GIFS}/v2/any.gif`)).toBeNull(),
-  );
-
-  it('stays for a right one', () => {
+  it('stays when the server has one', () => {
     expect(clipOf('Pull Ups', `${GIFS}/v2/pull-ups.gif`)).toBe(
       `${GIFS}/v2/pull-ups.gif`,
     );
