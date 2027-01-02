@@ -4,6 +4,7 @@ import Button from '@/components/ui/Button';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Pencil, Sparkles, Trash2 } from 'lucide-react';
+import PlanWorkouts from '@/components/fitness/training/PlanWorkouts';
 import ReviewCard from '@/components/fitness/setup/ReviewCard';
 import { getPhysiqueGoalFallbackImage } from '@/lib/fitness/physiqueGoalMapper';
 import { buildFitnessReviewSectionsFromProfile } from '@/lib/fitness/reviewLabels';
@@ -118,6 +119,8 @@ export default function FitnessProfileView({
       {profile.physiqueGoal ? (
         <PhysiqueGoalHero profile={profile} />
       ) : null}
+
+      <PlanWorkouts />
 
       <section className="space-y-6">
         {sections.map((section) => (

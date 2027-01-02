@@ -15,6 +15,10 @@ import { toDate } from '@/lib/phoneFormat';
 export const isOpenExercise = (exercise: WorkoutExercise) =>
   !exercise.completed && !exercise.skipped;
 
+/** An exercise that was started stays until the workout is over. */
+export const canSwap = (exercise: WorkoutExercise) =>
+  isOpenExercise(exercise) && !exercise.loggedSets.length;
+
 /** The exercise the user picked, or the first one still open. */
 export function pickExercise(
   exercises: WorkoutExercise[],

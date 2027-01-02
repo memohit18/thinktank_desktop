@@ -1,3 +1,5 @@
+import type { HomeEquipment } from '@/lib/fitness/types';
+
 export type WorkoutSetLog = {
   id: string;
   setNumber: number;
@@ -23,6 +25,14 @@ export type WorkoutExercise = {
   muscleGroup?: string | null;
   /** Demo image or GIF URL from ExerciseMaster */
   imageUrl?: string | null;
+};
+
+/** An exercise that can take the place of another one in the plan. */
+export type ExerciseSwap = {
+  name: string;
+  /** Empty means body weight only. */
+  equipment: HomeEquipment[];
+  imageUrl: string | null;
 };
 
 export type WorkoutDay = {

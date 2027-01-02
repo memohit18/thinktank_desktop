@@ -1,11 +1,14 @@
 'use client';
 
 import { useRef, useState, type ReactNode } from 'react';
+import { ArrowLeftRight } from 'lucide-react';
 import ExercisePicture from '@/components/fitness/phone/train/ExercisePicture';
 import HowToSheet from '@/components/fitness/phone/train/HowToSheet';
-import { SMALL_CLASS } from '@/components/phone/kit';
+import SwapSheet from '@/components/fitness/training/SwapSheet';
+import { PhoneButton, SMALL_CLASS } from '@/components/phone/kit';
 import { setUnit } from '@/lib/fitness/workout/exercisePrescription';
 import {
+  canSwap,
   describeSet,
   describeTarget,
   findLastSets,
@@ -36,7 +39,9 @@ export default function WorkoutOverview({
   const [openId, setOpenId] = useState<string | null>(null);
   const [shown, setShown] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
+  const [swapId, setSwapId] = useState<string | null>(null);
   const open = exercises.find(({ id }) => id === openId);
+  const swapping = exercises.find(({ id }) => id === swapId);
 
   const followScroll = () => {
     const list = listRef.current;
@@ -61,7 +66,7 @@ export default function WorkoutOverview({
         {exercises.map((exercise, index) => (
           <li
             key={exercise.id}
-            className={`flex shrink-0 snap-center ${
+            className={`relative flex shrink-0 snap-center ${
               exercises.length > 1 ? 'w-[86%] md:w-[72%]' : 'w-full'
             }`}
           >
@@ -72,6 +77,19 @@ export default function WorkoutOverview({
               isLive={isLive}
               onOpen={() => setOpenId(exercise.id)}
             />
+            {canSwap(exercise) ? (
+              <PhoneButton
+                tone="inkCard"
+                size="sm"
+                icon={ArrowLeftRight}
+                debounce={false}
+                aria-label={`Swap ${exercise.name}`}
+                className="absolute right-4 top-4 !min-h-11 !rounded-full"
+                onClick={() => setSwapId(exercise.id)}
+              >
+                Swap
+              </PhoneButton>
+            ) : null}
           </li>
         ))}
       </ul>
@@ -98,6 +116,9 @@ export default function WorkoutOverview({
 
       {open ? (
         <HowToSheet exercise={open} onClose={() => setOpenId(null)} />
+      ) : null}
+      {swapping ? (
+        <SwapSheet exercise={swapping} onClose={() => setSwapId(null)} />
       ) : null}
     </>
   );

@@ -2,8 +2,10 @@ import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
 import {
   isFitnessErrorEnvelope,
   isMissingFitnessProfileError,
+  unwrapFitnessData,
 } from '@/lib/fitness/fitnessResponse';
 import {
+  normalizeWorkoutExercise,
   unwrapActiveWorkout,
   unwrapTodayWorkout,
   unwrapWorkoutHistory,
@@ -14,9 +16,11 @@ import type {
   ActiveWorkoutPlan,
   CompleteExercisePayload,
   EndWorkoutSessionPayload,
+  ExerciseSwap,
   LogSetPayload,
   UpdateSetPayload,
   TodayWorkout,
+  WorkoutExercise,
   WorkoutHistoryResponse,
   WorkoutSession,
   WorkoutSetLog,
@@ -160,6 +164,73 @@ export const workoutApi = apiSlice.injectEndpoints({
           );
         } catch {
           // keep previous cache
+        }
+      },
+      invalidatesTags: invalidateTagsOnSuccess(['Workout']),
+    }),
+    getExerciseSwaps: builder.query<ExerciseSwap[], string>({
+      query: (itemId) => workoutService.swaps(itemId),
+      transformResponse: (response: unknown) =>
+        unwrapFitnessData<ExerciseSwap[]>(response) ?? [],
+      // Another exercise or other equipment changes the choices.
+      keepUnusedDataFor: 0,
+    }),
+    swapExercise: builder.mutation<
+      WorkoutExercise | null,
+      { itemId: string; exerciseName: string }
+    >({
+      query: ({ itemId, exerciseName }) =>
+        workoutService.swap(itemId, exerciseName),
+      transformResponse: (response: unknown) =>
+        normalizeWorkoutExercise(unwrapFitnessData(response)),
+      async onQueryStarted({ itemId }, { dispatch, queryFulfilled, getState }) {
+        let next: WorkoutExercise | null;
+        try {
+          next = (await queryFulfilled).data;
+        } catch {
+          return;
+        }
+        if (!next) return;
+        const swapIn = (exercises?: WorkoutExercise[]) => {
+          const index = exercises?.findIndex(({ id }) => id === itemId) ?? -1;
+          if (exercises && index >= 0 && next) exercises[index] = next;
+        };
+        // Every screen shows it at once rather than after the refetch.
+        dispatch(
+          workoutApi.util.updateQueryData(
+            'getTodayWorkout',
+            undefined,
+            (draft) => swapIn(draft?.day?.exercises),
+          ),
+        );
+        dispatch(
+          workoutApi.util.updateQueryData(
+            'getActiveWorkout',
+            undefined,
+            (draft) => {
+              draft?.days.forEach((day) => swapIn(day.exercises));
+              swapIn(draft?.today?.exercises);
+            },
+          ),
+        );
+        dispatch(
+          workoutApi.util.updateQueryData(
+            'getActiveWorkoutSession',
+            undefined,
+            (draft) => swapIn(draft?.exercises),
+          ),
+        );
+        for (const entry of workoutApi.util.selectInvalidatedBy(getState(), [
+          'Workout',
+        ])) {
+          if (entry.endpointName !== 'getWorkoutSession') continue;
+          dispatch(
+            workoutApi.util.updateQueryData(
+              'getWorkoutSession',
+              entry.originalArgs as string,
+              (draft) => swapIn(draft?.exercises),
+            ),
+          );
         }
       },
       invalidatesTags: invalidateTagsOnSuccess(['Workout']),
@@ -449,6 +520,8 @@ export const useGetWorkoutSessionQuery = withQueryDefaults(
 );
 
 export const {
+  useGetExerciseSwapsQuery,
+  useSwapExerciseMutation,
   useGenerateWorkoutPlanMutation,
   useActivateWorkoutPlanMutation,
   useStartWorkoutSessionMutation,

@@ -69,6 +69,17 @@ export const workoutService = {
       body: workoutPlanDayId ? { workoutPlanDayId } : {},
     };
   },
+  /** What can take the place of one exercise of the plan */
+  swaps(itemId: string) {
+    return `/workouts/items/${itemId}/swaps`;
+  },
+  swap(itemId: string, exerciseName: string) {
+    return {
+      url: `/workouts/items/${itemId}`,
+      method: 'PATCH' as const,
+      body: { exerciseName },
+    };
+  },
   pause(sessionId: string) {
     return {
       url: '/workouts/session/pause',

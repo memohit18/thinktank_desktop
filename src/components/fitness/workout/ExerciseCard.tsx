@@ -2,9 +2,11 @@
 import Button from '@/components/ui/Button';
 
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, SkipForward } from 'lucide-react';
+import { ArrowLeftRight, Check, ChevronDown, SkipForward } from 'lucide-react';
 import LoggedSetRow from '@/components/fitness/workout/LoggedSetRow';
 import SetLogger from '@/components/fitness/workout/SetLogger';
+import SwapSheet from '@/components/fitness/training/SwapSheet';
+import { canSwap } from '@/lib/fitness/workout/training';
 import {
   formatExerciseTarget,
   setUnit,
@@ -38,6 +40,7 @@ export default function ExerciseCard({
 }: ExerciseCardProps) {
   const setsDone = exercise.loggedSets.filter((set) => set.completed).length;
   const [mediaFailed, setMediaFailed] = useState(false);
+  const [isSwapOpen, setIsSwapOpen] = useState(false);
 
   useEffect(() => {
     setMediaFailed(false);
@@ -133,6 +136,18 @@ export default function ExerciseCard({
                   Skip
                 </Button>
               </div>
+              {canSwap(exercise) ? (
+                <Button variant="none"
+                  type="button"
+                  debounce={false}
+                  aria-label={`Swap ${exercise.name}`}
+                  onClick={() => setIsSwapOpen(true)}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-muted/30 px-3 py-2.5 text-xs font-semibold text-foreground hover:bg-muted"
+                >
+                  <ArrowLeftRight className="size-3.5" />
+                  Swap exercise
+                </Button>
+              ) : null}
             </>
           ) : (
             <>
@@ -153,6 +168,9 @@ export default function ExerciseCard({
             </>
           )}
         </div>
+      ) : null}
+      {isSwapOpen ? (
+        <SwapSheet exercise={exercise} onClose={() => setIsSwapOpen(false)} />
       ) : null}
     </article>
   );

@@ -1,8 +1,9 @@
+import { ArrowLeftRight } from 'lucide-react';
 import ExercisePicture from '@/components/fitness/phone/train/ExercisePicture';
 import { PhoneButton, SMALL_CLASS } from '@/components/phone/kit';
 import PhoneSheet from '@/components/phone/PhoneSheet';
 import type { useWorkoutExecution } from '@/hooks/useWorkoutExecution';
-import { isOpenExercise } from '@/lib/fitness/workout/training';
+import { canSwap, isOpenExercise } from '@/lib/fitness/workout/training';
 import type { WorkoutExercise } from '@/lib/fitness/workout/types';
 
 /** Jump to another exercise, close the shown one early, or finish. */
@@ -10,12 +11,14 @@ export default function ExercisesSheet({
   workout,
   exercise,
   onClose,
+  onSwap,
   onFinish,
 }: {
   workout: ReturnType<typeof useWorkoutExecution>;
   /** The one on screen. */
   exercise: WorkoutExercise;
   onClose: () => void;
+  onSwap: () => void;
   onFinish: () => void;
 }) {
   const canClose = workout.status === 'active' && isOpenExercise(exercise);
@@ -40,14 +43,28 @@ export default function ExercisesSheet({
               >
                 Skip this one
               </PhoneButton>
-              <PhoneButton
-                tone="soft"
-                className="flex-1"
-                disabled={isBusy}
-                onClick={() => closeExercise(false)}
-              >
-                Exercise done
-              </PhoneButton>
+              {/* Without a set there is nothing to call done. */}
+              {canSwap(exercise) ? (
+                <PhoneButton
+                  tone="soft"
+                  icon={ArrowLeftRight}
+                  className="flex-1"
+                  disabled={isBusy}
+                  debounce={false}
+                  onClick={onSwap}
+                >
+                  Swap
+                </PhoneButton>
+              ) : (
+                <PhoneButton
+                  tone="soft"
+                  className="flex-1"
+                  disabled={isBusy}
+                  onClick={() => closeExercise(false)}
+                >
+                  Exercise done
+                </PhoneButton>
+              )}
             </div>
           ) : null}
           <PhoneButton
@@ -89,7 +106,9 @@ export default function ExercisesSheet({
                   <span className="line-clamp-2 text-sm font-semibold leading-[18px]">
                     {item.name}
                   </span>
-                  <span className={`block text-muted-foreground ${SMALL_CLASS}`}>
+                  <span
+                    className={`block text-muted-foreground ${SMALL_CLASS}`}
+                  >
                     {state}
                   </span>
                 </span>

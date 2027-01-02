@@ -10,7 +10,7 @@ import {
   photoResponses,
   REST_DAY_RESPONSES,
 } from './fitnessData';
-import { cutOffTexts, openSignedIn } from './shell';
+import { cutOffTexts, openSignedIn, recordWrites } from './shell';
 
 const PHONE = { width: 390, height: 844 };
 const SMALL_PHONE = { width: 360, height: 640 };
@@ -632,6 +632,151 @@ test.describe('phone', () => {
     await expect(sheet).toBeHidden();
   });
 
+  /** A server with a plan in which one exercise can be swapped. */
+  function swapServer(base: Record<string, unknown>, itemId: string) {
+    let isSwapped = false;
+    const swapIn = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(swapIn);
+      if (!value || typeof value !== 'object') return value;
+      const record = value as Record<string, unknown>;
+      if (record.id === itemId) {
+        return { ...record, id: 'new', name: 'Decline Sit Ups', targetReps: '12' };
+      }
+      return Object.fromEntries(
+        Object.entries(record).map(([key, item]) => [key, swapIn(item)]),
+      );
+    };
+    const live = (path: string) => () =>
+      isSwapped ? swapIn(base[path]) : base[path];
+    const paths = ['today', 'active', 'session/active'].map(
+      (name) => `/api/workouts/${name}`,
+    );
+    return {
+      ...base,
+      ...Object.fromEntries(
+        paths.filter((path) => base[path]).map((path) => [path, live(path)]),
+      ),
+      [`/api/workouts/items/${itemId}/swaps`]: [
+        { name: 'Crunches', equipment: [], imageUrl: null },
+        { name: 'Decline Sit Ups', equipment: ['bench'], imageUrl: null },
+        {
+          name: 'Resistance Band Triceps Extension',
+          equipment: ['resistance_bands'],
+          imageUrl: null,
+        },
+      ],
+      [`/api/workouts/items/${itemId}`]: () => {
+        isSwapped = true;
+        return {
+          id: 'new',
+          sets: 3,
+          reps: '12',
+          restSeconds: 45,
+          sortOrder: 1,
+          exercise: { name: 'Decline Sit Ups', muscleGroup: 'Core' },
+        };
+      },
+    };
+  }
+
+  const pickSwap = async (page: Page) => {
+    const sheet = page.getByRole('dialog', { name: 'Swap exercise' });
+    await expect(sheet.getByRole('button', { name: 'Swap' })).toBeDisabled();
+    await sheet.getByRole('button', { name: /Decline Sit Ups Bench/ }).click();
+    await sheet.getByRole('button', { name: 'Swap', exact: true }).click();
+    await expect(sheet).toBeHidden();
+  };
+
+  for (const viewport of [SMALL_PHONE, PHONE, { width: 820, height: 1180 }]) {
+    test(`an exercise can be swapped in Train at ${viewport.width}, and the profile shows it`, async ({
+      context,
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await openSignedIn(context, page, '/fitness/workout', {
+        responses: swapServer(BEFORE_RESPONSES, 'ex-2-1'),
+      });
+      const writes = recordWrites(page);
+      await button(page, 'Swap Legs move 1').click();
+      await expect(
+        button(page, /Resistance Band Triceps Extension/),
+      ).toBeVisible();
+      expect(await cutOffTexts(page)).toEqual([]);
+      await pickSwap(page);
+      expect(writes).toEqual([
+        {
+          call: 'PATCH /api/workouts/items/ex-2-1',
+          body: { exerciseName: 'Decline Sit Ups' },
+        },
+      ]);
+      await expect(button(page, 'Swap Decline Sit Ups')).toBeVisible();
+      await expect(button(page, 'Swap Legs move 1')).toHaveCount(0);
+
+      await page.goto('/fitness/setup?mode=edit');
+      await button(page, /Day 2 Legs/).click();
+      await expect(
+        page.getByRole('dialog', { name: 'Legs' }),
+      ).toContainText('Decline Sit Ups');
+    });
+  }
+
+  test('an exercise can be swapped in the profile, and Train shows it', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/setup?mode=edit', {
+      responses: swapServer(BEFORE_RESPONSES, 'ex-2-1'),
+    });
+    await button(page, /Day 2 Legs/).click();
+    await button(page, 'Swap Legs move 1').click();
+    await pickSwap(page);
+    const day = page.getByRole('dialog', { name: 'Legs' });
+    await expect(day).toContainText('Decline Sit Ups');
+    await expect(day).not.toContainText('Legs move 1');
+    await day.getByRole('button', { name: 'Close' }).click();
+    // Without a reload, from the same data.
+    await bottomNav(page).getByRole('link', { name: 'Train' }).click();
+    await expect(button(page, 'Swap Decline Sit Ups')).toBeVisible();
+  });
+
+  test('a running workout swaps only what has no sets yet', async ({
+    context,
+    page,
+  }) => {
+    const responses = swapServer(FITNESS_RESPONSES, 'ex-3');
+    await openSignedIn(context, page, '/fitness/workout', { responses });
+    const open = () => button(page, 'All exercises').click();
+    await open();
+    const sheet = page.getByRole('dialog', { name: 'Exercises' });
+    await expect(button(page, 'Exercise done')).toBeVisible();
+    await expect(
+      sheet.getByRole('button', { name: 'Swap', exact: true }),
+    ).toHaveCount(0);
+    await sheet.getByRole('list').getByRole('button').nth(2).click();
+    await open();
+    await sheet.getByRole('button', { name: 'Swap', exact: true }).click();
+    await pickSwap(page);
+    // The new exercise is on screen, ready for its first set.
+    await expect(
+      page.getByRole('heading', { name: 'Decline Sit Ups' }),
+    ).toBeVisible();
+  });
+
+  test('a swap that fails keeps the choice open', async ({ context, page }) => {
+    await openSignedIn(context, page, '/fitness/workout', {
+      responses: swapServer(BEFORE_RESPONSES, 'ex-2-1'),
+    });
+    await captureAndFail(page, '/api/workouts/items/ex-2-1');
+    await button(page, 'Swap Legs move 1').click();
+    const sheet = page.getByRole('dialog', { name: 'Swap exercise' });
+    await sheet.getByRole('button', { name: /Crunches/ }).click();
+    await sheet.getByRole('button', { name: 'Swap', exact: true }).click();
+    await expect(page.getByText('No plan fits')).toBeVisible();
+    await expect(
+      sheet.getByRole('button', { name: 'Swap', exact: true }),
+    ).toBeEnabled();
+  });
+
   test('a new workout plan that fails keeps the choices open', async ({
     context,
     page,
@@ -677,7 +822,7 @@ test.describe('phone', () => {
       await expect(
         page.getByRole('heading', { name: 'Push', level: 1 }),
       ).toBeVisible();
-      await button(page, /Push move 1/).click();
+      await button(page, /of 3 Push move 1/).click();
       await expect(page.getByRole('dialog')).toContainText('Target');
       await button(page, 'Close').click();
       const sent = captureWrite(page, '/api/workouts/session/start', null);

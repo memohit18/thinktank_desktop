@@ -22,6 +22,7 @@ import WorkoutOverview from '@/components/fitness/phone/train/WorkoutOverview';
 import WorkoutResult from '@/components/fitness/phone/train/WorkoutResult';
 import NewPlanSheet from '@/components/fitness/training/NewPlanSheet';
 import RestDay from '@/components/fitness/training/RestDay';
+import SwapSheet from '@/components/fitness/training/SwapSheet';
 import {
   EmptyCard,
   IconTile,
@@ -59,7 +60,7 @@ export default function PhoneWorkout({
   onFinished,
 }: PhoneWorkoutProps) {
   const [sheet, setSheet] = useState<
-    'exercises' | 'finish' | 'history' | 'plan' | null
+    'exercises' | 'finish' | 'history' | 'plan' | 'swap' | null
   >(null);
   /** The user left the full-screen workout to use the rest of the app. */
   const [isAway, setIsAway] = useState(false);
@@ -199,7 +200,15 @@ export default function PhoneWorkout({
             workout={workout}
             exercise={shown}
             onClose={() => setSheet(null)}
+            onSwap={() => setSheet('swap')}
             onFinish={() => setSheet('finish')}
+          />
+        ) : null}
+        {sheet === 'swap' ? (
+          <SwapSheet
+            exercise={shown}
+            onClose={() => setSheet(null)}
+            onSwapped={({ id }) => workout.setExpandedExerciseId(id)}
           />
         ) : null}
         {finishSheet}

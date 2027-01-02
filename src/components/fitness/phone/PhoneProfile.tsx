@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import type { FitnessProfileViewProps } from '@/components/fitness/FitnessProfileView';
 import { FitnessPage } from '@/components/fitness/phone/page';
+import PlanWorkouts from '@/components/fitness/training/PlanWorkouts';
 import {
   PhoneButton,
   PhoneLink,
@@ -85,6 +86,8 @@ export default function PhoneProfile({
           </li>
         ))}
       </ul>
+
+      <PlanWorkouts />
 
       <PhoneLink href="/fitness/transformation" tone="ink">
         View transformation plan
