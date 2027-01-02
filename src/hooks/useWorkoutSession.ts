@@ -63,16 +63,18 @@ export function useWorkoutSession(workoutPlanDayId?: string | null) {
       setElapsedSeconds(active.durationMinutes * 60);
     }
   }, [activeSessionQuery.data]);
+  // Not `data`, which still holds the previous session after a new one starts.
+  const session = sessionQuery.currentData;
   useEffect(() => {
-    if (sessionQuery.data) {
-      setStatus(mapSessionStatus(sessionQuery.data));
-      if (sessionQuery.data.durationSeconds != null) {
-        setElapsedSeconds(sessionQuery.data.durationSeconds);
-      } else if (sessionQuery.data.durationMinutes != null) {
-        setElapsedSeconds(sessionQuery.data.durationMinutes * 60);
+    if (session) {
+      setStatus(mapSessionStatus(session));
+      if (session.durationSeconds != null) {
+        setElapsedSeconds(session.durationSeconds);
+      } else if (session.durationMinutes != null) {
+        setElapsedSeconds(session.durationMinutes * 60);
       }
     }
-  }, [sessionQuery.data]);
+  }, [session]);
 
   useEffect(() => {
     if (status !== 'active') {
@@ -172,9 +174,16 @@ export function useWorkoutSession(workoutPlanDayId?: string | null) {
     [elapsedSeconds, endSession, sessionId, showToast],
   );
 
+  /** Puts a finished session away. */
+  const reset = useCallback(() => {
+    setSessionId(null);
+    setStatus('idle');
+    setElapsedSeconds(0);
+  }, []);
+
   return {
     sessionId,
-    session: sessionQuery.data ?? null,
+    session: session ?? null,
     status,
     elapsedSeconds,
     isStarting: startState.isLoading,
@@ -185,6 +194,7 @@ export function useWorkoutSession(workoutPlanDayId?: string | null) {
     pause,
     resume,
     finish,
+    reset,
     setSessionId,
     refetchSession: sessionQuery.refetch,
   };

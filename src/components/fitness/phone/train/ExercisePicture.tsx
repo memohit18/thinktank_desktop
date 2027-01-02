@@ -12,18 +12,26 @@ import type { WorkoutExercise } from '@/lib/fitness/workout/types';
 export default function ExercisePicture({
   exercise,
   className = '',
+  caption,
+  iconClassName = 'size-10',
 }: {
   exercise: WorkoutExercise;
   className?: string;
+  /** Stands in for a missing picture, with the icon. */
+  caption?: string | null;
+  iconClassName?: string;
 }) {
   const [hasFailed, setHasFailed] = useState(false);
   if (!exercise.imageUrl || hasFailed) {
     return (
       <span
         aria-hidden
-        className={`grid place-items-center bg-[#EEDDC6] text-[#1A1C22] ${className}`}
+        className={`flex flex-col items-center justify-center gap-2 bg-[#EEDDC6] text-[#1A1C22] ${className}`}
       >
-        <Dumbbell className="size-10" />
+        <Dumbbell className={iconClassName} />
+        {caption ? (
+          <span className="text-lg font-bold leading-6">{caption}</span>
+        ) : null}
       </span>
     );
   }

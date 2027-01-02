@@ -1,5 +1,6 @@
 import {
   isDurationPrescription,
+  setUnit,
   type SetUnit,
 } from '@/lib/fitness/workout/exercisePrescription';
 import type {
@@ -9,6 +10,7 @@ import type {
   WorkoutSession,
   WorkoutSetLog,
 } from '@/lib/fitness/workout/types';
+import { toDate } from '@/lib/phoneFormat';
 
 export const isOpenExercise = (exercise: WorkoutExercise) =>
   !exercise.completed && !exercise.skipped;
@@ -94,4 +96,65 @@ export function beatsLastSet(set: WorkoutSetLog, last?: WorkoutSetLog) {
   const lifted = (item: WorkoutSetLog) => (item.weightKg ?? 0) * (item.reps ?? 0);
   if (!set.weightKg && !last.weightKg) return (set.reps ?? 0) > (last.reps ?? 0);
   return lifted(set) > lifted(last);
+}
+
+export type TotalUnit = SetUnit | 'kg' | 'sets';
+
+/** All sets of one exercise together. 0 when there were none. */
+export type ExerciseResult = { today: number; last: number; unit: TotalUnit };
+
+/** Weight lifted today and last time, or reps or time where there is no weight. */
+export function compareExercise(
+  exercise: WorkoutExercise,
+  lastSets: WorkoutSetLog[],
+): ExerciseResult {
+  const counted = setUnit(exercise.targetReps);
+  const unit =
+    counted === 'reps' &&
+    [...exercise.loggedSets, ...lastSets].some(({ weightKg }) => weightKg)
+      ? 'kg'
+      : counted;
+  const total = (sets: WorkoutSetLog[]) =>
+    sets.reduce(
+      (sum, { reps, weightKg }) =>
+        sum + (reps ?? 0) * (unit === 'kg' ? (weightKg ?? 0) : 1),
+      0,
+    );
+  return { today: total(exercise.loggedSets), last: total(lastSets), unit };
+}
+
+/** "1,240 kg", "1 set" */
+export function formatTotal(value: number, unit: TotalUnit) {
+  const number = Math.round(value);
+  const word = number === 1 && /^(reps|sets)$/.test(unit) ? unit.slice(0, -1) : unit;
+  return `${number.toLocaleString('en')} ${word}`;
+}
+
+/** "+20 kg", "−5 reps" or "Same" */
+export function formatDifference({ today, last, unit }: ExerciseResult) {
+  const change = Math.round(today - last);
+  if (!change) return 'Same';
+  return `${change > 0 ? '+' : '−'}${formatTotal(Math.abs(change), unit)}`;
+}
+
+/** Plan days trained since Monday. */
+export function findDoneThisWeek(
+  history: WorkoutHistoryItem[],
+  now = new Date(),
+) {
+  const monday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - ((now.getDay() + 6) % 7),
+  );
+  return new Set(
+    history.flatMap(({ workoutPlanDayId, date, status }) =>
+      workoutPlanDayId &&
+      date &&
+      toDate(date) >= monday &&
+      /^(completed|finished|ended|partial)$/i.test(status ?? '')
+        ? [workoutPlanDayId]
+        : [],
+    ),
+  );
 }

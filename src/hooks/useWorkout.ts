@@ -17,7 +17,7 @@ export function useWorkout() {
   const [generatePlan, generateState] = useGenerateWorkoutPlanMutation();
   const [activatePlan, activateState] = useActivateWorkoutPlanMutation();
 
-  /** A workout picked on a rest day. It no longer counts the day after. */
+  /** A workout picked instead of today's. It no longer counts the day after. */
   const [picked, setPicked] = useState<{
     dayId: string;
     weekday: number;
@@ -25,13 +25,15 @@ export function useWorkout() {
   const schedule = todayQuery.data;
 
   const today = useMemo(() => {
-    if (schedule?.day) return schedule.day;
-    if (schedule?.isRestDay) {
-      if (picked?.weekday !== schedule.weekday) return null;
-      return (
-        activeQuery.data?.days.find(({ id }) => id === picked.dayId) ?? null
-      );
+    const pickedId =
+      picked && picked.weekday === schedule?.weekday ? picked.dayId : null;
+    // The server's version of a day also has the sets logged so far.
+    if (pickedId && pickedId !== schedule?.day?.id) {
+      const day = activeQuery.data?.days.find(({ id }) => id === pickedId);
+      if (day) return day;
     }
+    if (schedule?.day) return schedule.day;
+    if (schedule?.isRestDay) return null;
     return (
       activeQuery.data?.today ??
       activeQuery.data?.days.find((day) => day.dayNumber === 1) ??
@@ -84,9 +86,10 @@ export function useWorkout() {
 
   return {
     today,
+    schedule: schedule ?? null,
     /** The week of the plan, when there is no workout today. */
     restDay: !today && schedule?.isRestDay ? schedule : null,
-    /** Train on a rest day. Null goes back to resting. */
+    /** Train another workout of the plan. Null goes back to today's. */
     pickDay: (dayId: string | null) =>
       setPicked(dayId ? { dayId, weekday: schedule?.weekday ?? 0 } : null),
     isPicked: Boolean(today && schedule?.isRestDay),

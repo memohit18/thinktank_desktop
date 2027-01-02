@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkoutExercise } from '@/lib/fitness/workout/types';
 import {
+  compareExercise,
+  findDoneThisWeek,
+  formatDifference,
   beatsLastSet,
   describeSet,
   describeTarget,
@@ -155,5 +158,65 @@ describe('sets', () => {
     expect(beatsLastSet(set(40, 10), set(40, 10))).toBe(false);
     expect(beatsLastSet(set(null, 12), set(null, 10))).toBe(true);
     expect(beatsLastSet(set(40, 10))).toBe(false);
+  });
+});
+
+describe('compareExercise', () => {
+  const sets = (...values: [number, number][]) =>
+    values.map(([weightKg, reps], index) => ({
+      id: `s${index}`,
+      setNumber: index + 1,
+      weightKg,
+      reps,
+      completed: true,
+    }));
+  const compare = (
+    targetReps: string,
+    today: [number, number][],
+    last: [number, number][],
+  ) =>
+    compareExercise(
+      exercise('a', { targetReps, loggedSets: sets(...today) }),
+      sets(...last),
+    );
+
+  it('compares weight, reps or time', () => {
+    const lifted = compare('8-10', [[40, 10], [40, 9]], [[40, 8]]);
+    expect(lifted).toEqual({ today: 760, last: 320, unit: 'kg' });
+    expect(formatDifference(lifted)).toBe('+440 kg');
+    const pullUps = compare('5-8', [[0, 5]], [[0, 6]]);
+    expect(formatDifference(pullUps)).toBe('−1 rep');
+    const hang = compare('20-30 seconds', [[0, 30]], [[0, 30]]);
+    expect(hang.unit).toBe('sec');
+    expect(formatDifference(hang)).toBe('Same');
+  });
+
+  it('counts weight added to a body weight exercise as more', () => {
+    expect(compare('5-8', [[5, 6]], [[0, 8]])).toEqual({
+      today: 30,
+      last: 0,
+      unit: 'kg',
+    });
+  });
+});
+
+describe('findDoneThisWeek', () => {
+  it('counts finished workouts since Monday', () => {
+    const item = (workoutPlanDayId: string, date: string, status: string) => ({
+      id: `${workoutPlanDayId}-${date}`,
+      workoutPlanDayId,
+      date,
+      status,
+    });
+    const done = findDoneThisWeek(
+      [
+        item('mon', '2026-12-28', 'completed'),
+        item('early', '2026-12-31', 'partial'),
+        item('sunday-before', '2026-12-27', 'completed'),
+        item('skipped', '2026-12-30', 'skipped'),
+      ],
+      new Date(2027, 0, 3),
+    );
+    expect([...done]).toEqual(['mon', 'early']);
   });
 });

@@ -427,3 +427,109 @@ export const HANG_RESPONSES: Record<string, unknown> = {
   '/api/workouts/session/active': { ...session, exercises: [hang] },
   '/api/workouts/exercises/ex-1/set': { id: 'ex-1-set-1' },
 };
+
+const logged = (id: string, weightKg: number, ...reps: number[]) =>
+  reps.map((count, index) => ({
+    id: `${id}-${index}`,
+    setNumber: index + 1,
+    reps: count,
+    weightKg,
+    completed: true,
+  }));
+
+/** A Wednesday with a workout, and none running. */
+export const BEFORE_RESPONSES: Record<string, unknown> = {
+  ...REST_DAY_RESPONSES,
+  '/api/workouts/today': {
+    weekday: 3,
+    isRestDay: false,
+    week: planDays.map(({ id, label }, index) => ({
+      weekday: [1, 3, 5, 6][index],
+      workoutPlanDayId: id,
+      title: label,
+    })),
+    workoutPlanDay: planDays[1],
+    activeSession: null,
+  },
+  '/api/workouts/sessions/history': {
+    items: [
+      {
+        id: 's2',
+        status: 'completed',
+        completedAt: new Date().toISOString(),
+        workoutPlanDay: { id: 'day-1', dayNumber: 1, title: 'Upper body' },
+      },
+      {
+        id: 's1',
+        status: 'completed',
+        completedAt: '2026-12-20T08:00:00Z',
+        workoutPlanDay: { id: 'day-2', dayNumber: 2, title: 'Legs' },
+      },
+    ],
+  },
+  '/api/workouts/session/s1': {
+    sessionId: 's1',
+    status: 'completed',
+    completedAt: '2026-12-20T08:00:00Z',
+    volumeKg: 2400,
+    exercises: [
+      {
+        ...planDays[1].exercises[0],
+        loggedSets: logged('old', 37.5, 10, 9, 8),
+      },
+    ],
+  },
+};
+
+const doneExercises = [
+  { ...exercise('ex-1', 'Dumbbell Rows', 3, 1), loggedSets: logged('a', 20, 12, 12, 11) },
+  {
+    ...exercise('ex-2', 'Negative Pull Ups', 3, 2),
+    targetWeightKg: null,
+    targetReps: '3-5',
+    loggedSets: logged('b', 0, 5, 4, 4),
+  },
+  {
+    ...exercise('ex-3', 'Dead Hang', 3, 3),
+    targetWeightKg: null,
+    targetReps: '20-30 seconds',
+    loggedSets: logged('c', 0, 30, 25, 20),
+  },
+  { ...exercise('ex-4', 'Chest Dips', 0, 4), skipped: true },
+  { ...exercise('ex-5', 'Goblet Squats', 3, 5), loggedSets: logged('e', 16, 12, 12, 12) },
+];
+
+const doneSession = { ...session, exercises: doneExercises, durationSeconds: 2460 };
+
+/** Every exercise done or skipped, not saved yet. */
+export const DONE_RESPONSES: Record<string, unknown> = {
+  ...FITNESS_RESPONSES,
+  '/api/workouts/today': {
+    workoutPlanDay: { ...workoutDay, exercises: doneExercises },
+    activeSession: doneSession,
+  },
+  '/api/workouts/session/active': doneSession,
+  '/api/workouts/session/session-1': doneSession,
+  '/api/workouts/sessions/history': {
+    items: [
+      {
+        id: 's1',
+        status: 'completed',
+        completedAt: '2026-12-20T08:00:00Z',
+        workoutPlanDay: { id: 'day-1', dayNumber: 1, title: 'Upper body' },
+      },
+    ],
+  },
+  '/api/workouts/session/s1': {
+    sessionId: 's1',
+    status: 'completed',
+    completedAt: '2026-12-20T08:00:00Z',
+    volumeKg: 1200,
+    exercises: [
+      { ...doneExercises[0], loggedSets: logged('la', 20, 12, 11, 10) },
+      { ...doneExercises[1], loggedSets: logged('lb', 0, 5, 5, 4) },
+      { ...doneExercises[2], loggedSets: logged('lc', 0, 25, 20, 20) },
+      { ...doneExercises[3], skipped: false, loggedSets: logged('ld', 0, 8, 8, 6) },
+    ],
+  },
+};

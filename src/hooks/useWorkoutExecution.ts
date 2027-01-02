@@ -236,6 +236,7 @@ export function useWorkoutExecution() {
 
   return {
     today: workout.today,
+    schedule: workout.schedule,
     restDay: workout.restDay,
     pickDay: workout.pickDay,
     isPicked: workout.isPicked,
@@ -244,6 +245,7 @@ export function useWorkoutExecution() {
     analytics,
     remainingRequired,
     sessionId: session.sessionId,
+    putAway: session.reset,
     status: session.status,
     elapsedSeconds: session.elapsedSeconds,
     restSecondsLeft,

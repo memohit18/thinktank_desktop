@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  BEFORE_RESPONSES,
+  DONE_RESPONSES,
   FITNESS_PROFILE,
   FITNESS_RESPONSES,
   HANG_RESPONSES,
@@ -557,6 +559,87 @@ test.describe('phone', () => {
     await expect(button(page, 'Replace my plan')).toBeEnabled();
   });
 
+  for (const viewport of [SMALL_PHONE, PHONE, { width: 820, height: 1180 }]) {
+    test(`before a workout at ${viewport.width}, another one can be picked`, async ({
+      context,
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await openSignedIn(context, page, '/fitness/workout', {
+        responses: BEFORE_RESPONSES,
+      });
+      await expect(button(page, 'Legs, today')).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await expect(button(page, 'Upper body, Monday, done')).toBeVisible();
+      await expect(page.getByText(/2\.4 t last time/)).toBeVisible();
+      await expect(button(page, /Legs move 1.*Last time.*37\.5 × 10/)).toBeVisible();
+      await expect(button(page, 'Start workout')).toBeInViewport({ ratio: 1 });
+      // The buttons do not cover the cards.
+      const cards = (await page
+        .getByRole('list', { name: 'Exercises' })
+        .boundingBox())!;
+      const start = (await button(page, 'Start workout').boundingBox())!;
+      expect(start.y).toBeGreaterThanOrEqual(cards.y + cards.height);
+      await expect(button(page, /^1 of 3\s*Legs move 1/)).toBeVisible();
+      expect(await cutOffTexts(page)).toEqual([]);
+
+      await button(page, 'Push, Friday').click();
+      await expect(
+        page.getByRole('heading', { name: 'Push', level: 1 }),
+      ).toBeVisible();
+      await button(page, /Push move 1/).click();
+      await expect(page.getByRole('dialog')).toContainText('Target');
+      await button(page, 'Close').click();
+      const sent = captureWrite(page, '/api/workouts/session/start', null);
+      await button(page, 'Start workout').click();
+      expect(await sent).toEqual({ workoutPlanDayId: 'day-3' });
+    });
+
+    test(`a finished workout at ${viewport.width} is compared, saved and put away`, async ({
+      context,
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await openSignedIn(context, page, '/fitness/workout', {
+        responses: DONE_RESPONSES,
+      });
+      const results = page.getByRole('list', { name: 'Results' });
+      await expect(results).toContainText('+40 kg');
+      await expect(results).toContainText('−1 rep');
+      await expect(results).toContainText('+10 sec');
+      await expect(results).toContainText('Skipped');
+      await expect(results).toContainText('First time');
+      await expect(
+        page.getByText('76 kg more than last time, 2 of 3 improved'),
+      ).toBeVisible();
+      await expect(button(page, 'Save workout')).toBeInViewport({ ratio: 1 });
+      expect(await cutOffTexts(page)).toEqual([]);
+
+      // A set can still be corrected.
+      await results.getByRole('button', { name: /Dead Hang/ }).click();
+      await expect(button(page, /^Edit set 1, 30 sec/)).toBeVisible();
+      await button(page, 'Continue').click();
+
+      const session = DONE_RESPONSES['/api/workouts/session/session-1'] as object;
+      const ended = {
+        ...session,
+        status: 'completed',
+        endedAt: '2027-01-02T08:00:00Z',
+      };
+      await page.route('**/api/workouts/session/session-1', (route) =>
+        route.fulfill({ json: { success: true, data: ended } }),
+      );
+      const saved = captureWrite(page, '/api/workouts/session/end', ended);
+      await button(page, 'Save workout').click();
+      await saved;
+      await expect(page.getByText(/^Workout saved, 12 sets/)).toBeVisible();
+      await button(page, 'Done').click();
+      await expect(page.getByRole('region', { name: 'Start' })).toBeVisible();
+    });
+  }
+
   test('training can be left and picked up again', async ({
     context,
     page,
@@ -632,7 +715,6 @@ test.describe('phone', () => {
     await button(page, 'Close').click();
 
     await button(page, 'Leave this screen').click();
-    await expect(page.getByText('2.4 t last time')).toBeVisible();
     await button(page, 'Workout history').click();
     await expect(
       page.getByRole('dialog').getByText('Upper body'),

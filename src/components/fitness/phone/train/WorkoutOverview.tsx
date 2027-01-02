@@ -1,91 +1,100 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
-import { Dumbbell, Play } from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
+import ExercisePicture from '@/components/fitness/phone/train/ExercisePicture';
 import HowToSheet from '@/components/fitness/phone/train/HowToSheet';
-import { Hero, PhoneButton, SMALL_CLASS } from '@/components/phone/kit';
-import { describeTarget } from '@/lib/fitness/workout/training';
-import type { WorkoutExercise } from '@/lib/fitness/workout/types';
-import { formatVolume } from '@/lib/phoneFormat';
+import { SMALL_CLASS } from '@/components/phone/kit';
+import { setUnit } from '@/lib/fitness/workout/exercisePrescription';
+import {
+  describeSet,
+  describeTarget,
+  findLastSets,
+} from '@/lib/fitness/workout/training';
+import type {
+  WorkoutExercise,
+  WorkoutSession,
+  WorkoutSetLog,
+} from '@/lib/fitness/workout/types';
 
-/** Every exercise as a moving tile, and one button to start or go back to them. */
+/** More sets than this do not fit next to each other. */
+const MAX_SETS = 4;
+
+/** The exercises as large cards to swipe through, and the buttons below them. */
 export default function WorkoutOverview({
   exercises,
-  totalSets,
-  lastKg,
+  lastSession,
   isLive,
-  isStarting,
-  onStart,
   children,
 }: {
   exercises: WorkoutExercise[];
-  totalSets: number;
-  lastKg: number | null;
+  lastSession: WorkoutSession | null;
   /** The workout runs, and the user left its screen for a moment. */
   isLive: boolean;
-  isStarting: boolean;
-  onStart: () => unknown;
-  /** Under the exercises. */
-  children?: ReactNode;
+  /** The buttons, always in reach of the thumb. */
+  children: ReactNode;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const [shown, setShown] = useState(0);
+  const listRef = useRef<HTMLUListElement>(null);
   const open = exercises.find(({ id }) => id === openId);
-  const isWide = exercises.length > 4;
+
+  const followScroll = () => {
+    const list = listRef.current;
+    if (!list) return;
+    const middle = list.scrollLeft + list.clientWidth / 2;
+    const distances = Array.from(list.children, (card) =>
+      card instanceof HTMLElement
+        ? Math.abs(card.offsetLeft + card.offsetWidth / 2 - middle)
+        : Infinity,
+    );
+    setShown(distances.indexOf(Math.min(...distances)));
+  };
 
   return (
     <>
       <ul
+        ref={listRef}
         aria-label="Exercises"
-        className={`grid grid-cols-2 gap-2.5 md:gap-4 ${isWide ? 'md:grid-cols-3' : ''}`}
+        onScroll={followScroll}
+        className="relative -mx-5 flex min-h-[15rem] flex-1 snap-x snap-mandatory gap-2.5 overflow-x-auto px-5 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:-mx-10 md:gap-4 md:px-10 [&::-webkit-scrollbar]:hidden"
       >
-        {exercises.map((exercise, index) => {
-          // An odd one at the end takes the full width.
-          const isLast =
-            exercises.length % 2 === 1 && index === exercises.length - 1;
-          return (
-            <li
-              key={exercise.id}
-              className={isLast ? `col-span-2 ${isWide ? 'md:col-span-1' : ''}` : ''}
-            >
-              <ExerciseTile
-                exercise={exercise}
-                layout={!isLast ? 'tall' : isWide ? 'wide-phone' : 'wide'}
-                onOpen={() => setOpenId(exercise.id)}
-              />
-            </li>
-          );
-        })}
+        {exercises.map((exercise, index) => (
+          <li
+            key={exercise.id}
+            className={`flex shrink-0 snap-center ${
+              exercises.length > 1 ? 'w-[86%] md:w-[72%]' : 'w-full'
+            }`}
+          >
+            <ExerciseCard
+              exercise={exercise}
+              position={`${index + 1} of ${exercises.length}`}
+              lastSets={findLastSets(lastSession, exercise)}
+              isLive={isLive}
+              onOpen={() => setOpenId(exercise.id)}
+            />
+          </li>
+        ))}
       </ul>
 
-      {children}
+      {exercises.length > 1 ? (
+        <div aria-hidden className="flex justify-center gap-1.5 [@media(max-height:700px)]:hidden">
+          {exercises.map(({ id }, index) => (
+            <span
+              key={id}
+              className={`h-2 rounded-full bg-foreground transition-[width] motion-reduce:transition-none ${
+                index === shown ? 'w-6' : 'w-2 opacity-25'
+              }`}
+            />
+          ))}
+        </div>
+      ) : null}
 
-      {/* Stays in reach of the thumb while the tiles scroll. */}
-      <div className="sticky bottom-0 mt-auto">
-        <Hero tone="ink" label="Start" className="!p-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0 pl-2">
-              <p className="text-[15px] font-bold leading-5">
-                {exercises.length}{' '}
-                {exercises.length === 1 ? 'exercise' : 'exercises'}
-              </p>
-              <p className={`opacity-70 ${SMALL_CLASS}`}>
-                {totalSets} sets
-                {lastKg ? `, ${formatVolume(lastKg)} last time` : ''}
-              </p>
-            </div>
-            <PhoneButton
-              icon={Play}
-              className="shrink-0"
-              disabled={isStarting}
-              onClick={async () => {
-                await onStart();
-              }}
-            >
-              {isLive ? 'Back to it' : 'Start workout'}
-            </PhoneButton>
-          </div>
-        </Hero>
-      </div>
+      <section
+        aria-label="Start"
+        className="sticky bottom-0 flex gap-2.5 *:min-h-14 *:!rounded-[1.25rem]"
+      >
+        {children}
+      </section>
 
       {open ? (
         <HowToSheet exercise={open} onClose={() => setOpenId(null)} />
@@ -94,57 +103,79 @@ export default function WorkoutOverview({
   );
 }
 
-const LAYOUT = {
-  tall: { tile: 'flex-col', picture: 'w-full' },
-  wide: { tile: 'flex-row items-center', picture: 'w-32 md:w-48' },
-  'wide-phone': {
-    tile: 'max-md:items-center md:flex-col',
-    picture: 'w-32 md:w-full',
-  },
-};
-
-function ExerciseTile({
+function ExerciseCard({
   exercise,
-  layout,
+  position,
+  lastSets,
+  isLive,
   onOpen,
 }: {
   exercise: WorkoutExercise;
-  layout: keyof typeof LAYOUT;
+  position: string;
+  lastSets: WorkoutSetLog[];
+  isLive: boolean;
   onOpen: () => void;
 }) {
-  const [hasFailed, setHasFailed] = useState(false);
-  const { tile, picture } = LAYOUT[layout];
-  const pictureClass = `aspect-square shrink-0 rounded-2xl ${picture}`;
+  const unit = setUnit(exercise.targetReps);
+  const sets = isLive ? exercise.loggedSets : lastSets;
+  const hidden = sets.length - MAX_SETS;
   return (
     <button
       type="button"
       onClick={onOpen}
-      className={`flex h-full w-full gap-2.5 rounded-[1.375rem] bg-card p-2 text-left ${tile}`}
+      className="flex w-full min-w-0 flex-col rounded-[1.75rem] bg-card p-2.5 text-left"
     >
-      {exercise.imageUrl && !hasFailed ? (
-        // A plain image keeps the GIF moving.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={exercise.imageUrl}
-          alt=""
-          className={`bg-[#F4E7D4] object-cover ${pictureClass}`}
-          onError={() => setHasFailed(true)}
+      <span className="relative block min-h-20 w-full flex-1">
+        <ExercisePicture
+          exercise={exercise}
+          caption={exercise.muscleGroup}
+          className="absolute inset-0 rounded-[1.25rem]"
         />
-      ) : (
         <span
-          className={`grid place-items-center bg-pastel-lavender ${pictureClass}`}
+          className={`absolute left-2.5 top-2.5 rounded-full bg-inverse px-3 py-1 font-semibold text-inverse-foreground ${SMALL_CLASS}`}
         >
-          <Dumbbell className="size-9" aria-hidden />
+          {position}
         </span>
-      )}
-      <span className="min-w-0 px-1.5 pb-1.5">
-        <span className="line-clamp-2 text-[15px] font-semibold leading-5">
+      </span>
+      <span className="block w-full px-1.5 pb-1 pt-3">
+        <span className="line-clamp-2 text-lg font-bold leading-6 tracking-[-0.3px] md:text-2xl md:leading-8">
           {exercise.name}
         </span>
-        <span className={`mt-0.5 block text-muted-foreground ${SMALL_CLASS}`}>
+        <span className={`block text-muted-foreground ${SMALL_CLASS}`}>
           {/* Keeps the number and its unit on one line. */}
           {describeTarget(exercise).replace(/ kg$/, '\u00a0kg')}
         </span>
+        <span
+          className={`mt-2 block text-xs font-semibold leading-4 ${
+            sets.length ? '' : 'text-muted-foreground'
+          }`}
+        >
+          {isLive
+            ? exercise.skipped
+              ? 'Skipped'
+              : exercise.completed
+                ? 'Done'
+                : sets.length
+                  ? 'So far'
+                  : 'Not started'
+            : sets.length
+              ? 'Last time'
+              : 'No sets from last time'}
+        </span>
+        {sets.length ? (
+          <span className="mt-1.5 flex gap-1.5">
+            {sets.slice(0, MAX_SETS).map((set, index) => (
+              <span
+                key={set.id}
+                className="min-w-0 flex-1 whitespace-nowrap rounded-xl bg-muted py-1.5 text-center text-[13px] font-semibold leading-[18px]"
+              >
+                {index === MAX_SETS - 1 && hidden > 0
+                  ? `+${hidden + 1} more`
+                  : describeSet(set, unit)}
+              </span>
+            ))}
+          </span>
+        ) : null}
       </span>
     </button>
   );

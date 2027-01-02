@@ -12,14 +12,14 @@ import {
 } from 'lucide-react';
 import { FitnessPage, PageHeader } from '@/components/fitness/phone/page';
 import ExercisesSheet from '@/components/fitness/phone/train/ExercisesSheet';
-import LastTimeCard from '@/components/fitness/phone/train/LastTimeCard';
 import LiveSet from '@/components/fitness/phone/train/LiveSet';
+import PlanDays from '@/components/fitness/phone/train/PlanDays';
 import RestScreen, {
   RestLevel,
 } from '@/components/fitness/phone/train/RestScreen';
 import TrainScreen from '@/components/fitness/phone/train/TrainScreen';
 import WorkoutOverview from '@/components/fitness/phone/train/WorkoutOverview';
-import WorkoutSummary from '@/components/fitness/phone/train/WorkoutSummary';
+import WorkoutResult from '@/components/fitness/phone/train/WorkoutResult';
 import NewPlanSheet from '@/components/fitness/training/NewPlanSheet';
 import RestDay from '@/components/fitness/training/RestDay';
 import {
@@ -37,6 +37,7 @@ import { useLastWorkout } from '@/hooks/useLastWorkout';
 import type { useWorkoutExecution } from '@/hooks/useWorkoutExecution';
 import type { useWorkoutHistory } from '@/hooks/useWorkoutHistory';
 import {
+  findDoneThisWeek,
   findLastSets,
   isOpenExercise,
   pickExercise,
@@ -157,6 +158,7 @@ export default function PhoneWorkout({
     status === 'finished'
       ? null
       : pickExercise(exercises, workout.expandedExerciseId);
+  const doneIds = findDoneThisWeek(history.items);
   const totalSets = exercises.reduce((sum, item) => sum + item.targetSets, 0);
 
   const finishSheet =
@@ -217,12 +219,17 @@ export default function PhoneWorkout({
             ? `${workout.analytics.setsCompleted} of ${totalSets} sets, ${formatClock(workout.elapsedSeconds)}${
                 status === 'paused' ? ', paused' : ''
               }`
-            : [
-                today.focus,
-                today.estimatedMinutes
-                  ? `about ${today.estimatedMinutes} min`
-                  : null,
-              ]
+            : status === 'finished'
+              ? `Workout saved, ${workout.analytics.setsCompleted} sets in ${formatClock(workout.elapsedSeconds)}`
+              : [
+                  `${totalSets} sets`,
+                  today.estimatedMinutes
+                    ? `about ${today.estimatedMinutes} min`
+                    : null,
+                  lastTime.volumeKg
+                    ? `${formatVolume(lastTime.volumeKg)} last time`
+                    : null,
+                ]
                 .filter(Boolean)
                 .join(', ')
         }
@@ -262,40 +269,79 @@ export default function PhoneWorkout({
         />
       </PageHeader>
 
-      {shown ? (
-        <WorkoutOverview
-          exercises={exercises}
-          totalSets={totalSets}
-          lastKg={lastTime.volumeKg}
-          isLive={isLive}
-          isStarting={workout.isStarting}
-          onStart={async () => {
-            if (isLive || (await workout.start())) setIsAway(false);
-          }}
+      {!exercises.length ? (
+        <EmptyCard
+          icon={Dumbbell}
+          title="This workout has no exercises"
+          message="Make a new workout plan to get some."
         >
-          {isLive ? null : (
-            <PhoneButton
-              tone="card"
-              icon={RefreshCw}
-              debounce={false}
-              onClick={() => setSheet('plan')}
-            >
-              New workout plan
-            </PhoneButton>
-          )}
-        </WorkoutOverview>
-      ) : (
+          <PhoneButton
+            icon={Sparkles}
+            debounce={false}
+            onClick={() => setSheet('plan')}
+          >
+            New workout plan
+          </PhoneButton>
+        </EmptyCard>
+      ) : shown || status === 'idle' ? (
         <>
-          <WorkoutSummary
-            workout={workout}
-            onFinish={() => setSheet('finish')}
-          />
-          <LastTimeCard
-            lastKg={lastTime.volumeKg}
-            lastDate={lastTime.date}
-            todayKg={workout.analytics.volumeKg}
-          />
+          {!isLive && workout.schedule ? (
+            <PlanDays
+              schedule={workout.schedule}
+              shownId={today.id}
+              doneIds={doneIds}
+              onPick={workout.pickDay}
+            />
+          ) : null}
+          <WorkoutOverview
+            // Another workout starts at its first card.
+            key={today.id}
+            exercises={exercises}
+            lastSession={lastTime.session}
+            isLive={isLive}
+          >
+            {isLive ? null : (
+              <PhoneButton
+                tone="card"
+                icon={RefreshCw}
+                debounce={false}
+                onClick={() => setSheet('plan')}
+              >
+                New plan
+              </PhoneButton>
+            )}
+            <PhoneButton
+              icon={Play}
+              className="flex-1"
+              disabled={workout.isStarting}
+              onClick={async () => {
+                if (isLive || (await workout.start())) setIsAway(false);
+              }}
+            >
+              {isLive
+                ? 'Back to it'
+                : doneIds.has(today.id)
+                  ? 'Do it again'
+                  : 'Start workout'}
+            </PhoneButton>
+          </WorkoutOverview>
         </>
+      ) : (
+        <WorkoutResult
+          workout={workout}
+          lastSession={lastTime.session}
+          onSave={async () => {
+            if (await workout.finish()) onFinished();
+          }}
+          onDone={() => {
+            workout.putAway();
+            workout.pickDay(null);
+          }}
+          onOpenExercise={(id) => {
+            workout.setExpandedExerciseId(id);
+            setIsAway(false);
+          }}
+        />
       )}
 
       {finishSheet}
