@@ -467,6 +467,8 @@ html.theme-studio .text-accent:not(.bg-auth-panel *) {
     --field-plan: #c9d9f0;
     --field-progress: #c8e6d9;
     --field-lanes: 0.62;
+    /* Behind the rest timer of a workout. */
+    --rest-level: var(--accent);
   }
 
   html.theme-shades {
@@ -485,6 +487,8 @@ html.theme-studio .text-accent:not(.bg-auth-panel *) {
     --field-plan: #0c1930;
     --field-progress: #08211c;
     --field-lanes: 0.1;
+    /* Dark enough for the white time on it. */
+    --rest-level: color-mix(in srgb, var(--accent) 45%, black);
   }
 
   :root:has([data-fitness-field='today']:not([inert] *)) {

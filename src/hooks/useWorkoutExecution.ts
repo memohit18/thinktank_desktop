@@ -131,6 +131,7 @@ export function useWorkoutExecution() {
     async (
       exercise: WorkoutExercise,
       values: { reps: number; weight: number },
+      { rest = true }: { rest?: boolean } = {},
     ) => {
       if (!session.sessionId) {
         showToast('Start the workout before logging sets.', 'error');
@@ -145,7 +146,7 @@ export function useWorkoutExecution() {
           setNumber: exercise.loggedSets.length + 1,
           restSeconds: exercise.restSeconds,
         }).unwrap();
-        if (exercise.restSeconds > 0) {
+        if (rest && exercise.restSeconds > 0) {
           startRest(exercise.restSeconds);
         }
         setActiveExerciseId(exercise.id);

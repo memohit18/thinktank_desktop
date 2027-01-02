@@ -112,6 +112,8 @@ const TONE_CLASS = {
   outline: 'border border-input bg-card text-foreground',
   /** For buttons on an ink hero. */
   onInk: 'bg-inverse-foreground/10 text-inverse-foreground',
+  /** A button in the colors of an ink hero, whatever it sits on. */
+  inkCard: 'bg-inverse text-inverse-foreground',
   danger: 'bg-difficulty-hard-bg text-difficulty-hard-text',
   plain: 'text-foreground',
 };

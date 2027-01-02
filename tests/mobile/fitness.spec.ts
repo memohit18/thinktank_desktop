@@ -27,7 +27,6 @@ test.describe('phone', () => {
   for (const [path, text] of [
     ['dashboard', 'Snack is next'],
     ['meals', 'Add a meal you ate'],
-    ['workout', 'Set 2 of 3'],
     ['diet', 'Weekly plan'],
     ['progress', 'Add progress'],
     ['progress?view=photos', 'Add this week'],
@@ -246,7 +245,37 @@ test.describe('phone', () => {
     expect(new URL((await request).url()).pathname).toMatch(/\/complete$/);
   });
 
-  test('training logs a set with the steppers, then rests', async ({
+  for (const [name, viewport] of [
+    ['small phone', SMALL_PHONE],
+    ['phone', PHONE],
+    ['tablet', { width: 820, height: 1180 }],
+  ] as const) {
+    test(`training fills a ${name} and keeps its button in view`, async ({
+      context,
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await openSignedIn(context, page, '/fitness/workout', {
+        responses: {
+          ...FITNESS_RESPONSES,
+          '/api/workouts/exercises/ex-2/set': { id: 'ex-2-set-2' },
+        },
+      });
+      const sideways = () =>
+        page
+          .locator('[data-phone-fullscreen] > .overflow-y-auto')
+          .evaluate((el) => el.scrollWidth - el.clientWidth);
+      await expect(button(page, 'Log 40 kg × 10')).toBeInViewport({ ratio: 1 });
+      await expect(button(page, 'More weight')).toBeInViewport({ ratio: 1 });
+      await expect(bottomNav(page)).toBeHidden();
+      expect(await sideways()).toBe(0);
+      await button(page, 'Log 40 kg × 10').click();
+      await expect(button(page, 'Start set 2')).toBeInViewport({ ratio: 1 });
+      expect(await sideways()).toBe(0);
+    });
+  }
+
+  test('training logs a set with the buttons, then rests', async ({
     context,
     page,
   }) => {
@@ -258,20 +287,77 @@ test.describe('phone', () => {
     });
     const player = page.getByRole('region', { name: 'Current exercise' });
     await expect(player).toContainText('Incline dumbbell press');
+    await expect(player).toContainText('Set 2 of 3');
     await button(page, 'More weight').click();
     await button(page, 'Less reps').click();
     const sent = page.waitForRequest(
       (item) => item.method() === 'POST' && item.url().endsWith('/ex-2/set'),
     );
-    await button(page, 'Log set 2').click();
+    await button(page, 'Log 42.5 kg × 9').click();
     expect((await sent).postDataJSON()).toMatchObject({ weight: 42.5, reps: 9 });
 
     const rest = page.getByRole('region', { name: 'Rest' });
     await expect(rest).toContainText(/1:(30|2\d)/);
     await button(page, 'Add 15 s').click();
     await expect(rest).toContainText(/1:(4\d|3\d)/);
-    await button(page, 'Skip rest').click();
+    await button(page, /^Start set/).click();
     await expect(button(page, 'More weight')).toBeVisible();
+  });
+
+  test('training sets the weight by dragging or typing', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/workout', {
+      responses: FITNESS_RESPONSES,
+    });
+    const weight = page.getByLabel('Weight in kg');
+    await expect(weight).toHaveValue('40');
+    const ruler = (await page.locator('[data-ruler]').first().boundingBox())!;
+    const x = ruler.x + ruler.width / 2;
+    const y = ruler.y + ruler.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 42, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(weight).toHaveValue('47.5');
+
+    // A weight between two lines stays as typed.
+    await weight.fill('41.3');
+    await page.waitForTimeout(400);
+    await expect(weight).toHaveValue('41.3');
+    await expect(button(page, 'Log 41.3 kg × 10')).toBeVisible();
+  });
+
+  test('training keeps hold of the ruler when a finger pauses', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/workout', {
+      responses: FITNESS_RESPONSES,
+    });
+    const weight = page.getByLabel('Weight in kg');
+    await expect(weight).toHaveValue('40');
+    const ruler = (await page.locator('[data-ruler]').first().boundingBox())!;
+    const x = ruler.x + ruler.width / 2;
+    const y = ruler.y + ruler.height / 2;
+    // Real touches, so that the browser does the scrolling.
+    const client = await context.newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', by = 0) =>
+      client.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x: x - by, y }],
+      });
+    await touch('touchStart');
+    for (const by of [15, 30, 45, 60]) await touch('touchMove', by);
+    await expect(weight).not.toHaveValue('40');
+    await page.waitForTimeout(500);
+    const atPause = Number(await weight.inputValue());
+    for (const by of [75, 90, 105, 120]) await touch('touchMove', by);
+    await touch('touchEnd');
+    await expect
+      .poll(async () => Number(await weight.inputValue()))
+      .toBeGreaterThan(atPause + 5);
   });
 
   test('training moves between exercises and corrects a set', async ({
@@ -285,11 +371,15 @@ test.describe('phone', () => {
       },
     });
     const player = page.getByRole('region', { name: 'Current exercise' });
+    await button(page, 'All exercises').click();
     await button(page, /^Bench press/).click();
     await expect(player).toContainText('Done');
 
-    await button(page, 'Edit set 2, 40 kg × 10').click();
-    await page.getByLabel('Reps', { exact: true }).fill('12');
+    await button(page, 'Edit set 2, 40 × 10, Done').click();
+    await page
+      .getByRole('dialog')
+      .getByLabel('Reps', { exact: true })
+      .fill('12');
     const change = page.waitForRequest((item) =>
       item.url().endsWith('/ex-1/set/ex-1-set-2'),
     );
@@ -299,8 +389,72 @@ test.describe('phone', () => {
 
     await button(page, 'Next exercise').click();
     await expect(player).toContainText('Incline dumbbell press');
+    await button(page, 'All exercises').click();
     await button(page, 'Exercise done').click();
+    const rest = page.getByRole('region', { name: 'Rest' });
+    await expect(rest).toContainText('Cable fly');
+    await button(page, 'Start set 1').click();
     await expect(player).toContainText('Cable fly');
+  });
+
+  test('training rests once after the last set of an exercise', async ({
+    context,
+    page,
+  }) => {
+    const day = FITNESS_RESPONSES['/api/workouts/today'] as {
+      exercises: { id: string; loggedSets: { id: string }[] }[];
+    };
+    const twoSets = day.exercises.map((item) =>
+      item.id === 'ex-2'
+        ? {
+            ...item,
+            loggedSets: [1, 2, 3].map((number) => ({
+              ...item.loggedSets[0],
+              id: `ex-2-set-${number}`,
+              setNumber: number,
+            })),
+          }
+        : item,
+    );
+    const session = FITNESS_RESPONSES['/api/workouts/session/active'] as object;
+    await openSignedIn(context, page, '/fitness/workout', {
+      responses: {
+        ...FITNESS_RESPONSES,
+        '/api/workouts/today': { ...day, exercises: twoSets },
+        '/api/workouts/session/active': { ...session, exercises: twoSets },
+        '/api/workouts/session/session-1': { ...session, exercises: twoSets },
+        '/api/workouts/exercises/ex-2/complete': { id: 'ex-2' },
+      },
+    });
+    const player = page.getByRole('region', { name: 'Current exercise' });
+    await expect(player).toContainText('All sets logged');
+    await button(page, 'Extra set').click();
+    await expect(button(page, 'Log 40 kg × 10')).toBeVisible();
+    await page.reload();
+    await button(page, 'Next exercise').click();
+    await expect(page.getByRole('region', { name: 'Rest' })).toContainText(
+      'Next: set 1 of 3',
+    );
+  });
+
+  test('training can be left and picked up again', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/workout', {
+      responses: FITNESS_RESPONSES,
+    });
+    await button(page, 'Leave this screen').click();
+    await expect(bottomNav(page)).toBeVisible();
+    await button(page, 'Back to it').click();
+    await expect(bottomNav(page)).toBeHidden();
+    await expect(button(page, 'Log 40 kg × 10')).toBeVisible();
+
+    await button(page, 'All exercises').click();
+    await button(page, 'Finish workout').click();
+    await expect(
+      page.getByRole('dialog', { name: 'Finish workout?' }),
+    ).toBeVisible();
   });
 
   test('training shows how to do an exercise and last time', async ({
@@ -310,21 +464,58 @@ test.describe('phone', () => {
     await page.route('https://cdn.algoarena.co.in/**', (route) =>
       route.fulfill({ path: 'public/fitness/goals/fat-loss.jpg' }),
     );
+    const set = (number: number, weightKg: number, reps: number) => ({
+      id: `old-${number}`,
+      setNumber: number,
+      weightKg,
+      reps,
+      completed: true,
+    });
     await openSignedIn(context, page, '/fitness/workout', {
       responses: {
         ...FITNESS_RESPONSES,
         '/api/workouts/sessions/history': {
           items: [
-            { id: 's1', label: 'Upper body', date: '2026-12-20', volumeKg: 2400 },
+            {
+              id: 's1',
+              status: 'completed',
+              completedAt: '2026-12-20T08:00:00Z',
+              workoutPlanDay: { id: 'day-1', dayNumber: 1, title: 'Upper body' },
+            },
+          ],
+        },
+        '/api/workouts/session/s1': {
+          sessionId: 's1',
+          status: 'completed',
+          completedAt: '2026-12-20T08:00:00Z',
+          volumeKg: 2400,
+          exercises: [
+            {
+              id: 'ex-2',
+              name: 'Incline dumbbell press',
+              sets: 3,
+              reps: '8-10',
+              loggedSets: [set(1, 37.5, 10), set(2, 37.5, 9), set(3, 35, 8)],
+            },
           ],
         },
       },
     });
-    await expect(page.getByText('Against last time')).toBeVisible();
-    await expect(page.getByText('2.4 t')).toBeVisible();
+    const sets = page.getByRole('list', { name: 'Sets' });
+    await expect(sets).toContainText('Beat last time');
+    await expect(sets).toContainText('Last 37.5 × 9');
+    await expect(sets).toContainText('Last 35 × 8');
     await button(page, 'See how to do Incline dumbbell press').click();
     await expect(
       page.getByRole('img', { name: 'Incline dumbbell press movement' }),
+    ).toBeVisible();
+    await button(page, 'Close').click();
+
+    await button(page, 'Leave this screen').click();
+    await expect(page.getByText('2.4 t last time')).toBeVisible();
+    await button(page, 'Workout history').click();
+    await expect(
+      page.getByRole('dialog').getByText('Upper body'),
     ).toBeVisible();
   });
 

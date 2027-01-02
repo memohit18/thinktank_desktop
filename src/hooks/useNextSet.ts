@@ -5,7 +5,10 @@ import {
   isDurationPrescription,
   parseDurationMinutes,
 } from '@/lib/fitness/workout/exercisePrescription';
-import type { WorkoutExercise } from '@/lib/fitness/workout/types';
+import type {
+  WorkoutExercise,
+  WorkoutSetLog,
+} from '@/lib/fitness/workout/types';
 
 /** Targets can be ranges ("8-12"), which a number input cannot hold. */
 function initialReps(target?: string | number | null, last?: number | null) {
@@ -13,18 +16,27 @@ function initialReps(target?: string | number | null, last?: number | null) {
   return String(target ?? '').match(/\d+/)?.[0] ?? '10';
 }
 
-/** Form values for the next set, starting from the last set or the target. */
-export function useNextSet(exercise: WorkoutExercise) {
+/**
+ * Form values for the next set, starting from the set just logged, then from
+ * `previous` (the same workout last time), then from the target.
+ */
+export function useNextSet(
+  exercise: WorkoutExercise,
+  previous?: WorkoutSetLog,
+) {
   const durationBased = isDurationPrescription(exercise.targetReps);
-  const lastSet = exercise.loggedSets[exercise.loggedSets.length - 1];
-  const [reps, setReps] = useState(
-    durationBased
+  const lastSet =
+    exercise.loggedSets[exercise.loggedSets.length - 1] ?? previous;
+  // Null until the user changes them, so a late `previous` still shows.
+  const [ownReps, setReps] = useState<string | null>(null);
+  const [ownWeight, setWeight] = useState<string | null>(null);
+  const reps =
+    ownReps ??
+    (durationBased
       ? String(parseDurationMinutes(exercise.targetReps))
-      : initialReps(exercise.targetReps, lastSet?.reps),
-  );
-  const [weight, setWeight] = useState(
-    String(lastSet?.weightKg ?? exercise.targetWeightKg ?? ''),
-  );
+      : initialReps(exercise.targetReps, lastSet?.reps));
+  const weight =
+    ownWeight ?? String(lastSet?.weightKg ?? exercise.targetWeightKg ?? '');
 
   return {
     durationBased,

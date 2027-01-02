@@ -3,6 +3,8 @@ import type {
   WorkoutDay,
   WorkoutExercise,
   WorkoutHistoryItem,
+  WorkoutSession,
+  WorkoutSetLog,
 } from '@/lib/fitness/workout/types';
 
 export const isOpenExercise = (exercise: WorkoutExercise) =>
@@ -36,7 +38,7 @@ export function stepValue(value: string, step: number, min = 0) {
   return String(Number(next.toFixed(2)));
 }
 
-/** Newest finished session of the same workout. Only totals are available. */
+/** Newest finished session of the same workout. */
 export function findLastTime(
   history: WorkoutHistoryItem[],
   today: WorkoutDay,
@@ -45,15 +47,48 @@ export function findLastTime(
   const name = (item: { label?: string | null; focus?: string | null }) =>
     (item.label || item.focus || '').trim().toLowerCase();
   const wanted = name(today);
-  if (!wanted) return null;
   return (
     history
       .filter(
         (item) =>
-          name(item) === wanted &&
-          (item.volumeKg ?? 0) > 0 &&
+          (item.workoutPlanDayId === today.id ||
+            (wanted !== '' && name(item) === wanted)) &&
+          item.status !== 'skipped' &&
+          // The list of sessions has no volume, so only a known 0 rules one out.
+          item.volumeKg !== 0 &&
           (!sessionId || (item.sessionId !== sessionId && item.id !== sessionId)),
       )
       .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))[0] ?? null
   );
+}
+
+/** The sets of one exercise in an earlier session. A new plan has new ids. */
+export function findLastSets(
+  session: WorkoutSession | null | undefined,
+  exercise: WorkoutExercise,
+): WorkoutSetLog[] {
+  const name = (value: string) => value.trim().toLowerCase();
+  const exercises = session?.exercises ?? [];
+  const match =
+    exercises.find(({ id }) => id === exercise.id) ??
+    exercises.find((item) => name(item.name) === name(exercise.name));
+  return match?.loggedSets ?? [];
+}
+
+/** "40 × 10", "10 reps" without a weight, or "20 min". */
+export function describeSet(
+  set: Pick<WorkoutSetLog, 'reps' | 'weightKg'>,
+  durationBased = false,
+) {
+  const count = set.reps ?? '–';
+  if (durationBased) return `${count} min`;
+  return set.weightKg ? `${set.weightKg} × ${count}` : `${count} reps`;
+}
+
+/** More weight lifted than in the same set last time, or more reps without weight. */
+export function beatsLastSet(set: WorkoutSetLog, last?: WorkoutSetLog) {
+  if (!last) return false;
+  const lifted = (item: WorkoutSetLog) => (item.weightKg ?? 0) * (item.reps ?? 0);
+  if (!set.weightKg && !last.weightKg) return (set.reps ?? 0) > (last.reps ?? 0);
+  return lifted(set) > lifted(last);
 }

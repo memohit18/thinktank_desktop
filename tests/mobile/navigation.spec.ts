@@ -81,6 +81,10 @@ test.describe('phone', () => {
       const link = bottomNav(page).getByRole('link', { name: label });
       await link.click();
       await expect(page).toHaveURL(path);
+      if (label === 'Train') {
+        // The running workout covers the bars until it is left.
+        await page.getByRole('button', { name: 'Leave this screen' }).click();
+      }
       await expect(link).toHaveAttribute('aria-current', 'page');
       await expect(page.locator('[data-app-bar]')).toContainText(label);
     }

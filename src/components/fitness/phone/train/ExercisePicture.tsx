@@ -1,0 +1,42 @@
+'use client';
+
+import { useState } from 'react';
+import { Dumbbell } from 'lucide-react';
+import type { WorkoutExercise } from '@/lib/fitness/workout/types';
+
+/**
+ * The movement, always whole. Its sides fade into the frame, since the pictures
+ * have backdrops of slightly different colors. Give it the exercise id as key,
+ * so that one missing picture does not hide the next.
+ */
+export default function ExercisePicture({
+  exercise,
+  className = '',
+}: {
+  exercise: WorkoutExercise;
+  className?: string;
+}) {
+  const [hasFailed, setHasFailed] = useState(false);
+  if (!exercise.imageUrl || hasFailed) {
+    return (
+      <span
+        aria-hidden
+        className={`grid place-items-center bg-[#EEDDC6] text-[#1A1C22] ${className}`}
+      >
+        <Dumbbell className="size-10" />
+      </span>
+    );
+  }
+  return (
+    <span className={`block overflow-hidden bg-[#EEDDC6] ${className}`}>
+      {/* A plain image keeps the GIF moving. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={exercise.imageUrl}
+        alt=""
+        className="mx-auto aspect-square h-full max-w-full object-contain [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]"
+        onError={() => setHasFailed(true)}
+      />
+    </span>
+  );
+}

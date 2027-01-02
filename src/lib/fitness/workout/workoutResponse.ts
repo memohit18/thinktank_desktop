@@ -462,10 +462,15 @@ function normalizeHistoryItem(raw: unknown): WorkoutHistoryItem | null {
   const record = raw as Record<string, unknown>;
   const id = readString(record.id ?? record.sessionId);
   if (!id) return null;
+  // The API puts the name of the workout on the plan day it belongs to.
+  const day = (record.workoutPlanDay ?? {}) as Record<string, unknown>;
   return {
     id,
     sessionId: readString(record.sessionId ?? record.id) || null,
-    label: readString(record.label ?? record.name ?? record.title) || null,
+    workoutPlanDayId: readString(record.workoutPlanDayId ?? day.id) || null,
+    label:
+      readString(record.label ?? record.name ?? record.title ?? day.title) ||
+      null,
     focus: readString(record.focus ?? record.muscleGroup) || null,
     date: readString(record.date ?? record.completedAt ?? record.createdAt) || null,
     durationMinutes: readNullableNumber(record.durationMinutes ?? record.duration),

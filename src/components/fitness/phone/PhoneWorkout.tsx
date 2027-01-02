@@ -3,10 +3,15 @@
 import { useState } from 'react';
 import { Dumbbell, History, Pause, Play, Sparkles } from 'lucide-react';
 import { FitnessPage, PageHeader } from '@/components/fitness/phone/page';
-import ExerciseStrip from '@/components/fitness/phone/train/ExerciseStrip';
+import ExercisesSheet from '@/components/fitness/phone/train/ExercisesSheet';
 import LastTimeCard from '@/components/fitness/phone/train/LastTimeCard';
-import SetPlayer from '@/components/fitness/phone/train/SetPlayer';
+import LiveSet from '@/components/fitness/phone/train/LiveSet';
+import RestScreen, {
+  RestLevel,
+} from '@/components/fitness/phone/train/RestScreen';
+import TrainScreen from '@/components/fitness/phone/train/TrainScreen';
 import WorkoutOverview from '@/components/fitness/phone/train/WorkoutOverview';
+import WorkoutSummary from '@/components/fitness/phone/train/WorkoutSummary';
 import {
   EmptyCard,
   IconTile,
@@ -18,9 +23,14 @@ import {
   Stats,
 } from '@/components/phone/kit';
 import PhoneSheet from '@/components/phone/PhoneSheet';
+import { useLastWorkout } from '@/hooks/useLastWorkout';
 import type { useWorkoutExecution } from '@/hooks/useWorkoutExecution';
 import type { useWorkoutHistory } from '@/hooks/useWorkoutHistory';
-import { findLastTime, pickExercise } from '@/lib/fitness/workout/training';
+import {
+  findLastSets,
+  isOpenExercise,
+  pickExercise,
+} from '@/lib/fitness/workout/training';
 import { formatClock, formatDay, formatVolume } from '@/lib/phoneFormat';
 
 type Workout = ReturnType<typeof useWorkoutExecution>;
@@ -37,8 +47,13 @@ export default function PhoneWorkout({
   history,
   onFinished,
 }: PhoneWorkoutProps) {
-  const [sheet, setSheet] = useState<'finish' | 'history' | null>(null);
+  const [sheet, setSheet] = useState<
+    'exercises' | 'finish' | 'history' | null
+  >(null);
+  /** The user left the full-screen workout to use the rest of the app. */
+  const [isAway, setIsAway] = useState(false);
   const { today, exercises } = workout;
+  const lastTime = useLastWorkout(history.items, today, workout.sessionId);
 
   if (!today) {
     return (
@@ -92,7 +107,52 @@ export default function PhoneWorkout({
       ? null
       : pickExercise(exercises, workout.expandedExerciseId);
   const totalSets = exercises.reduce((sum, item) => sum + item.targetSets, 0);
-  const lastTime = findLastTime(history.items, today, workout.sessionId);
+
+  const finishSheet =
+    sheet === 'finish' ? (
+      <FinishSheet
+        workout={workout}
+        onClose={() => setSheet(null)}
+        onFinished={() => {
+          setSheet(null);
+          onFinished();
+        }}
+      />
+    ) : null;
+
+  if (isLive && shown && !isAway) {
+    const lastSets = findLastSets(lastTime.session, shown);
+    const isResting = workout.restSecondsLeft > 0 && isOpenExercise(shown);
+    return (
+      <TrainScreen
+        workout={workout}
+        shownId={shown.id}
+        behind={isResting ? <RestLevel workout={workout} /> : null}
+        onLeave={() => setIsAway(true)}
+        onOpenExercises={() => setSheet('exercises')}
+      >
+        {isResting ? (
+          <RestScreen workout={workout} exercise={shown} lastSets={lastSets} />
+        ) : (
+          <LiveSet
+            key={shown.id}
+            workout={workout}
+            exercise={shown}
+            lastSets={lastSets}
+          />
+        )}
+        {sheet === 'exercises' ? (
+          <ExercisesSheet
+            workout={workout}
+            exercise={shown}
+            onClose={() => setSheet(null)}
+            onFinish={() => setSheet('finish')}
+          />
+        ) : null}
+        {finishSheet}
+      </TrainScreen>
+    );
+  }
 
   return (
     <FitnessPage fill>
@@ -142,46 +202,32 @@ export default function PhoneWorkout({
         />
       </PageHeader>
 
-      {status === 'idle' && shown ? (
+      {shown ? (
         <WorkoutOverview
           exercises={exercises}
           totalSets={totalSets}
-          lastKg={lastTime?.volumeKg ?? null}
+          lastKg={lastTime.volumeKg}
+          isLive={isLive}
           isStarting={workout.isStarting}
-          onStart={workout.start}
+          onStart={async () => {
+            if (isLive || (await workout.start())) setIsAway(false);
+          }}
         />
       ) : (
         <>
-          {isLive && exercises.length ? (
-            <ExerciseStrip
-              exercises={exercises}
-              shownId={shown?.id ?? null}
-              onPick={workout.setExpandedExerciseId}
-            />
-          ) : null}
-          <SetPlayer
+          <WorkoutSummary
             workout={workout}
-            exercise={shown}
             onFinish={() => setSheet('finish')}
           />
           <LastTimeCard
-            lastKg={lastTime?.volumeKg ?? null}
-            lastDate={lastTime?.date}
+            lastKg={lastTime.volumeKg}
+            lastDate={lastTime.date}
             todayKg={workout.analytics.volumeKg}
           />
         </>
       )}
 
-      {sheet === 'finish' ? (
-        <FinishSheet
-          workout={workout}
-          onClose={() => setSheet(null)}
-          onFinished={() => {
-            setSheet(null);
-            onFinished();
-          }}
-        />
-      ) : null}
+      {finishSheet}
 
       {sheet === 'history' ? (
         <HistorySheet history={history} onClose={() => setSheet(null)} />

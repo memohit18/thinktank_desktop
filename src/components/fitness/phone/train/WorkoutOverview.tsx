@@ -8,19 +8,22 @@ import { describeTarget } from '@/lib/fitness/workout/training';
 import type { WorkoutExercise } from '@/lib/fitness/workout/types';
 import { formatVolume } from '@/lib/phoneFormat';
 
-/** Before the start: every exercise as a moving tile, and one button. */
+/** Every exercise as a moving tile, and one button to start or go back to them. */
 export default function WorkoutOverview({
   exercises,
   totalSets,
   lastKg,
+  isLive,
   isStarting,
   onStart,
 }: {
   exercises: WorkoutExercise[];
   totalSets: number;
   lastKg: number | null;
+  /** The workout runs, and the user left its screen for a moment. */
+  isLive: boolean;
   isStarting: boolean;
-  onStart: () => Promise<unknown>;
+  onStart: () => unknown;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const open = exercises.find(({ id }) => id === openId);
@@ -73,7 +76,7 @@ export default function WorkoutOverview({
                 await onStart();
               }}
             >
-              Start workout
+              {isLive ? 'Back to it' : 'Start workout'}
             </PhoneButton>
           </div>
         </Hero>

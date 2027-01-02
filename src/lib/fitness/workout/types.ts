@@ -86,6 +86,7 @@ export type WorkoutAnalytics = {
 export type WorkoutHistoryItem = {
   id: string;
   sessionId?: string | null;
+  workoutPlanDayId?: string | null;
   label?: string | null;
   focus?: string | null;
   date?: string | null;

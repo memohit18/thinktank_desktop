@@ -120,7 +120,8 @@ export const workoutApi = apiSlice.injectEndpoints({
         if (isFitnessErrorEnvelope(result.data)) return { data: null };
         return { data: unwrapWorkoutSession(result.data) };
       },
-      providesTags: ['Workout'],
+      // A finished session no longer changes, so logging a set need not reload it.
+      providesTags: (session) => (session?.endedAt ? [] : ['Workout']),
       ...workoutQueryOptions,
     }),
     generateWorkoutPlan: builder.mutation<ActiveWorkoutPlan | null, void>({

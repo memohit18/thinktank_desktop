@@ -3,38 +3,38 @@
 import { Field, PhoneButton } from '@/components/phone/kit';
 import PhoneSheet from '@/components/phone/PhoneSheet';
 import { useSetEditor } from '@/hooks/useSetEditor';
+import { describeSet } from '@/lib/fitness/workout/training';
 import type { WorkoutSetLog } from '@/lib/fitness/workout/types';
 
 /** A logged set. Tapping it opens a sheet to correct it. */
 export default function LoggedSetChip({
   set,
+  note,
   exerciseId,
   durationBased,
   disabled,
 }: {
   set: WorkoutSetLog;
+  /** How it went, e.g. "Done". */
+  note: string;
   exerciseId: string;
   durationBased: boolean;
   disabled: boolean;
 }) {
   const editor = useSetEditor({ set, exerciseId, durationBased, disabled });
-  const reps = set.reps ?? '–';
-  const text = durationBased
-    ? `${reps} min`
-    : set.weightKg
-      ? `${set.weightKg} kg × ${reps}`
-      : `${reps} reps`;
+  const text = describeSet(set, durationBased);
 
   return (
-    <li className="flex flex-1">
+    <li className="flex min-w-[6.25rem] flex-1">
       <button
         type="button"
         disabled={!editor.canEdit}
-        aria-label={`Edit ${editor.label.toLowerCase()}, ${text}`}
+        aria-label={`Edit ${editor.label.toLowerCase()}, ${text}, ${note}`}
         onClick={editor.startEditing}
-        className="min-h-10 w-full whitespace-nowrap rounded-xl bg-accent px-2.5 text-[13px] font-semibold text-accent-foreground disabled:cursor-default"
+        className="flex min-h-[54px] w-full flex-col items-center justify-center whitespace-nowrap rounded-2xl bg-accent px-2 text-accent-foreground disabled:cursor-default"
       >
-        {text}
+        <span className="text-sm font-semibold leading-[18px]">{text}</span>
+        <span className="text-xs leading-4">{note}</span>
       </button>
 
       {editor.editing ? (
