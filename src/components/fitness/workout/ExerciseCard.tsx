@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeftRight, Check, ChevronDown, SkipForward } from 'lucide-react';
 import LoggedSetRow from '@/components/fitness/workout/LoggedSetRow';
 import SetLogger from '@/components/fitness/workout/SetLogger';
+import ExerciseSteps from '@/components/fitness/training/ExerciseSteps';
 import SwapSheet from '@/components/fitness/training/SwapSheet';
 import { canSwap } from '@/lib/fitness/workout/training';
 import {
@@ -108,6 +109,7 @@ export default function ExerciseCard({
 
       {expanded ? (
         <div className="space-y-3 border-t border-border px-4 py-3">
+          <ExerciseSteps name={exercise.name} />
           {!exercise.completed && !exercise.skipped ? (
             <>
               <SetLogger

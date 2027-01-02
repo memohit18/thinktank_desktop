@@ -2,6 +2,7 @@ import {
   isFitnessErrorEnvelope,
   unwrapFitnessData,
 } from '@/lib/fitness/fitnessResponse';
+import { exerciseKey } from '@/lib/fitness/workout/exerciseSteps';
 import type {
   TodayWorkout,
   ActiveWorkoutPlan,
@@ -47,6 +48,11 @@ const LOCKED_MOVEMENT_GIFS: Record<string, string> = {
     'https://cdn.algoarena.co.in/catalog/workout-gifs/v9/triceps-pushdowns.gif',
 };
 
+/** Clips that show a wrong movement, until there are better ones. */
+const WRONG_CLIPS = new Set(
+  ['Calf Raises', 'Plank', 'Barbell Squats'].map(exerciseKey),
+);
+
 function movementGifUrl(name?: string | null) {
   const key = (name ?? '').trim().toLowerCase();
   if (!key) return null;
@@ -56,7 +62,10 @@ function movementGifUrl(name?: string | null) {
 }
 
 function resolveExerciseImageUrl(name: string, remoteUrl: string | null) {
-  if (remoteUrl && !remoteUrl.includes('/catalog/workout-gifs/')) return remoteUrl;
+  // The server knows which exercises have a clip. A guessed link would be dead.
+  if (!remoteUrl) return null;
+  if (!remoteUrl.includes('/catalog/workout-gifs/')) return remoteUrl;
+  if (WRONG_CLIPS.has(exerciseKey(name))) return null;
   return movementGifUrl(name) ?? remoteUrl;
 }
 

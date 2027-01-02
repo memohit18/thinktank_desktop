@@ -632,6 +632,70 @@ test.describe('phone', () => {
     await expect(sheet).toBeHidden();
   });
 
+  /** Today's workout with these exercises, as the server sends them. */
+  const withExercises = (...items: [name: string, imageUrl: string | null][]) => {
+    const today = BEFORE_RESPONSES['/api/workouts/today'] as {
+      workoutPlanDay: object;
+    };
+    return {
+      ...BEFORE_RESPONSES,
+      '/api/workouts/today': {
+        ...today,
+        workoutPlanDay: {
+          ...today.workoutPlanDay,
+          exercises: items.map(([name, imageUrl], index) => ({
+            id: `how-${index}`,
+            name,
+            imageUrl,
+            sets: 3,
+            reps: '10-15',
+            restSeconds: 60,
+            sortOrder: index,
+          })),
+        },
+      },
+    };
+  };
+
+  for (const viewport of [SMALL_PHONE, PHONE, { width: 820, height: 1180 }]) {
+    test(`every exercise explains itself at ${viewport.width}, also without a clip`, async ({
+      context,
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      const clips = 'https://cdn.algoarena.co.in/catalog/workout-gifs/v2';
+      const asked: string[] = [];
+      await page.route(`${clips}/**`, (route) => {
+        asked.push(route.request().url());
+        return route.fulfill({ status: 404 });
+      });
+      await openSignedIn(context, page, '/fitness/workout', {
+        responses: withExercises(
+          ['Jump Squats', null],
+          ['Calf Raises', `${clips}/calf-raises.gif`],
+          ['Pull Ups', `${clips}/pull-ups.gif`],
+        ),
+      });
+      for (const [name, step] of [
+        ['Jump Squats', 'Jump straight up'],
+        ['Calf Raises', 'Your toes stay on the floor'],
+        // Its clip does not load.
+        ['Pull Ups', 'until your chin is above the bar'],
+      ]) {
+        await button(page, new RegExp(`of 3 ${name}`)).click();
+        const sheet = page.getByRole('dialog', { name });
+        await expect(
+          sheet.getByRole('list', { name: `How to do ${name}` }),
+        ).toContainText(step);
+        await expect(sheet.locator('img')).toHaveCount(0);
+        expect(await cutOffTexts(page)).toEqual([]);
+        await sheet.getByRole('button', { name: 'Close' }).click();
+      }
+      // No guessed link, and not the clip with the wrong movement.
+      expect([...new Set(asked)]).toEqual([`${clips}/pull-ups.gif`]);
+    });
+  }
+
   /** A server with a plan in which one exercise can be swapped. */
   function swapServer(base: Record<string, unknown>, itemId: string) {
     let isSwapped = false;

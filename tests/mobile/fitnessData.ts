@@ -94,7 +94,11 @@ const exercise = (id: string, name: string, done: number, order: number) => ({
 
 const exercises = [
   exercise('ex-1', 'Bench press', 3, 1),
-  exercise('ex-2', 'Incline dumbbell press', 1, 2),
+  {
+    ...exercise('ex-2', 'Incline dumbbell press', 1, 2),
+    imageUrl:
+      'https://cdn.algoarena.co.in/catalog/workout-gifs/v9/incline-dumbbell-press.gif',
+  },
   exercise('ex-3', 'Cable fly', 0, 3),
 ];
 
