@@ -20,7 +20,12 @@ const PHONE_LABELS = {
   recovery: 'Recovery days',
 };
 
-export default function ProcessingStep() {
+type ProcessingStepProps = {
+  /** A new workout plan is being made too. */
+  isSlow: boolean;
+};
+
+export default function ProcessingStep({ isSlow }: ProcessingStepProps) {
   const isPhone = useIsMobileNav();
   const [progress, setProgress] = useState(12);
   const [completedCount, setCompletedCount] = useState(0);
@@ -45,7 +50,11 @@ export default function ProcessingStep() {
       <PhoneFullScreen tone="ink">
         <PhoneBuilding
           title="Building your plan"
-          message="This takes a few seconds."
+          message={
+            isSlow
+              ? 'New workouts can take up to a minute.'
+              : 'This takes a few seconds.'
+          }
           percent={progress}
           steps={TASKS.map(({ id }) => ({ id, label: PHONE_LABELS[id] }))}
           doneCount={completedCount}
@@ -114,7 +123,9 @@ export default function ProcessingStep() {
       </div>
 
       <p className="mt-6 text-xs italic text-muted-foreground">
-        Synthesizing structural insights...
+        {isSlow
+          ? 'New workouts can take up to a minute.'
+          : 'Synthesizing structural insights...'}
       </p>
     </div>
   );

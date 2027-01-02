@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import {
   BEFORE_RESPONSES,
   DONE_RESPONSES,
@@ -98,6 +98,8 @@ test.describe('phone', () => {
     await button(page, 'Dumbbells').click();
     await button(page, 'Bench').click();
     await button(page, 'Dip bars').click();
+    await button(page, 'Curl rod').click();
+    await button(page, 'Running machine').click();
     await button(page, 'Next').click();
     await button(page, 'Shellfish').click();
     await button(page, 'Next').click();
@@ -119,7 +121,13 @@ test.describe('phone', () => {
       workoutExperience: 'intermediate',
       workoutDaysPerWeek: 4,
       workoutMode: 'home',
-      equipmentAvailable: ['dumbbells', 'bench', 'dip_bars'],
+      equipmentAvailable: [
+        'dumbbells',
+        'bench',
+        'dip_bars',
+        'curl_rod',
+        'treadmill',
+      ],
       allergies: 'Shellfish',
     });
     await expect(page.getByText('Your plan is ready.')).toBeVisible();
@@ -508,6 +516,83 @@ test.describe('phone', () => {
       page.getByRole('region', { name: "Today's score" }),
     ).toContainText('Rest');
     await expect(page.getByText('To do', { exact: true })).toBeHidden();
+  });
+
+  /** Opens the last step of editing the profile. */
+  async function openProfileReview(context: BrowserContext, page: Page) {
+    await openSignedIn(context, page, '/fitness/setup?mode=edit', {
+      responses: REST_DAY_RESPONSES,
+    });
+    await button(page, 'Edit diet type').click();
+    await button(page, 'Running machine').click();
+    await button(page, 'Review and save').click();
+  }
+
+  const newPlanSwitch = (page: Page) =>
+    page.getByRole('switch', { name: /Make a new workout plan/ });
+
+  test('saving the profile can also replace the workouts', async ({
+    context,
+    page,
+  }) => {
+    await openProfileReview(context, page);
+    await expect(newPlanSwitch(page)).not.toBeChecked();
+    await page.getByText('Make a new workout plan').click();
+    await expect(newPlanSwitch(page)).toBeChecked();
+
+    const order: string[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'GET') return;
+      if (/fitness\/profile|generate-ai/.test(request.url())) {
+        order.push(request.url().split('/').pop()!);
+      }
+    });
+    const saved = captureWrite(page, '/api/fitness/profile', FITNESS_PROFILE);
+    void captureWrite(page, '/api/workouts/generate-ai', {
+      id: 'workout-2',
+      status: 'active',
+      days: [],
+    });
+    await button(page, 'Generate my plan').click();
+    await expect(page.getByText('up to a minute')).toBeVisible();
+    expect(await saved).toMatchObject({
+      equipmentAvailable: expect.arrayContaining(['treadmill']),
+    });
+    await expect(
+      page.getByText('Profile saved and new workout plan made.'),
+    ).toBeVisible();
+    // The plan is made from the saved answers, so they go first.
+    expect(order).toEqual(['profile', 'generate-ai']);
+  });
+
+  test('saving the profile keeps the workouts unless asked', async ({
+    context,
+    page,
+  }) => {
+    await openProfileReview(context, page);
+    let made = false;
+    await page.route('**/api/workouts/generate-ai', (route) => {
+      made = true;
+      return route.abort();
+    });
+    void captureWrite(page, '/api/fitness/profile', FITNESS_PROFILE);
+    await button(page, 'Generate my plan').click();
+    await expect(page.getByText('Your plan is ready.')).toBeVisible();
+    expect(made).toBe(false);
+  });
+
+  test('a profile is still saved when the new workouts fail', async ({
+    context,
+    page,
+  }) => {
+    await openProfileReview(context, page);
+    await page.getByText('Make a new workout plan').click();
+    void captureWrite(page, '/api/fitness/profile', FITNESS_PROFILE);
+    await captureAndFail(page, '/api/workouts/generate-ai');
+    await button(page, 'Generate my plan').click();
+    await expect(
+      page.getByText(/Profile saved, but your workouts did not change/),
+    ).toBeVisible();
   });
 
   test('a new workout plan follows the equipment, and leaves meals alone', async ({

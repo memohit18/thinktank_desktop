@@ -25,6 +25,13 @@ const DRAWINGS: Record<HomeEquipment, ReactNode> = {
       <path d="M17 18v12M31 18v12" />
     </>
   ),
+  curl_rod: (
+    <>
+      <path d="M3 24h12l4-4 5 8 5-8 4 4h12" />
+      <rect x="8" y="16" width="4" height="16" rx="2" />
+      <rect x="36" y="16" width="4" height="16" rx="2" />
+    </>
+  ),
   kettlebell: (
     <>
       <path d="M17 21l2-9a3 3 0 0 1 3-2h4a3 3 0 0 1 3 2l2 9" />
@@ -51,6 +58,13 @@ const DRAWINGS: Record<HomeEquipment, ReactNode> = {
       <rect x="5" y="9" width="6" height="12" rx="3" />
       <rect x="37" y="27" width="6" height="12" rx="3" />
       <path d="M8 21c0 20 15 18 16 3S40 7 40 27" />
+    </>
+  ),
+  treadmill: (
+    <>
+      <path d="M6 38h30l6-3M36 38l4-26h-9" />
+      <circle cx="20" cy="9" r="3.5" />
+      <path d="M19 16l-2 9 6 4v6M17 25l-3 5-6 1M18 17l6 5 4-2M18 17l-6 3-1 4" />
     </>
   ),
   yoga_mat: (

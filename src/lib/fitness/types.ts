@@ -42,11 +42,13 @@ export type HomeEquipment =
   | 'dumbbells'
   | 'bench'
   | 'barbell'
+  | 'curl_rod'
   | 'kettlebell'
   | 'pull_up_bar'
   | 'dip_bars'
   | 'resistance_bands'
-  | 'yoga_mat';
+  | 'yoga_mat'
+  | 'treadmill';
 
 export type FitnessSetupFormValues = {
   age: number | '';

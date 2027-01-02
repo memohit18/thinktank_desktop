@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import ReviewCard from '@/components/fitness/setup/ReviewCard';
 import { StepSection } from '@/components/fitness/setup/FormFields';
 import { buildFitnessReviewSections } from '@/lib/fitness/reviewLabels';
@@ -10,18 +11,21 @@ type ReviewStepProps = {
   values: FitnessSetupFormValues;
   physiqueGoals: PhysiqueGoal[];
   onEdit: (step: FitnessSetupStepId) => void;
+  newPlanChoice: ReactNode;
 };
 
 export default function ReviewStep({
   values,
   physiqueGoals,
   onEdit,
+  newPlanChoice,
 }: ReviewStepProps) {
   const sections = buildFitnessReviewSections(values, physiqueGoals);
 
   return (
     <StepSection>
       <div className="space-y-5">
+        {newPlanChoice}
         {sections.map((section) => (
           <div key={section.id} className="space-y-3">
             <h3 className="text-sm font-semibold text-foreground">

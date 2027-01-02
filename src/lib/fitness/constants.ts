@@ -146,11 +146,13 @@ export const HOME_EQUIPMENT_OPTIONS: {
   { value: 'dumbbells', label: 'Dumbbells' },
   { value: 'bench', label: 'Bench' },
   { value: 'barbell', label: 'Barbell' },
+  { value: 'curl_rod', label: 'Curl rod' },
   { value: 'kettlebell', label: 'Kettlebell' },
   { value: 'pull_up_bar', label: 'Pull-up bar' },
   { value: 'dip_bars', label: 'Dip bars' },
   { value: 'resistance_bands', label: 'Bands' },
   { value: 'yoga_mat', label: 'Mat' },
+  { value: 'treadmill', label: 'Running machine' },
 ];
 
 export const WORKOUT_DAYS_OPTIONS = [2, 3, 4, 5, 6, 7];

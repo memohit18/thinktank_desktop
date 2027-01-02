@@ -119,6 +119,7 @@ type PhoneSetupProps = {
   isGoalsError: boolean;
   onRetryGoals: () => void;
   nextLabel: string;
+  newPlanChoice: ReactNode;
   isSubmitting: boolean;
   onBack: () => void;
   onNext: () => void;
@@ -135,6 +136,7 @@ export default function PhoneSetup({
   isGoalsError,
   onRetryGoals,
   nextLabel,
+  newPlanChoice,
   isSubmitting,
   onBack,
   onNext,
@@ -224,11 +226,14 @@ export default function PhoneSetup({
       {step === 'diet' ? <DietAndTraining form={form} errors={errors} /> : null}
       {step === 'allergy' ? <Allergies form={form} errors={errors} /> : null}
       {step === 'review' ? (
-        <Review
-          values={form.getValues()}
-          goals={goals}
-          onEditStep={onEditStep}
-        />
+        <>
+          {newPlanChoice}
+          <Review
+            values={form.getValues()}
+            goals={goals}
+            onEditStep={onEditStep}
+          />
+        </>
       ) : null}
     </PhoneFullScreen>
   );

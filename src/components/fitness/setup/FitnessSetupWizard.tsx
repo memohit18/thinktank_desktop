@@ -8,6 +8,7 @@ import FitnessSetupShell, {
 } from '@/components/fitness/setup/FitnessSetupShell';
 import FitnessProfileView from '@/components/fitness/FitnessProfileView';
 import FitnessModuleShell from '@/components/fitness/FitnessModuleShell';
+import NewPlanChoice from '@/components/fitness/setup/NewPlanChoice';
 import ProgressHeader from '@/components/fitness/setup/ProgressHeader';
 import StepNavigation from '@/components/fitness/setup/StepNavigation';
 import ActivityStep from '@/components/fitness/setup/steps/ActivityStep';
@@ -44,6 +45,7 @@ import {
   useGetFitnessGoalsQuery,
   useUpdateFitnessProfileMutation,
 } from '@/lib/services/fitnessApi';
+import { useGenerateWorkoutPlanMutation } from '@/lib/services/workoutApi';
 
 export default function FitnessSetupWizard() {
   const router = useRouter();
@@ -57,6 +59,7 @@ export default function FitnessSetupWizard() {
   const [isEditingWizard, setIsEditingWizard] = useState(false);
   // Phones: a step opened from the review goes straight back to it.
   const [cameFromReview, setCameFromReview] = useState(false);
+  const [wantsNewPlan, setWantsNewPlan] = useState(false);
   const isPhone = useIsMobileNav();
 
   const [savedProfileId, setSavedProfileId] = useState<string | null>(null);
@@ -86,6 +89,8 @@ export default function FitnessSetupWizard() {
     useUpdateFitnessProfileMutation();
   const [deleteProfile, { isLoading: isDeleting }] =
     useDeleteFitnessProfileMutation();
+
+  const [generateWorkoutPlan] = useGenerateWorkoutPlanMutation();
 
   const setup = useFitnessSetup();
 
@@ -176,9 +181,31 @@ export default function FitnessSetupWizard() {
         setSavedProfileId(created.id);
       }
 
+      let newPlanError: unknown = null;
+      if (wantsNewPlan) {
+        try {
+          await generateWorkoutPlan().unwrap();
+        } catch (error) {
+          newPlanError = error;
+        }
+      }
+
       clearDraft();
+      setWantsNewPlan(false);
       setIsProcessing(false);
       setIsSuccess(true);
+      if (newPlanError) {
+        const reason = getApiErrorMessage(newPlanError, 'Please try again.');
+        showToast(
+          `Profile saved, but your workouts did not change. ${reason} You can make a new plan in Train.`,
+          'error',
+        );
+        return;
+      }
+      if (wantsNewPlan) {
+        showToast('Profile saved and new workout plan made.');
+        return;
+      }
       showToast(
         isEditMode
           ? changesTraining
@@ -237,6 +264,7 @@ export default function FitnessSetupWizard() {
     if (profile) {
       form.reset(getInitialFitnessSetupValues(profile));
     }
+    setWantsNewPlan(false);
     setIsEditingWizard(false);
   }
 
@@ -282,7 +310,14 @@ export default function FitnessSetupWizard() {
     }
   }
 
-  if (isProfileLoading || isProfileFetching || !hasHydratedProfile || isRedirecting) {
+  // Saving reloads the profile. The progress screen stays up meanwhile.
+  if (
+    !isProcessing &&
+    (isProfileLoading ||
+      isProfileFetching ||
+      !hasHydratedProfile ||
+      isRedirecting)
+  ) {
     if (isPhone) {
       const loading = <LoadingCards label="Loading your profile" />;
       return isEditMode ? (
@@ -344,14 +379,14 @@ export default function FitnessSetupWizard() {
   }
 
   if (isProcessing) {
-    if (isPhone) return <ProcessingStep />;
+    if (isPhone) return <ProcessingStep isSlow={wantsNewPlan} />;
     return (
       <FitnessSetupShell
         currentStep={currentStep}
         progressPercent={100}
         footer={<div />}
       >
-        <ProcessingStep />
+        <ProcessingStep isSlow={wantsNewPlan} />
       </FitnessSetupShell>
     );
   }
@@ -385,6 +420,10 @@ export default function FitnessSetupWizard() {
     );
   }
 
+  const newPlanChoice = (
+    <NewPlanChoice checked={wantsNewPlan} onChange={setWantsNewPlan} />
+  );
+
   if (isPhone) {
     let nextLabel = 'Next';
     if (currentStep === 'welcome') nextLabel = 'Get started';
@@ -400,6 +439,7 @@ export default function FitnessSetupWizard() {
         isGoalsError={isGoalsError}
         onRetryGoals={() => void refetchGoals()}
         nextLabel={nextLabel}
+        newPlanChoice={newPlanChoice}
         isSubmitting={isCreating || isUpdating}
         onBack={handlePhoneBack}
         onNext={handlePhoneNext}
@@ -471,6 +511,7 @@ export default function FitnessSetupWizard() {
             values={form.getValues()}
             physiqueGoals={fitnessGoals}
             onEdit={goToStep}
+            newPlanChoice={newPlanChoice}
           />
         ) : null}
       </div>
