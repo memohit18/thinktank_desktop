@@ -4,6 +4,8 @@ import {
   EXPERIENCE_LEVEL_OPTIONS,
   FITNESS_GOAL_OPTIONS,
   GENDER_OPTIONS,
+  HOME_EQUIPMENT_OPTIONS,
+  WORKOUT_MODE_OPTIONS,
 } from '@/lib/fitness/constants';
 import { mapFitnessProfileToFormValues } from '@/lib/fitness/profileMapper';
 import type { FitnessProfile, FitnessSetupFormValues } from '@/lib/fitness/types';
@@ -98,6 +100,23 @@ function buildReviewSections(
             ? `${values.workoutDaysPerWeek} days / week`
             : '—',
         },
+        {
+          label: 'Where you train',
+          value: labelFor(WORKOUT_MODE_OPTIONS, values.workoutMode),
+        },
+        ...(values.workoutMode === 'home'
+          ? [
+              {
+                label: 'Equipment',
+                value:
+                  HOME_EQUIPMENT_OPTIONS.filter(({ value }) =>
+                    values.equipmentAvailable.includes(value),
+                  )
+                    .map(({ label }) => label)
+                    .join(', ') || 'None, body weight only',
+              },
+            ]
+          : []),
         {
           label: 'Target weight',
           value:

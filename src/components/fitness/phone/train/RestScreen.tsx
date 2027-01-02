@@ -2,7 +2,7 @@ import { Play } from 'lucide-react';
 import ExercisePicture from '@/components/fitness/phone/train/ExercisePicture';
 import { PhoneButton, SMALL_CLASS } from '@/components/phone/kit';
 import type { useWorkoutExecution } from '@/hooks/useWorkoutExecution';
-import { isDurationPrescription } from '@/lib/fitness/workout/exercisePrescription';
+import { setUnit } from '@/lib/fitness/workout/exercisePrescription';
 import { describeSet, describeTarget } from '@/lib/fitness/workout/training';
 import type {
   WorkoutExercise,
@@ -68,7 +68,7 @@ export default function RestScreen({
           </h2>
           <p className={`text-muted-foreground ${SMALL_CLASS}`}>
             {last
-              ? `Last time ${describeSet(last, isDurationPrescription(exercise.targetReps))}`
+              ? `Last time ${describeSet(last, setUnit(exercise.targetReps))}`
               : describeTarget(exercise)}
           </p>
         </div>

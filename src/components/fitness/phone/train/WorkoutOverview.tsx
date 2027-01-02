@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Dumbbell, Play } from 'lucide-react';
 import HowToSheet from '@/components/fitness/phone/train/HowToSheet';
 import { Hero, PhoneButton, SMALL_CLASS } from '@/components/phone/kit';
@@ -16,6 +16,7 @@ export default function WorkoutOverview({
   isLive,
   isStarting,
   onStart,
+  children,
 }: {
   exercises: WorkoutExercise[];
   totalSets: number;
@@ -24,6 +25,8 @@ export default function WorkoutOverview({
   isLive: boolean;
   isStarting: boolean;
   onStart: () => unknown;
+  /** Under the exercises. */
+  children?: ReactNode;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const open = exercises.find(({ id }) => id === openId);
@@ -53,6 +56,8 @@ export default function WorkoutOverview({
           );
         })}
       </ul>
+
+      {children}
 
       {/* Stays in reach of the thumb while the tiles scroll. */}
       <div className="sticky bottom-0 mt-auto">

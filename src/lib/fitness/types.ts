@@ -35,6 +35,19 @@ export type DietType =
 
 export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced';
 
+/** Where someone trains. Calisthenics is body weight only. */
+export type WorkoutMode = 'gym' | 'home' | 'calisthenics';
+
+export type HomeEquipment =
+  | 'dumbbells'
+  | 'bench'
+  | 'barbell'
+  | 'kettlebell'
+  | 'pull_up_bar'
+  | 'dip_bars'
+  | 'resistance_bands'
+  | 'yoga_mat';
+
 export type FitnessSetupFormValues = {
   age: number | '';
   gender: Gender | '';
@@ -46,6 +59,8 @@ export type FitnessSetupFormValues = {
   dietType: DietType | '';
   workoutExperience: ExperienceLevel | '';
   workoutDaysPerWeek: number | '';
+  workoutMode: WorkoutMode | '';
+  equipmentAvailable: HomeEquipment[];
   targetWeightKg: number | '';
   targetBodyFatPercent: number | '';
   allergies: string;
@@ -62,6 +77,8 @@ export type FitnessProfilePayload = {
   dietType: DietType;
   workoutExperience: ExperienceLevel;
   workoutDaysPerWeek: number;
+  workoutMode?: WorkoutMode | null;
+  equipmentAvailable?: HomeEquipment[] | null;
   targetWeightKg?: number | null;
   targetBodyFatPercent?: number | null;
   allergies?: string | null;

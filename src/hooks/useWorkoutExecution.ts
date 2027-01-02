@@ -236,6 +236,9 @@ export function useWorkoutExecution() {
 
   return {
     today: workout.today,
+    restDay: workout.restDay,
+    pickDay: workout.pickDay,
+    isPicked: workout.isPicked,
     active: workout.active,
     exercises,
     analytics,

@@ -37,6 +37,20 @@ export type WorkoutDay = {
   date?: string | null;
 };
 
+export type TodayWorkout = {
+  /** Null on a rest day and without a plan. */
+  day: WorkoutDay | null;
+  isRestDay: boolean;
+  /** Monday 1 to Sunday 7. */
+  weekday: number;
+  /** Monday to Sunday. A day without a workout is a rest day. */
+  week: {
+    weekday: number;
+    workoutPlanDayId: string | null;
+    title: string | null;
+  }[];
+};
+
 export type ActiveWorkoutPlan = {
   id: string;
   name?: string | null;

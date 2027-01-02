@@ -3,6 +3,10 @@
 import { Field, PhoneButton } from '@/components/phone/kit';
 import PhoneSheet from '@/components/phone/PhoneSheet';
 import { useSetEditor } from '@/hooks/useSetEditor';
+import {
+  SET_UNIT_LABELS,
+  type SetUnit,
+} from '@/lib/fitness/workout/exercisePrescription';
 import { describeSet } from '@/lib/fitness/workout/training';
 import type { WorkoutSetLog } from '@/lib/fitness/workout/types';
 
@@ -11,18 +15,18 @@ export default function LoggedSetChip({
   set,
   note,
   exerciseId,
-  durationBased,
+  unit,
   disabled,
 }: {
   set: WorkoutSetLog;
   /** How it went, e.g. "Done". */
   note: string;
   exerciseId: string;
-  durationBased: boolean;
+  unit: SetUnit;
   disabled: boolean;
 }) {
-  const editor = useSetEditor({ set, exerciseId, durationBased, disabled });
-  const text = describeSet(set, durationBased);
+  const editor = useSetEditor({ set, exerciseId, unit, disabled });
+  const text = describeSet(set, unit);
 
   return (
     <li className="flex min-w-[6.25rem] flex-1">
@@ -49,16 +53,16 @@ export default function LoggedSetChip({
               if (editor.isValid && !editor.isLoading) void editor.save();
             }}
           >
-            {durationBased ? null : (
+            {unit === 'reps' ? (
               <Field
                 label="Weight in kg"
                 type="number"
                 value={editor.weight}
                 onChange={editor.setWeight}
               />
-            )}
+            ) : null}
             <Field
-              label={durationBased ? 'Minutes' : 'Reps'}
+              label={SET_UNIT_LABELS[unit]}
               type="number"
               value={editor.reps}
               onChange={editor.setReps}

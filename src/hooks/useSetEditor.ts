@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { getApiErrorMessage } from '@/lib/services/getApiErrorMessage';
 import { useUpdateWorkoutSetMutation } from '@/lib/services/workoutApi';
+import type { SetUnit } from '@/lib/fitness/workout/exercisePrescription';
 import type { WorkoutSetLog } from '@/lib/fitness/workout/types';
 
 type SetEditorOptions = {
   set: WorkoutSetLog;
   exerciseId: string;
-  durationBased: boolean;
+  unit: SetUnit;
   disabled?: boolean;
 };
 
@@ -17,7 +18,7 @@ type SetEditorOptions = {
 export function useSetEditor({
   set,
   exerciseId,
-  durationBased,
+  unit,
   disabled = false,
 }: SetEditorOptions) {
   const { showToast } = useToast();
@@ -26,7 +27,7 @@ export function useSetEditor({
   const [reps, setReps] = useState('');
   const [weight, setWeight] = useState('');
 
-  const label = `${durationBased ? 'Session' : 'Set'} ${set.setNumber}`;
+  const label = `${unit === 'min' ? 'Session' : 'Set'} ${set.setNumber}`;
   // A set still being saved has a temporary id the server does not know.
   const canEdit = !disabled && !set.id.startsWith('temp-');
   const isValid =
@@ -44,7 +45,7 @@ export function useSetEditor({
         exerciseId,
         setId: set.id,
         reps: Number(reps),
-        ...(durationBased ? {} : { weight: Number(weight) || 0 }),
+        ...(unit === 'reps' ? { weight: Number(weight) || 0 } : {}),
       }).unwrap();
       setEditing(false);
       showToast(`${label} updated.`);

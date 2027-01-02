@@ -5,19 +5,23 @@ import RepInput from '@/components/fitness/workout/RepInput';
 import WeightInput from '@/components/fitness/workout/WeightInput';
 import Button from '@/components/ui/Button';
 import { useSetEditor } from '@/hooks/useSetEditor';
+import {
+  SET_UNIT_LABELS,
+  type SetUnit,
+} from '@/lib/fitness/workout/exercisePrescription';
 import type { WorkoutSetLog } from '@/lib/fitness/workout/types';
 
 type LoggedSetRowProps = {
   set: WorkoutSetLog;
   exerciseId: string;
-  durationBased: boolean;
+  unit: SetUnit;
   disabled?: boolean;
 };
 
 export default function LoggedSetRow({
   set,
   exerciseId,
-  durationBased,
+  unit,
   disabled = false,
 }: LoggedSetRowProps) {
   const {
@@ -33,7 +37,7 @@ export default function LoggedSetRow({
     startEditing,
     stopEditing,
     save,
-  } = useSetEditor({ set, exerciseId, durationBased, disabled });
+  } = useSetEditor({ set, exerciseId, unit, disabled });
 
   if (editing && !disabled) {
     return (
@@ -47,18 +51,18 @@ export default function LoggedSetRow({
         <p className="text-xs font-semibold text-foreground">Edit {label}</p>
         <div className="grid grid-cols-2 gap-2">
           <RepInput
-            label={durationBased ? 'Minutes' : 'Reps'}
+            label={SET_UNIT_LABELS[unit]}
             value={reps}
             onChange={setReps}
             disabled={isLoading}
           />
-          {durationBased ? null : (
+          {unit === 'reps' ? (
             <WeightInput
               value={weight}
               onChange={setWeight}
               disabled={isLoading}
             />
-          )}
+          ) : null}
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Button
@@ -87,9 +91,9 @@ export default function LoggedSetRow({
     <div className="flex min-h-10 items-center justify-between rounded-lg border border-border bg-background pl-2.5 text-xs">
       <span className="font-semibold text-foreground">{label}</span>
       <span className="flex items-center text-muted-foreground">
-        {durationBased
-          ? `${set.reps ?? '—'} min`
-          : `${set.reps ?? '—'} reps · ${set.weightKg ?? '—'} kg`}
+        {unit === 'reps'
+          ? `${set.reps ?? '—'} reps · ${set.weightKg ?? '—'} kg`
+          : `${set.reps ?? '—'} ${unit}`}
         {canEdit ? (
           <Button
             variant="none"

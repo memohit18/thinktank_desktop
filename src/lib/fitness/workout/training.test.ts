@@ -146,7 +146,8 @@ describe('sets', () => {
   it('describes weights, body weight and time', () => {
     expect(describeSet(set(42.5, 10))).toBe('42.5 × 10');
     expect(describeSet(set(0, 10))).toBe('10 reps');
-    expect(describeSet(set(0, 20), true)).toBe('20 min');
+    expect(describeSet(set(0, 20), 'min')).toBe('20 min');
+    expect(describeSet(set(0, 30), 'sec')).toBe('30 sec');
   });
 
   it('compares with the same set last time', () => {

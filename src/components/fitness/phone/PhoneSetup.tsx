@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import GoalStep from '@/components/fitness/setup/steps/GoalStep';
+import TrainingPlace from '@/components/fitness/training/TrainingPlace';
 import {
   Bar,
   Card,
@@ -446,6 +447,17 @@ function DietAndTraining({ form, errors }: StepProps) {
           }
         />
       </Group>
+      <TrainingPlace
+        mode={form.watch('workoutMode')}
+        equipment={form.watch('equipmentAvailable')}
+        error={errors.workoutMode}
+        onModeChange={(value) =>
+          form.setValue('workoutMode', value, { shouldDirty: true })
+        }
+        onEquipmentChange={(value) =>
+          form.setValue('equipmentAvailable', value, { shouldDirty: true })
+        }
+      />
       <div className="grid grid-cols-2 gap-3">
         <NumberInput
           form={form}

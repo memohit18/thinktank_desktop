@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { FITNESS_PROFILE, FITNESS_RESPONSES } from './fitnessData';
+import {
+  FITNESS_PROFILE,
+  FITNESS_RESPONSES,
+  HANG_RESPONSES,
+  REST_DAY_RESPONSES,
+} from './fitnessData';
 import { cutOffTexts, openSignedIn } from './shell';
 
 const PHONE = { width: 390, height: 844 };
@@ -20,6 +25,14 @@ function captureWrite(page: Page, path: string, answer: unknown) {
     });
   });
 }
+
+const captureAndFail = (page: Page, path: string) =>
+  page.route(`**${path}`, (route) =>
+    route.fulfill({
+      status: 400,
+      json: { success: false, message: 'No plan fits' },
+    }),
+  );
 
 test.describe('phone', () => {
   test.use({ viewport: PHONE });
@@ -78,6 +91,12 @@ test.describe('phone', () => {
     await button(page, 'Intermediate').click();
     await button(page, '4').click();
     await button(page, 'Next').click();
+    await expect(page.getByText('Choose where you train')).toBeVisible();
+    await button(page, 'Home').click();
+    await button(page, 'Dumbbells').click();
+    await button(page, 'Bench').click();
+    await button(page, 'Dip bars').click();
+    await button(page, 'Next').click();
     await button(page, 'Shellfish').click();
     await button(page, 'Next').click();
 
@@ -97,6 +116,8 @@ test.describe('phone', () => {
       dietType: 'vegetarian',
       workoutExperience: 'intermediate',
       workoutDaysPerWeek: 4,
+      workoutMode: 'home',
+      equipmentAvailable: ['dumbbells', 'bench', 'dip_bars'],
       allergies: 'Shellfish',
     });
     await expect(page.getByText('Your plan is ready.')).toBeVisible();
@@ -304,6 +325,20 @@ test.describe('phone', () => {
     await expect(button(page, 'More weight')).toBeVisible();
   });
 
+  test('training logs a hold in seconds', async ({ context, page }) => {
+    await openSignedIn(context, page, '/fitness/workout', {
+      responses: HANG_RESPONSES,
+    });
+    await expect(page.getByLabel('Seconds')).toHaveValue('20');
+    await expect(page.getByLabel('Weight in kg')).toBeHidden();
+    await button(page, 'More time').click();
+    const sent = page.waitForRequest(
+      (item) => item.method() === 'POST' && item.url().endsWith('/ex-1/set'),
+    );
+    await button(page, 'Log 25 sec').click();
+    expect((await sent).postDataJSON()).toMatchObject({ weight: 0, reps: 25 });
+  });
+
   test('training sets the weight by dragging or typing', async ({
     context,
     page,
@@ -435,6 +470,91 @@ test.describe('phone', () => {
     await expect(page.getByRole('region', { name: 'Rest' })).toContainText(
       'Next: set 1 of 3',
     );
+  });
+
+  for (const viewport of [SMALL_PHONE, { width: 820, height: 1180 }]) {
+    test(`a rest day at ${viewport.width} shows the week, and any workout can still start`, async ({
+      context,
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await openSignedIn(context, page, '/fitness/workout', {
+        responses: REST_DAY_RESPONSES,
+      });
+      await expect(page.getByText('Rest day', { exact: true })).toBeVisible();
+      await expect(page.getByText(/Next is Push tomorrow\./)).toBeVisible();
+      expect(await cutOffTexts(page)).toEqual([]);
+
+      await button(page, /^Pull/).click();
+      await expect(page.getByText('Pull move 1')).toBeVisible();
+      await button(page, 'Back to rest day').click();
+      await button(page, /^Legs/).click();
+      const start = captureWrite(page, '/api/workouts/session/start', null);
+      await button(page, 'Start workout').click();
+      expect(await start).toEqual({ workoutPlanDayId: 'day-2' });
+    });
+  }
+
+  test('today does not ask for a workout on a rest day', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/dashboard', {
+      responses: REST_DAY_RESPONSES,
+    });
+    await expect(
+      page.getByRole('region', { name: "Today's score" }),
+    ).toContainText('Rest');
+    await expect(page.getByText('To do', { exact: true })).toBeHidden();
+  });
+
+  test('a new workout plan follows the equipment, and leaves meals alone', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/workout', {
+      responses: REST_DAY_RESPONSES,
+    });
+    await button(page, 'New plan').click();
+    const sheet = page.getByRole('dialog', { name: 'New workout plan' });
+    await expect(sheet).toContainText('workout history and your meals stay');
+    await expect(button(page, 'Dumbbells')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await button(page, 'Kettlebell').click();
+    await sheet.getByRole('button', { name: '3', exact: true }).click();
+
+    const saved = captureWrite(page, '/api/fitness/profile', FITNESS_PROFILE);
+    const made = captureWrite(page, '/api/workouts/generate-ai', {
+      id: 'workout-2',
+      status: 'active',
+      days: [],
+    });
+    await button(page, 'Replace my plan').click();
+    // Exactly this: `onboardingCompleted` would also replace the meal plan.
+    expect(await saved).toEqual({
+      workoutDaysPerWeek: 3,
+      workoutMode: 'home',
+      equipmentAvailable: ['dumbbells', 'kettlebell'],
+    });
+    await made;
+    await expect(sheet).toBeHidden();
+  });
+
+  test('a new workout plan that fails keeps the choices open', async ({
+    context,
+    page,
+  }) => {
+    await openSignedIn(context, page, '/fitness/workout', {
+      responses: REST_DAY_RESPONSES,
+    });
+    await button(page, 'New plan').click();
+    await captureAndFail(page, '/api/workouts/generate-ai');
+    void captureWrite(page, '/api/fitness/profile', FITNESS_PROFILE);
+    await button(page, 'Replace my plan').click();
+    await expect(page.getByText('No plan fits')).toBeVisible();
+    await expect(button(page, 'Replace my plan')).toBeEnabled();
   });
 
   test('training can be left and picked up again', async ({
@@ -707,4 +827,21 @@ test('desktop keeps its own fitness pages', async ({ context, page }) => {
   ).toBeVisible();
   await expect(button(page, 'Save & Continue')).toBeVisible();
   await expect(bottomNav(page)).toBeHidden();
+});
+
+test('desktop has rest days and a new workout plan too', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize(DESKTOP);
+  await openSignedIn(context, page, '/fitness/workout', {
+    responses: REST_DAY_RESPONSES,
+  });
+  await expect(page.getByText('Rest day', { exact: true })).toBeVisible();
+  await button(page, 'New workout plan').click();
+  await expect(button(page, 'Dumbbells')).toBeVisible();
+  await button(page, 'Close').click();
+  await button(page, /^Legs/).click();
+  await expect(page.getByText('Legs move 1').first()).toBeVisible();
+  await expect(button(page, 'Back to rest day')).toBeVisible();
 });

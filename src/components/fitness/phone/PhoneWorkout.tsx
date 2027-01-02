@@ -1,7 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { Dumbbell, History, Pause, Play, Sparkles } from 'lucide-react';
+import {
+  ChevronLeft,
+  Dumbbell,
+  History,
+  Pause,
+  Play,
+  RefreshCw,
+  Sparkles,
+} from 'lucide-react';
 import { FitnessPage, PageHeader } from '@/components/fitness/phone/page';
 import ExercisesSheet from '@/components/fitness/phone/train/ExercisesSheet';
 import LastTimeCard from '@/components/fitness/phone/train/LastTimeCard';
@@ -12,6 +20,8 @@ import RestScreen, {
 import TrainScreen from '@/components/fitness/phone/train/TrainScreen';
 import WorkoutOverview from '@/components/fitness/phone/train/WorkoutOverview';
 import WorkoutSummary from '@/components/fitness/phone/train/WorkoutSummary';
+import NewPlanSheet from '@/components/fitness/training/NewPlanSheet';
+import RestDay from '@/components/fitness/training/RestDay';
 import {
   EmptyCard,
   IconTile,
@@ -48,12 +58,54 @@ export default function PhoneWorkout({
   onFinished,
 }: PhoneWorkoutProps) {
   const [sheet, setSheet] = useState<
-    'exercises' | 'finish' | 'history' | null
+    'exercises' | 'finish' | 'history' | 'plan' | null
   >(null);
   /** The user left the full-screen workout to use the rest of the app. */
   const [isAway, setIsAway] = useState(false);
   const { today, exercises } = workout;
   const lastTime = useLastWorkout(history.items, today, workout.sessionId);
+
+  const planSheet =
+    sheet === 'plan' ? (
+      <NewPlanSheet
+        onClose={() => setSheet(null)}
+        onGenerate={workout.generate}
+      />
+    ) : null;
+
+  if (workout.restDay) {
+    return (
+      <FitnessPage>
+        <RestDay
+          schedule={workout.restDay}
+          days={workout.active?.days ?? []}
+          onPick={workout.pickDay}
+        />
+        <div className="grid grid-cols-2 gap-2.5">
+          <PhoneButton
+            tone="card"
+            icon={RefreshCw}
+            debounce={false}
+            onClick={() => setSheet('plan')}
+          >
+            New plan
+          </PhoneButton>
+          <PhoneButton
+            tone="card"
+            icon={History}
+            debounce={false}
+            onClick={() => setSheet('history')}
+          >
+            History
+          </PhoneButton>
+        </div>
+        {planSheet}
+        {sheet === 'history' ? (
+          <HistorySheet history={history} onClose={() => setSheet(null)} />
+        ) : null}
+      </FitnessPage>
+    );
+  }
 
   if (!today) {
     return (
@@ -76,12 +128,10 @@ export default function PhoneWorkout({
           >
             <PhoneButton
               icon={Sparkles}
-              disabled={workout.isGenerating}
-              onClick={async () => {
-                await workout.generate();
-              }}
+              debounce={false}
+              onClick={() => setSheet('plan')}
             >
-              {workout.isGenerating ? 'Generating' : 'Generate workout plan'}
+              Generate workout plan
             </PhoneButton>
           </EmptyCard>
         )}
@@ -93,6 +143,7 @@ export default function PhoneWorkout({
         >
           Workout history
         </PhoneButton>
+        {planSheet}
         {sheet === 'history' ? (
           <HistorySheet history={history} onClose={() => setSheet(null)} />
         ) : null}
@@ -176,6 +227,15 @@ export default function PhoneWorkout({
                 .join(', ')
         }
       >
+        {status === 'idle' && workout.isPicked ? (
+          <RoundButton
+            icon={ChevronLeft}
+            label="Back to rest day"
+            tone="card"
+            debounce={false}
+            onClick={() => workout.pickDay(null)}
+          />
+        ) : null}
         {status === 'active' ? (
           <RoundButton
             icon={Pause}
@@ -212,7 +272,18 @@ export default function PhoneWorkout({
           onStart={async () => {
             if (isLive || (await workout.start())) setIsAway(false);
           }}
-        />
+        >
+          {isLive ? null : (
+            <PhoneButton
+              tone="card"
+              icon={RefreshCw}
+              debounce={false}
+              onClick={() => setSheet('plan')}
+            >
+              New workout plan
+            </PhoneButton>
+          )}
+        </WorkoutOverview>
       ) : (
         <>
           <WorkoutSummary
@@ -228,6 +299,7 @@ export default function PhoneWorkout({
       )}
 
       {finishSheet}
+      {planSheet}
 
       {sheet === 'history' ? (
         <HistorySheet history={history} onClose={() => setSheet(null)} />

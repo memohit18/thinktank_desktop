@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import {
-  isDurationPrescription,
   parseDurationMinutes,
+  setUnit,
 } from '@/lib/fitness/workout/exercisePrescription';
 import type {
   WorkoutExercise,
@@ -24,7 +24,7 @@ export function useNextSet(
   exercise: WorkoutExercise,
   previous?: WorkoutSetLog,
 ) {
-  const durationBased = isDurationPrescription(exercise.targetReps);
+  const unit = setUnit(exercise.targetReps);
   const lastSet =
     exercise.loggedSets[exercise.loggedSets.length - 1] ?? previous;
   // Null until the user changes them, so a late `previous` still shows.
@@ -32,23 +32,23 @@ export function useNextSet(
   const [ownWeight, setWeight] = useState<string | null>(null);
   const reps =
     ownReps ??
-    (durationBased
+    (unit === 'min'
       ? String(parseDurationMinutes(exercise.targetReps))
       : initialReps(exercise.targetReps, lastSet?.reps));
   const weight =
     ownWeight ?? String(lastSet?.weightKg ?? exercise.targetWeightKg ?? '');
 
   return {
-    durationBased,
+    unit,
     nextSet: exercise.loggedSets.length + 1,
     reps,
     setReps,
     weight,
     setWeight,
-    /** Null until the reps or minutes are filled in. */
+    /** Null until the reps or time are filled in. */
     values:
       Number(reps) > 0
-        ? { reps: Number(reps), weight: durationBased ? 0 : Number(weight) || 0 }
+        ? { reps: Number(reps), weight: unit === 'reps' ? Number(weight) || 0 : 0 }
         : null,
   };
 }

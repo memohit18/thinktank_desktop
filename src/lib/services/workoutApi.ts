@@ -16,7 +16,7 @@ import type {
   EndWorkoutSessionPayload,
   LogSetPayload,
   UpdateSetPayload,
-  WorkoutDay,
+  TodayWorkout,
   WorkoutHistoryResponse,
   WorkoutSession,
   WorkoutSetLog,
@@ -55,7 +55,7 @@ function isAbsentWorkoutError(error: FetchBaseQueryError) {
 
 export const workoutApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({
-    getTodayWorkout: builder.query<WorkoutDay | null, void>({
+    getTodayWorkout: builder.query<TodayWorkout | null, void>({
       async queryFn(_arg, _queryApi, _extraOptions, baseQuery) {
         const result = await baseQuery(workoutService.today());
         if (result.error) {
@@ -138,15 +138,6 @@ export const workoutApi = apiSlice.injectEndpoints({
               () => data,
             ),
           );
-          if (data.today) {
-            dispatch(
-              workoutApi.util.updateQueryData(
-                'getTodayWorkout',
-                undefined,
-                () => data.today,
-              ),
-            );
-          }
         } catch {
           // keep previous cache
         }
@@ -167,15 +158,6 @@ export const workoutApi = apiSlice.injectEndpoints({
               () => data,
             ),
           );
-          if (data.today) {
-            dispatch(
-              workoutApi.util.updateQueryData(
-                'getTodayWorkout',
-                undefined,
-                () => data.today,
-              ),
-            );
-          }
         } catch {
           // keep previous cache
         }
@@ -232,9 +214,10 @@ export const workoutApi = apiSlice.injectEndpoints({
             'getTodayWorkout',
             undefined,
             (draft) => {
-              if (!draft) return;
               pushSet(
-                draft.exercises.find((item) => item.id === body.exerciseId),
+                draft?.day?.exercises.find(
+                  (item) => item.id === body.exerciseId,
+                ),
               );
             },
           ),
@@ -335,8 +318,11 @@ export const workoutApi = apiSlice.injectEndpoints({
             'getTodayWorkout',
             undefined,
             (draft) => {
-              if (!draft) return;
-              mark(draft.exercises.find((item) => item.id === body.exerciseId));
+              mark(
+                draft?.day?.exercises.find(
+                  (item) => item.id === body.exerciseId,
+                ),
+              );
             },
           ),
         );

@@ -7,7 +7,7 @@ import LoggedSetRow from '@/components/fitness/workout/LoggedSetRow';
 import SetLogger from '@/components/fitness/workout/SetLogger';
 import {
   formatExerciseTarget,
-  isDurationPrescription,
+  setUnit,
 } from '@/lib/fitness/workout/exercisePrescription';
 import type { WorkoutExercise } from '@/lib/fitness/workout/types';
 
@@ -146,7 +146,7 @@ export default function ExerciseCard({
                   key={set.id}
                   set={set}
                   exerciseId={exercise.id}
-                  durationBased={isDurationPrescription(exercise.targetReps)}
+                  unit={setUnit(exercise.targetReps)}
                   disabled={disabled}
                 />
               ))}

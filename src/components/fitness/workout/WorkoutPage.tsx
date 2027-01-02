@@ -6,6 +6,8 @@ import FitnessModuleShell from '@/components/fitness/FitnessModuleShell';
 import DailyScore from '@/components/fitness/execution/DailyScore';
 import HydrationWidget from '@/components/fitness/execution/HydrationWidget';
 import FinishWorkoutDialog from '@/components/fitness/workout/FinishWorkoutDialog';
+import NewPlanSheet from '@/components/fitness/training/NewPlanSheet';
+import RestDay from '@/components/fitness/training/RestDay';
 import WorkoutHero from '@/components/fitness/workout/WorkoutHero';
 import WorkoutHistoryDrawer from '@/components/fitness/workout/WorkoutHistoryDrawer';
 import WorkoutPlayer from '@/components/fitness/workout/WorkoutPlayer';
@@ -19,6 +21,9 @@ import { useOnceLoader } from '@/hooks/useOnceLoader';
 import { useWorkoutExecution } from '@/hooks/useWorkoutExecution';
 import { useWorkoutHistory } from '@/hooks/useWorkoutHistory';
 
+const OUTLINE_BUTTON =
+  'inline-flex items-center justify-center rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted';
+
 export default function WorkoutPage() {
   const isPhone = useIsMobileNav();
   const workout = useWorkoutExecution();
@@ -28,6 +33,7 @@ export default function WorkoutPage() {
 
   const [historyOpen, setHistoryOpen] = useState(false);
   const [finishOpen, setFinishOpen] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
 
   const showLoader = useOnceLoader(
     'fitness-workout',
@@ -68,21 +74,66 @@ export default function WorkoutPage() {
       <div className="space-y-6">
         <DailyScore checkin={checkin.checkin} isLoading={checkin.isLoading} />
 
-        <WorkoutHero
-          day={workout.today}
-          status={workout.status}
-          elapsedSeconds={workout.elapsedSeconds}
-          analytics={workout.analytics}
-          isStarting={workout.isStarting}
-          isPausing={workout.isPausing}
-          isResuming={workout.isResuming}
-          isEnding={workout.isEnding}
-          onStart={() => void workout.start()}
-          onPause={() => void workout.pause()}
-          onResume={() => void workout.resume()}
-          onFinish={() => setFinishOpen(true)}
-          onOpenHistory={() => setHistoryOpen(true)}
-        />
+        {workout.status === 'idle' &&
+        (workout.restDay || workout.today) ? (
+          <div className="flex justify-end gap-2">
+            {workout.isPicked ? (
+              <Button
+                variant="none"
+                type="button"
+                debounce={false}
+                onClick={() => workout.pickDay(null)}
+                className={OUTLINE_BUTTON}
+              >
+                Back to rest day
+              </Button>
+            ) : null}
+            {workout.restDay ? (
+              <Button
+                variant="none"
+                type="button"
+                debounce={false}
+                onClick={() => setHistoryOpen(true)}
+                className={OUTLINE_BUTTON}
+              >
+                History
+              </Button>
+            ) : null}
+            <Button
+              variant="none"
+              type="button"
+              debounce={false}
+              onClick={() => setPlanOpen(true)}
+              className={OUTLINE_BUTTON}
+            >
+              New workout plan
+            </Button>
+          </div>
+        ) : null}
+
+        {workout.restDay ? (
+          <RestDay
+            schedule={workout.restDay}
+            days={workout.active?.days ?? []}
+            onPick={workout.pickDay}
+          />
+        ) : (
+          <WorkoutHero
+            day={workout.today}
+            status={workout.status}
+            elapsedSeconds={workout.elapsedSeconds}
+            analytics={workout.analytics}
+            isStarting={workout.isStarting}
+            isPausing={workout.isPausing}
+            isResuming={workout.isResuming}
+            isEnding={workout.isEnding}
+            onStart={() => void workout.start()}
+            onPause={() => void workout.pause()}
+            onResume={() => void workout.resume()}
+            onFinish={() => setFinishOpen(true)}
+            onOpenHistory={() => setHistoryOpen(true)}
+          />
+        )}
 
         <HydrationWidget
           compact
@@ -96,7 +147,7 @@ export default function WorkoutPage() {
           }}
         />
 
-        {!workout.today ? (
+        {workout.restDay ? null : !workout.today ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/20 px-6 py-16 text-center">
             <h2 className="text-lg font-semibold text-foreground">
               {workout.isError
@@ -111,11 +162,10 @@ export default function WorkoutPage() {
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               {workout.isError ? null : <Button variant="none"
                 type="button"
-                disabled={workout.isGenerating}
-                onClick={() => void workout.generate()}
+                onClick={() => setPlanOpen(true)}
                 className="inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground shadow-[0_0_24px_var(--neon-glow)] transition-opacity hover:opacity-90 disabled:opacity-60 dark:text-black"
               >
-                {workout.isGenerating ? 'Generating…' : 'Generate Workout Plan'}
+                Generate Workout Plan
               </Button>}
               {workout.isError ? (
                 <Button variant="none"
@@ -184,6 +234,13 @@ export default function WorkoutPage() {
           return ok;
         }}
       />
+
+      {planOpen ? (
+        <NewPlanSheet
+          onClose={() => setPlanOpen(false)}
+          onGenerate={workout.generate}
+        />
+      ) : null}
 
       <WorkoutHistoryDrawer
         open={historyOpen}

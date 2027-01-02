@@ -157,6 +157,13 @@ export default function FitnessSetupWizard() {
     if (!isValid) return;
 
     const payload = toFitnessProfilePayload(form.getValues(), true);
+    // Saving the profile keeps the current workouts.
+    const changesTraining =
+      payload.workoutDaysPerWeek !== profile?.workoutDaysPerWeek ||
+      payload.workoutExperience !== profile?.workoutExperience ||
+      payload.workoutMode !== (profile?.workoutMode ?? 'gym') ||
+      [...payload.equipmentAvailable].sort().join() !==
+        [...(profile?.equipmentAvailable ?? [])].sort().join();
     setIsProcessing(true);
 
     try {
@@ -174,7 +181,9 @@ export default function FitnessSetupWizard() {
       setIsSuccess(true);
       showToast(
         isEditMode
-          ? 'Fitness profile updated successfully.'
+          ? changesTraining
+            ? 'Profile updated. For workouts that match, make a new workout plan in Train.'
+            : 'Fitness profile updated successfully.'
           : 'Fitness profile saved successfully.',
       );
     } catch (error) {

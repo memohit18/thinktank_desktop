@@ -26,7 +26,6 @@ export default function PhoneToday() {
   const compliance = useCompliance();
   const { hydration } = useHydration();
   const todayMeals = useTodayMeals();
-  // Not useWorkout: on a rest day that falls back to the first day of the plan.
   const workout = useGetTodayWorkoutQuery();
   const execution = useMealExecution();
   const checkin = useDailyCheckin();
@@ -59,7 +58,7 @@ export default function PhoneToday() {
   const { meals, today } = todayMeals;
   const stops = buildDayStops(
     meals,
-    workout.data ?? null,
+    workout.data?.day ?? null,
     dashboard.workout.completed,
   );
   const settled = stops.filter((stop) => stop.status !== 'todo').length;
@@ -101,6 +100,7 @@ export default function PhoneToday() {
       <ScoreTiles
         dashboard={dashboard}
         hasWorkout={stops.some((stop) => stop.kind === 'workout')}
+        isRestDay={Boolean(workout.data?.isRestDay)}
       />
 
       {/* Last on phones, next to the score on tablets. Nothing in it takes focus. */}
@@ -134,7 +134,15 @@ export default function PhoneToday() {
         />
       </div>
 
-      {compliance.detail ? <PlanFollowed detail={compliance.detail} /> : null}
+      {compliance.detail ? (
+        <PlanFollowed
+          detail={
+            workout.data?.isRestDay && !dashboard.workout.completed
+              ? { ...compliance.detail, workout: null }
+              : compliance.detail
+          }
+        />
+      ) : null}
 
       {swapMeal ? (
         <AteSomethingElseSheet

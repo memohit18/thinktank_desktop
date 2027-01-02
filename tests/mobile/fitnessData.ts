@@ -273,6 +273,8 @@ export const FITNESS_PROFILE = {
   dietType: 'vegetarian',
   workoutExperience: 'intermediate',
   workoutDaysPerWeek: 4,
+  workoutMode: 'home',
+  equipmentAvailable: ['dumbbells'],
   targetWeightKg: 72,
   targetBodyFatPercent: 14,
   allergies: 'Peanuts',
@@ -378,4 +380,50 @@ export const FITNESS_RESPONSES: Record<string, unknown> = {
     question: 'How do I hit protein while travelling?',
     answer: 'Pack **two servings** of roasted chana.\n\n- 24 g protein\n- No cooking',
   },
+};
+
+/** A Wednesday without a workout, in a plan with four. */
+const planDays = ['Upper body', 'Legs', 'Push', 'Pull'].map((label, index) => ({
+  ...workoutDay,
+  id: `day-${index + 1}`,
+  label,
+  dayNumber: index + 1,
+  exercises: [1, 2, 3].map((order) =>
+    exercise(`ex-${index + 1}-${order}`, `${label} move ${order}`, 0, order),
+  ),
+}));
+
+export const REST_DAY_RESPONSES: Record<string, unknown> = {
+  ...FITNESS_RESPONSES,
+  '/api/workouts/today': {
+    date: today,
+    weekday: 3,
+    isRestDay: true,
+    week: [0, 1, null, 2, 3, null, null].map((day, index) => ({
+      weekday: index + 1,
+      workoutPlanDayId: day === null ? null : planDays[day].id,
+      title: day === null ? null : planDays[day].label,
+    })),
+    workoutPlanDay: null,
+    activeSession: null,
+  },
+  '/api/workouts/active': { id: 'workout-1', status: 'active', days: planDays },
+  '/api/workouts/session/active': null,
+};
+
+const hang = {
+  ...exercise('ex-1', 'Dead Hang', 0, 1),
+  targetReps: '20-30 seconds',
+  targetWeightKg: null,
+};
+
+/** A running workout with a timed hold. */
+export const HANG_RESPONSES: Record<string, unknown> = {
+  ...FITNESS_RESPONSES,
+  '/api/workouts/today': {
+    workoutPlanDay: { ...workoutDay, exercises: [hang] },
+    activeSession: { ...session, exercises: [hang] },
+  },
+  '/api/workouts/session/active': { ...session, exercises: [hang] },
+  '/api/workouts/exercises/ex-1/set': { id: 'ex-1-set-1' },
 };

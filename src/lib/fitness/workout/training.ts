@@ -1,4 +1,7 @@
-import { isDurationPrescription } from '@/lib/fitness/workout/exercisePrescription';
+import {
+  isDurationPrescription,
+  type SetUnit,
+} from '@/lib/fitness/workout/exercisePrescription';
 import type {
   WorkoutDay,
   WorkoutExercise,
@@ -78,10 +81,10 @@ export function findLastSets(
 /** "40 × 10", "10 reps" without a weight, or "20 min". */
 export function describeSet(
   set: Pick<WorkoutSetLog, 'reps' | 'weightKg'>,
-  durationBased = false,
+  unit: SetUnit = 'reps',
 ) {
   const count = set.reps ?? '–';
-  if (durationBased) return `${count} min`;
+  if (unit !== 'reps') return `${count} ${unit}`;
   return set.weightKg ? `${set.weightKg} × ${count}` : `${count} reps`;
 }
 

@@ -9,7 +9,10 @@ import LoggedSetChip from '@/components/fitness/phone/train/LoggedSetChip';
 import { PhoneButton, RoundButton, SMALL_CLASS } from '@/components/phone/kit';
 import { useNextSet } from '@/hooks/useNextSet';
 import type { useWorkoutExecution } from '@/hooks/useWorkoutExecution';
-import { isDurationPrescription } from '@/lib/fitness/workout/exercisePrescription';
+import {
+  SET_UNIT_LABELS,
+  setUnit,
+} from '@/lib/fitness/workout/exercisePrescription';
 import {
   beatsLastSet,
   describeSet,
@@ -160,6 +163,7 @@ function SetForm({
   onLogged,
 }: LiveSetProps & { onLogged: () => void }) {
   const next = useNextSet(exercise, lastSets[0]);
+  const isTimed = next.unit !== 'reps';
   const isBusy = workout.isLoggingSet || workout.isCompletingExercise;
   const isLastSet = exercise.loggedSets.length + 1 >= exercise.targetSets;
   // Room above what is lifted now. A higher number can still be typed.
@@ -179,9 +183,9 @@ function SetForm({
       }}
     >
       <div
-        className={`grid grid-cols-1 gap-2 md:gap-8 ${next.durationBased ? '' : 'md:grid-cols-2'}`}
+        className={`grid grid-cols-1 gap-2 md:gap-8 ${isTimed ? '' : 'md:grid-cols-2'}`}
       >
-        {next.durationBased ? null : (
+        {isTimed ? null : (
           <Dial
             label="Weight in kg"
             name="weight"
@@ -195,13 +199,13 @@ function SetForm({
           />
         )}
         <Dial
-          label={next.durationBased ? 'Minutes' : 'Reps'}
-          name={next.durationBased ? 'time' : 'reps'}
-          unit={next.durationBased ? 'min' : 'reps'}
-          step={next.durationBased ? 5 : 1}
+          label={SET_UNIT_LABELS[next.unit]}
+          name={isTimed ? 'time' : 'reps'}
+          unit={next.unit}
+          step={isTimed ? 5 : 1}
           min={1}
-          max={next.durationBased ? 180 : 50}
-          major={next.durationBased ? 6 : 5}
+          max={isTimed ? 180 : 50}
+          major={isTimed ? 6 : 5}
           value={next.reps}
           disabled={isBusy}
           onChange={next.setReps}
@@ -215,7 +219,7 @@ function SetForm({
       >
         {next.values
           ? `Log ${next.values.weight ? `${next.values.weight} kg × ` : ''}${next.values.reps}${
-              next.durationBased ? ' min' : next.values.weight ? '' : ' reps'
+              isTimed ? ` ${next.unit}` : next.values.weight ? '' : ' reps'
             }`
           : 'Log set'}
       </PhoneButton>
@@ -225,7 +229,7 @@ function SetForm({
 
 /** What was logged, then the sets to come with their numbers of last time. */
 function Sets({ workout, exercise, lastSets }: LiveSetProps) {
-  const isDuration = isDurationPrescription(exercise.targetReps);
+  const unit = setUnit(exercise.targetReps);
   const logged = exercise.loggedSets.length;
   const listRef = useRef<HTMLUListElement>(null);
 
@@ -255,7 +259,7 @@ function Sets({ workout, exercise, lastSets }: LiveSetProps) {
           set={set}
           note={beatsLastSet(set, lastSets[index]) ? 'Beat last time' : 'Done'}
           exerciseId={exercise.id}
-          durationBased={isDuration}
+          unit={unit}
           disabled={workout.status !== 'active'}
         />
       ))}
@@ -274,8 +278,8 @@ function Sets({ workout, exercise, lastSets }: LiveSetProps) {
             </span>
             <span className="text-xs leading-4 opacity-75">
               {last
-                ? `Last ${describeSet(last, isDuration)}`
-                : isDuration
+                ? `Last ${describeSet(last, unit)}`
+                : unit !== 'reps'
                   ? exercise.targetReps
                   : exercise.targetReps
                     ? `Goal ${exercise.targetReps}`

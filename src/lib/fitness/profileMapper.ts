@@ -52,6 +52,8 @@ export function mapFitnessProfileToFormValues(
     dietType: profile.dietType,
     workoutExperience: profile.workoutExperience,
     workoutDaysPerWeek: profile.workoutDaysPerWeek,
+    workoutMode: profile.workoutMode ?? '',
+    equipmentAvailable: profile.equipmentAvailable ?? [],
     targetWeightKg: profile.targetWeightKg ?? '',
     targetBodyFatPercent: profile.targetBodyFatPercent ?? '',
     allergies: profile.allergies ?? '',

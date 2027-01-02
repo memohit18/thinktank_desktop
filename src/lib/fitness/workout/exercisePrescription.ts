@@ -1,12 +1,26 @@
+export type SetUnit = 'reps' | 'sec' | 'min';
+
+export const SET_UNIT_LABELS: Record<SetUnit, string> = {
+  reps: 'Reps',
+  sec: 'Seconds',
+  min: 'Minutes',
+};
+
+/** What a set is counted in. Times are also stored in the reps field. */
+export function setUnit(
+  targetReps: string | number | null | undefined,
+): SetUnit {
+  const text = String(targetReps ?? '').toLowerCase();
+  if (/min|hour/.test(text)) return 'min';
+  if (/sec|hold|\d\s*s\b/.test(text)) return 'sec';
+  return /jog|cycle|cardio|stretch|walk|run/.test(text) ? 'min' : 'reps';
+}
+
 /** Detect duration / cardio-style prescriptions stored in the reps field. */
-export function isDurationPrescription(targetReps: string | number | null | undefined) {
-  if (targetReps == null) return false;
-  const text = String(targetReps).toLowerCase();
-  return (
-    /min|minute|hour|sec|second|hold|jog|cycle|cardio|stretch|walk|run/.test(
-      text,
-    ) || /\d+\s*-\s*\d+\s*min/.test(text)
-  );
+export function isDurationPrescription(
+  targetReps: string | number | null | undefined,
+) {
+  return setUnit(targetReps) !== 'reps';
 }
 
 export function formatExerciseTarget(exercise: {

@@ -12,6 +12,8 @@ export const EMPTY_FITNESS_SETUP_VALUES: FitnessSetupFormValues = {
   dietType: '',
   workoutExperience: '',
   workoutDaysPerWeek: '',
+  workoutMode: '',
+  equipmentAvailable: [],
   targetWeightKg: '',
   targetBodyFatPercent: '',
   allergies: '',

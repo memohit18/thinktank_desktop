@@ -21,14 +21,14 @@ export default function SetLogger({
   isSubmitting = false,
   onLogSet,
 }: SetLoggerProps) {
-  const { durationBased, nextSet, reps, setReps, weight, setWeight, values } =
+  const { unit, nextSet, reps, setReps, weight, setWeight, values } =
     useNextSet(exercise);
 
   return (
     <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-3">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold text-foreground">
-          {durationBased
+          {unit === 'min'
             ? `Log session ${nextSet}${exercise.targetSets ? ` / ${exercise.targetSets}` : ''}`
             : `Log set ${nextSet}${exercise.targetSets ? ` / ${exercise.targetSets}` : ''}`}
         </p>
@@ -44,17 +44,17 @@ export default function SetLogger({
               key={set.id}
               set={set}
               exerciseId={exercise.id}
-              durationBased={durationBased}
+              unit={unit}
               disabled={disabled}
             />
           ))}
         </div>
       ) : null}
 
-      {durationBased ? (
+      {unit !== 'reps' ? (
         <label className="block space-y-1">
           <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Duration (min)
+            Duration ({unit})
           </span>
           <input
             type="number"
@@ -68,7 +68,9 @@ export default function SetLogger({
             placeholder="30"
           />
           <p className="text-[11px] text-muted-foreground">
-            Cardio / recovery — log minutes completed. No weight needed.
+            {unit === 'min'
+              ? 'Cardio / recovery — log minutes completed. No weight needed.'
+              : 'Log how many seconds you held it. No weight needed.'}
           </p>
         </label>
       ) : (
@@ -88,8 +90,8 @@ export default function SetLogger({
       >
         {isSubmitting
           ? 'Saving…'
-          : durationBased
-            ? `Log ${reps || '—'} min`
+          : unit !== 'reps'
+            ? `Log ${reps || '—'} ${unit}`
             : `Complete Set ${nextSet}`}
       </Button>
     </div>

@@ -28,6 +28,17 @@ const dietTypeSchema = z.enum([
   'high_protein',
 ]);
 const experienceLevelSchema = z.enum(['beginner', 'intermediate', 'advanced']);
+const workoutModeSchema = z.enum(['gym', 'home', 'calisthenics']);
+const homeEquipmentSchema = z.enum([
+  'dumbbells',
+  'bench',
+  'barbell',
+  'kettlebell',
+  'pull_up_bar',
+  'dip_bars',
+  'resistance_bands',
+  'yoga_mat',
+]);
 
 const numberField = (label: string, min: number, max: number) =>
   z.preprocess(
@@ -75,6 +86,10 @@ export const fitnessSetupSchema = z.object({
     .union([experienceLevelSchema, z.literal('')])
     .refine((value) => value !== '', 'Workout experience is required'),
   workoutDaysPerWeek: numberField('Workout days', 1, 7),
+  workoutMode: z
+    .union([workoutModeSchema, z.literal('')])
+    .refine((value) => value !== '', 'Choose where you train'),
+  equipmentAvailable: z.array(homeEquipmentSchema),
   targetWeightKg: optionalNumberField('Target weight', 30, 300),
   targetBodyFatPercent: optionalNumberField('Target body fat', 3, 60),
   allergies: z.string().max(1000, 'Allergies must be 1000 characters or less'),
@@ -93,6 +108,8 @@ const stepFieldMap: Record<
     'dietType',
     'workoutExperience',
     'workoutDaysPerWeek',
+    'workoutMode',
+    'equipmentAvailable',
     'targetWeightKg',
     'targetBodyFatPercent',
   ],
@@ -152,6 +169,9 @@ export function toFitnessProfilePayload(
       typeof experienceLevelSchema
     >,
     workoutDaysPerWeek: parsed.workoutDaysPerWeek as number,
+    workoutMode: parsed.workoutMode as z.infer<typeof workoutModeSchema>,
+    // Kept in a gym too, for when they switch back to home.
+    equipmentAvailable: parsed.equipmentAvailable,
     targetWeightKg:
       parsed.targetWeightKg === '' ? null : (parsed.targetWeightKg as number),
     targetBodyFatPercent:

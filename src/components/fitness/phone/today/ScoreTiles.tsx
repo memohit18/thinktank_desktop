@@ -10,9 +10,11 @@ const share = (value: number, goal: number) =>
 export default function ScoreTiles({
   dashboard,
   hasWorkout,
+  isRestDay,
 }: {
   dashboard: DailyDashboard;
   hasWorkout: boolean;
+  isRestDay: boolean;
 }) {
   const { meals, calories, protein, workout } = dashboard;
   return (
@@ -37,7 +39,7 @@ export default function ScoreTiles({
         icon={Dumbbell}
         label="Workout"
         percent={workout.completed ? 100 : 0}
-        value={workout.completed ? 'Done' : hasWorkout ? 'To do' : 'None'}
+        value={workout.completed ? 'Done' : hasWorkout ? 'To do' : isRestDay ? 'Rest' : 'None'}
         fill="bg-pastel-sky"
       />
       <Tile

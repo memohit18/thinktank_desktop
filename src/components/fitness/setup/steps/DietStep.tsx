@@ -5,6 +5,7 @@ import {
   FormSelect,
   StepSection,
 } from '@/components/fitness/setup/FormFields';
+import TrainingPlace from '@/components/fitness/training/TrainingPlace';
 import {
   DIET_TYPE_OPTIONS,
   EXPERIENCE_LEVEL_OPTIONS,
@@ -62,6 +63,19 @@ export default function DietStep({ form, errors }: DietStepProps) {
           }))}
           error={errors.workoutDaysPerWeek}
         />
+        <div className="sm:col-span-2">
+          <TrainingPlace
+            mode={watch('workoutMode')}
+            equipment={watch('equipmentAvailable')}
+            error={errors.workoutMode}
+            onModeChange={(value) =>
+              setValue('workoutMode', value, { shouldDirty: true })
+            }
+            onEquipmentChange={(value) =>
+              setValue('equipmentAvailable', value, { shouldDirty: true })
+            }
+          />
+        </div>
         <FormField
           label="Target weight (kg)"
           type="number"

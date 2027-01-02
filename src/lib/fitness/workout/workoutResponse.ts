@@ -3,6 +3,7 @@ import {
   unwrapFitnessData,
 } from '@/lib/fitness/fitnessResponse';
 import type {
+  TodayWorkout,
   ActiveWorkoutPlan,
   WorkoutAnalytics,
   WorkoutDay,
@@ -218,7 +219,7 @@ export function normalizeWorkoutDay(raw: unknown): WorkoutDay | null {
   };
 }
 
-export function unwrapTodayWorkout(response: unknown): WorkoutDay | null {
+export function unwrapTodayWorkout(response: unknown): TodayWorkout | null {
   if (isFitnessErrorEnvelope(response)) return null;
   const data = unwrapFitnessData(response);
   if (!data) return null;
@@ -235,10 +236,8 @@ export function unwrapTodayWorkout(response: unknown): WorkoutDay | null {
     day = normalizeWorkoutDay(data);
   }
 
-  if (!day) return null;
-
   // Plan day alone has no session progress — merge active session logs/status.
-  if (record.activeSession != null) {
+  if (day && record.activeSession != null) {
     const session = unwrapWorkoutSession({
       success: true,
       message: 'Success',
@@ -252,7 +251,18 @@ export function unwrapTodayWorkout(response: unknown): WorkoutDay | null {
     }
   }
 
-  return day;
+  return {
+    day,
+    isRestDay: !day && record.isRestDay === true,
+    weekday: readNumber(record.weekday, 1),
+    week: (Array.isArray(record.week) ? record.week : []).map(
+      (item: Record<string, unknown>) => ({
+        weekday: readNumber(item.weekday),
+        workoutPlanDayId: readString(item.workoutPlanDayId) || null,
+        title: readString(item.title) || null,
+      }),
+    ),
+  };
 }
 
 /** Overlay session progress (sets / completed / skipped) onto plan exercises. */

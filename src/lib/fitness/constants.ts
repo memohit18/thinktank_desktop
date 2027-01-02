@@ -5,6 +5,8 @@ import type {
   FitnessGoal,
   FitnessSetupStepId,
   Gender,
+  HomeEquipment,
+  WorkoutMode,
 } from '@/lib/fitness/types';
 
 export const FITNESS_SETUP_STORAGE_KEY = 'fitness-setup-draft';
@@ -129,6 +131,26 @@ export const EXPERIENCE_LEVEL_OPTIONS: {
   { value: 'beginner', label: 'Beginner' },
   { value: 'intermediate', label: 'Intermediate' },
   { value: 'advanced', label: 'Advanced' },
+];
+
+export const WORKOUT_MODE_OPTIONS: { value: WorkoutMode; label: string }[] = [
+  { value: 'gym', label: 'Gym' },
+  { value: 'home', label: 'Home' },
+  { value: 'calisthenics', label: 'Body weight' },
+];
+
+export const HOME_EQUIPMENT_OPTIONS: {
+  value: HomeEquipment;
+  label: string;
+}[] = [
+  { value: 'dumbbells', label: 'Dumbbells' },
+  { value: 'bench', label: 'Bench' },
+  { value: 'barbell', label: 'Barbell' },
+  { value: 'kettlebell', label: 'Kettlebell' },
+  { value: 'pull_up_bar', label: 'Pull-up bar' },
+  { value: 'dip_bars', label: 'Dip bars' },
+  { value: 'resistance_bands', label: 'Bands' },
+  { value: 'yoga_mat', label: 'Mat' },
 ];
 
 export const WORKOUT_DAYS_OPTIONS = [2, 3, 4, 5, 6, 7];
